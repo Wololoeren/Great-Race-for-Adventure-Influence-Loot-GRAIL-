@@ -123,8 +123,10 @@ better, until someone takes it.
    (tunable).
 4. The app builds the deck: it filters by mode and player count, adds
    copies, and shuffles with a seed.
-5. The app deals **N face-up cards** (N = number of players) as the
-   **Table**.
+5. The app deals the **Table**: 4 face-up cards as standard, a setting
+   from 2 to 8. Not one per player: every card on the Table gathers
+   treasure, so a Table that grew with the players would flood a 6-player
+   game with treasure.
 
 ### 3.2 A turn
 1. The **active player picks one card** from the Table.
@@ -178,6 +180,11 @@ the engine understands, not free text:
 
 Durations: `instant | untilEndOfRound | untilEndOfWeek | permanent`.
 
+**Built so far** (`src/cards/augmentations.ts`): 13 rule cards, one in play
+at a time until the next is flipped. Table size +1/+2/+3 and −1/−2 (2–7
+cards from the standard 4), double resource or card treasure, double the
+easiest or middle tier, and Attack or Power strength costs ±1.
+
 ### 3.5 Mode-exclusive cards
 Every card has `modes: ["clash", "coop"]`, and the app filters by it.
 - **Clash-only:** ambush or steal cards, a "rival hero" fight, contested
@@ -196,52 +203,42 @@ Every card has `modes: ["clash", "coop"]`, and the app filters by it.
 
 ---
 
-## 4. Card data model (draft)
+## 4. Card data model ✅
 
-One structured definition per card. The app runs it, and the card face is
-rendered from the same data (or a PNG of it).
+Built in `src/cards/` (see the code for the details):
 
-```ts
-type Mode = "clash" | "coop";
-type Resource = "gold" | "building" | "valuable";
-type Gain =
-  | { kind: "resource"; res: Resource; n: number }
-  | { kind: "exp"; n: number }
-  | { kind: "draw"; deck: "spell" | "artifact" | "ability" | "morale+" | "morale-"; search?: number }
-  | { kind: "roll"; dice: "resource" | "treasure"; n: number; keep: number }
-  | { kind: "vp"; n: number }
-  | { kind: "text"; text: string };          // escape hatch, done by hand
+- **`types.ts`:** a card has 1 or 3 tiers; each tier is a **cost** and a
+  **reward** (a list). The card has one **treasure**: a resource per turn or
+  a card per round while it waits on the Table. Costs: combat (a cell of the Field Difficulty Level Table), attack
+  strength (2 or 3 units), power strength, pay, discard, sacrifice. Rewards:
+  resources, dice, experience, search, card draw, morale, expert tokens,
+  recruit/reinforce, neutrals, named neutral units, stack tokens, Empowered
+  Ability token, trading post, mines (income steps) and Hand limit
+  (permanent).
+- **`units.ts`:** unit worth by tier and the named neutral units, priced from
+  Homm3BGSim's `units_ark6.csv`.
+- **`difficulty.ts`:** the rulebook's difficulty table and the fight-ladder
+  rule (each next fight one step down, right or diagonally).
+- **`value.ts`:** the balance model in gold-equivalents. Each cost has a
+  target value; a tier is fair when its reward is worth 0.75–1.3 × that.
+  Every number is a dial for playtests.
+- **`shape.ts`:** turns a target value into rewards that read naturally
+  ("2 :experience: and 3 :gold:"), never paying back what a tier costs.
+- **`catalogue.ts`:** the deck: **200 cards**, one line each (name, reward
+  shape, cost ladder, art), named and pictured after what the location does
+  in Heroes III. Copies are set per card in `COPIES`.
+- **`text.ts`:** card text in the card creator's `:icon:` syntax.
 
-interface Tier { threshold?: number; cost?: Gain[]; reward: Gain[] }
-
-interface GrailCard {
-  id: string;                     // "tree_of_knowledge"
-  name: string;
-  art: string;                    // "map-locations/obelisk.jpg"
-  source: "official" | "grail";
-  modes: Mode[];
-  copies: Partial<Record<2|3|4|5|6, number>>;  // copies by player count
-  challenge:
-    | { type: "event"; options: Gain[][] }
-    | { type: "pay"; options: Tier[] }
-    | { type: "discard"; what: string; tiers: Tier[] }
-    | { type: "strength"; units: 2 | 3; dice: number; tiers: Tier[]; basic: Gain[]; failStun: boolean }
-    | { type: "fight"; neutral: "bronze" | "silver" | "golden" | "azure"; tiers: Tier[]; basic: Gain[] };
-  accumulate: Gain;               // default { kind: "resource", res: "gold", n: 1 }
-  mra?: { on: "reveal" | "resolve"; op: string; args?: object; duration?: string }[];
-  effectText: string;             // ":pay: 10 :gold: …" (the card creator's syntax)
-  vp?: number;                    // for VP modes
-}
-```
+The tests (`tests/cards.test.ts`) check that every tier is in balance, every
+next tier is worth more, fights follow the ladder rule, mines are guarded,
+experience stays at 3 or less (4 only against golden or azure units),
+Search sizes are mostly 2–3, icons and art exist, and no two cards are the
+same.
 
 **Link to the card creator [ASSUMED]:** the card creator stays the
-**design tool**. We give its `AdventureCard` model an optional `grail`
-block holding the structured fields above, so one `.adventure.json` file
-describes both the face and the rules. GRAIL imports those files (a build
-script reads a `cards/` folder) and shows the PNG exported from the card
-creator, or renders the card itself with the same `:icon:` text component.
-Recreating an official card means a portrait plus the text in the card
-creator, then filling in the `grail` block.
+**design tool** for card faces. Its `AdventureCard` model gets an optional
+`grail` block with the fields above, so a card designed there can be imported
+into `catalogue.ts`.
 
 ---
 
@@ -252,7 +249,7 @@ creator, then filling in the `grail` block.
 - **Devices [ASSUMED]:** **one shared device** first (tablet in landscape,
   phone in portrait). Players' own phones can join later through the
   drafter's live transport.
-- **Engine** (`src/engine/`): a pure, serializable state machine,
+- **Engine** (`src/game/engine.ts`): a pure, serializable state machine,
   `reduce(state, action) → state`, with a seeded RNG.
   - State: deck, table slots (card and accumulated treasure), discard,
     players (faction, hero, resolved pile, VP, stunned units if tracked),
@@ -276,7 +273,7 @@ creator, then filling in the `grail` block.
   digital card game on a tavern table: chunky gold rims, type gems, glowing
   treasure coins, and cards that lift on hover. The kit lives in
   `src/app/globals.css` (panels, ribbons, medals, coins, the board) and
-  `src/components/GameCard.tsx`; game screens reuse it. Titles use Cinzel
+  `src/components/AdventureCard.tsx`; game screens reuse it. Titles use Cinzel
   from Google Fonts, with Liberation Serif as the offline fallback.
 - **Extras:** Attack, resource and treasure dice rollers (optional, for
   people without dice), wake lock so the screen stays on, works offline
@@ -318,28 +315,42 @@ creator, then filling in the `grail` block.
       the game.
 
 ### Phase 2: Card data
-- [ ] `src/data/cards/*.json` + a schema validator + a test that every
-      card is valid, every MRA op is known, and the art exists.
-- [ ] Transcribe the official cards you keep (structured).
+- [x] Card model: costs, rewards, per-tier accumulators, the difficulty
+      table (`src/cards`).
+- [x] Balance model with a test that every tier is fair.
+- [x] 200 unique cards for every mode, with costs and rewards from your spec.
+- [x] `/cards` gallery: every card, filtered by reward, cost or text.
+- [x] Rules: costs, rewards, treasure per tier, hand redraw, Trading Post.
+- [ ] **You:** review the deck in `/cards`; set copies for the staples.
+- [x] First 13 MRA cards (Table size, treasure, doubled tiers, strength).
+- [x] Morale rewards capped at 1 card (a second one is lost).
+- [ ] Mode-only cards (Clash, Coop) and more MRA cards.
+- [ ] Location art for the cards that have none yet.
 - [ ] Deck builder: filter by mode and player count, add copies, seeded
       shuffle (tests: deck size is enough for players × rounds).
 
 ### Phase 3: Engine
-- [ ] State and reducer: setup, deal the Table, pick, take treasure,
-      resolve, accumulate, refill, next player (tests per step).
+- [x] State and actions: setup, deal the Table, resolve, take treasure,
+      accumulate, refill, next player, end of round (tests per step).
 - [ ] Rounds and weeks: income prompts, Astrologer weeks.
-- [ ] MRA executor for every op in §3.4, with durations (tests per op).
-- [ ] Undo, save and resume (localStorage + share code).
+- [x] The rule in play for the first 13 MRAs (tests per kind).
+- [ ] MRA executor for the rest of §3.4, with durations (tests per op).
+- [x] Undo, save and resume in this browser (localStorage).
+- [ ] A share code, to move a game to another device.
+- [ ] Direction of play (reversing it each round, or by MRA).
 - [ ] Endgames: bracket generator (byes for odd counts), VP scoring, Coop
       threat → boss army.
 
 ### Phase 4: UI
-- [ ] Setup screen (mode, length, players 2–6, faction and hero pick, or
-      the drafter's code).
-- [ ] Table view (responsive: phone portrait, tablet landscape), card
-      zoom, treasure badges, direction and turn indicator.
+- [x] Setup screen: players 2–6 with names, Table size, length, MRAs.
+- [ ] Setup: mode, and faction and hero pick (or the drafter's code).
+- [x] Table view (phone and tablet), the picked card brought to the front
+      with Decline and Resolve (per tier, or Failed), treasure coins,
+      whose turn, each player's treasure and history.
+- [ ] Direction indicator.
 - [ ] Resolve sheet for each challenge type, plus dice rollers.
-- [ ] Round/week interstitials, log drawer, undo.
+- [x] Log drawer and undo.
+- [ ] Round/week interstitials.
 - [ ] Endgame screens (bracket, VP, boss).
 - [ ] PWA offline + wake lock.
 
@@ -351,8 +362,7 @@ creator, then filling in the `grail` block.
 - [ ] GRAIL import script: card-creator JSON → `src/data/cards`.
 
 ### Phase 6: New content and balance
-- [ ] Design ~30–40 new cards: Pay, Discard, Strength (2- and 3-unit),
-      Fight, MRA, Week effects.
+- [ ] Design the MRA and Week-effect cards.
 - [ ] Clash-only and Coop-only cards (§3.5).
 - [ ] A simulation script (engine without UI) to check deck size, average
       rewards per tier and game length per player count.
@@ -366,7 +376,8 @@ creator, then filling in the `grail` block.
 
 ## 7. Open questions
 1. **Treasure:** do *all* cards left on the Table grow every turn **[ASSUMED]**,
-   only once per round, or only the cards next to the taken one?
+   only once per round, or only the cards next to the taken one? And does a
+   failed card leave the Table **[ASSUMED]**, or stay with its treasure?
 2. **Card faces:** should the app render faces from structured data, or
    show PNGs exported from the card creator? (I assumed: the card creator
    holds both, and the app shows the PNG.)

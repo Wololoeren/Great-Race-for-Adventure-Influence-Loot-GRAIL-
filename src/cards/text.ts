@@ -1,0 +1,206 @@
+import { ROMAN, fightUnits } from "./difficulty";
+import { NEUTRAL_UNITS } from "./units";
+import type { Card, Cost, Family, HandCard, Resource, Reward, SearchDeck, Treasure, UnitTier } from "./types";
+
+/**
+ * Card text, in the Card Creator's icon syntax (":gold:"), so RichText can
+ * draw it and the same strings can be pasted into homm3_card_creator.
+ */
+
+const RES: Record<Resource, string> = { gold: ":gold:", building: ":building:", valuable: ":valuable:" };
+const UNIT = (t: UnitTier) => `:${t}:`;
+const HAND: Record<HandCard, [string, string]> = {
+  statistic: ["Statistic card", "Statistic cards"],
+  specialty: ["Specialty card", "Specialty cards"],
+  ability: ["Ability card", "Ability cards"],
+  artifact: ["Artifact card", "Artifact cards"],
+  spell: ["Spell card", "Spell cards"],
+  any: ["card", "cards"],
+};
+const DECK: Record<SearchDeck, string> = {
+  artifact: ":artifact: Artifacts",
+  spell: "Spells",
+  ability: ":skill: Abilities",
+};
+/** One card off the top of a deck, as a treasure. */
+const ONE: Record<SearchDeck, string> = { artifact: "1 :artifact:", spell: "1 Spell", ability: "1 :skill:" };
+/** What one income step pays per Resource round. */
+const STEP: Record<Resource, string> = { gold: "5 :gold:", building: "2 :building:", valuable: "1 :valuable:" };
+const DIFFICULTY_NAME = { easy: "Easy", normal: "Normal", hard: "Hard", impossible: "Impossible" } as const;
+const an = (t: UnitTier) => (t === "azure" ? "an" : "a");
+const times = (n: number) => (n === 1 ? "" : n === 2 ? ", twice" : `, ${n} times`);
+
+/* ------------------------------------------------------------------ costs */
+
+/** The card-wide name of a cost, for the ribbon under the art. */
+export function costKind(c: Cost): string {
+  switch (c.kind) {
+    case "combat":
+      return "Combat";
+    case "attack":
+      return c.units === 3 ? "Attack · 3 units" : "Attack · 2 units";
+    case "power":
+      return "Power";
+    case "pay":
+      return "Pay";
+    case "discard":
+      return "Discard";
+    case "sacrifice":
+      return "Sacrifice";
+  }
+}
+
+/** The short form in a tier's medallion: "6", "5 :gold:", ":bronze::silver:". */
+export function costChip(c: Cost): string {
+  switch (c.kind) {
+    case "combat":
+      return fightUnits(c.level, c.difficulty).map(UNIT).join("");
+    case "attack":
+    case "power":
+      return String(c.power);
+    case "pay":
+      return `${c.n} ${RES[c.res]}`;
+    case "discard":
+      return `${c.n}`;
+    case "sacrifice":
+      return UNIT(c.tier);
+  }
+}
+
+/** The whole cost as a sentence. */
+export function costText(c: Cost): string {
+  switch (c.kind) {
+    case "combat":
+      return `Fight ${ROMAN[c.level]} ${DIFFICULTY_NAME[c.difficulty]}: ${costChip(c)}`;
+    case "attack":
+      return `:attack: Attack strength ${c.power} with ${c.units} units`;
+    case "power":
+      return `:empower: Power strength ${c.power}`;
+    case "pay":
+      return `Pay ${c.n} ${RES[c.res]}`;
+    case "discard":
+      return `Discard ${c.n} ${HAND[c.what][c.n === 1 ? 0 : 1]}`;
+    case "sacrifice":
+      return `Remove ${an(c.tier)} ${UNIT(c.tier)} unit from your army`;
+  }
+}
+
+/** What a discard ladder asks for, shown once on the card. */
+export function discardWhat(c: Cost): string | null {
+  return c.kind === "discard" ? HAND[c.what][1] : null;
+}
+
+/* ---------------------------------------------------------------- rewards */
+
+export function rewardText(r: Reward): string {
+  switch (r.kind) {
+    case "resource":
+      return `${r.n} ${RES[r.res]}`;
+    case "dice":
+      return `Roll ${r.n} :${r.die === "treasure" ? "treasure" : "resource"}:, keep ${r.keep}`;
+    case "exp":
+      return `${r.n} :experience:`;
+    case "search":
+      return r.reveal === 1 ? ONE[r.deck] : `Search (${r.reveal}) ${DECK[r.deck]}${times(r.times)}`;
+    case "draw":
+      return `Draw ${r.n} ${r.n === 1 ? "card" : "cards"}`;
+    case "morale":
+      return `${r.n} ${r.positive ? ":morale:" : ":morale_negative:"}`;
+    case "expert":
+      return `Regain ${r.n} :expert:`;
+    case "recruit": {
+      const verb = r.reinforce ? ":reinforce: Reinforce" : ":recruit: Recruit";
+      const price = r.price === "free" ? "for free" : "at half price";
+      return `${verb} ${an(r.tier)} ${UNIT(r.tier)} unit ${price}`;
+    }
+    case "neutral": {
+      const price = r.price === "free" ? "for free" : r.price === "half" ? "at half price" : "at full price";
+      return `Reveal ${r.choices} neutral ${UNIT(r.tier)} units, recruit 1 ${price}`;
+    }
+    case "unit": {
+      const u = NEUTRAL_UNITS[r.unit];
+      const price = r.price === "free" ? "for free" : "at half price";
+      return `Find ${u.name} ${UNIT(u.tier)}, recruit ${price}`;
+    }
+    case "stack":
+      return r.n === 1
+        ? `Stack token on ${an(r.tier)} ${UNIT(r.tier)} unit`
+        : `${r.n} Stack tokens on ${an(r.tier)} ${UNIT(r.tier)} unit`;
+    case "empowered":
+      return "Empowered Ability token :skill:";
+    case "trade":
+      return "Visit a Trading Post :trade:";
+    case "mine":
+      return r.steps === 1 ? `${RES[r.res]} income +1 step` : `${RES[r.res]} income +${r.steps} steps`;
+    case "handLimit":
+      return "+1 :hand: Hand limit";
+  }
+}
+
+export function rewardsText(rs: Reward[]): string {
+  return rs.map(rewardText).join(", ");
+}
+
+/** The card's treasure: "+1 :gold: / turn", "+1 :artifact: / round". */
+export function treasureText(t: Treasure): string {
+  return `+${treasureUnit(t)} / ${t.per}`;
+}
+
+/** The treasure without its rate: "1 :gold:", "1 card". */
+export function treasureUnit(t: Treasure): string {
+  return t.reward.kind === "draw" ? "1 card" : rewardText(t.reward);
+}
+
+/** What a treasure pile is made of: a resource, a deck's top card, or a
+ * card from your own deck. */
+export type TreasureKind = Resource | SearchDeck | "card";
+
+export function treasureKind(t: Treasure): TreasureKind {
+  const r = t.reward;
+  if (r.kind === "resource") return r.res;
+  if (r.kind === "search") return r.deck;
+  return "card";
+}
+
+/** The icon for one unit of each kind of treasure. */
+export const TREASURE_GLYPH: Record<TreasureKind, string> = {
+  gold: "gold",
+  building: "building",
+  valuable: "valuable",
+  artifact: "artifact",
+  spell: "magic",
+  ability: "skill",
+  card: "hand",
+};
+
+/** What one income step of a track pays per Resource round. */
+export function incomeStep(res: Resource): string {
+  return STEP[res];
+}
+
+/* ----------------------------------------------------------------- family */
+
+export const FAMILY: Record<Family, { name: string; glyph: string }> = {
+  mine: { name: "Mines", glyph: "gold" },
+  handLimit: { name: "Hand limit", glyph: "hand" },
+  empowered: { name: "Empowered", glyph: "skill" },
+  search: { name: "Search", glyph: "artifact" },
+  resources: { name: "Resources", glyph: "resource" },
+  experience: { name: "Experience", glyph: "experience" },
+  draw: { name: "Card draw", glyph: "hand" },
+  morale: { name: "Morale", glyph: "morale" },
+  expert: { name: "Expert", glyph: "expert" },
+  recruit: { name: "Recruit", glyph: "recruit" },
+  neutral: { name: "Neutrals", glyph: "azure" },
+  unit: { name: "Named units", glyph: "recruit" },
+  pandora: { name: "Pandora's Box", glyph: "magic" },
+  stack: { name: "Stack tokens", glyph: "attack" },
+  trade: { name: "Trade", glyph: "trade" },
+  hoard: { name: "Hoards", glyph: "treasure" },
+};
+
+/** The card as plain text, for search and for screen readers. */
+export function cardText(card: Card): string {
+  const tiers = card.tiers.map((t) => `${costText(t.cost)} → ${rewardsText(t.reward)}`);
+  return [card.name, ...tiers, `Treasure ${treasureText(card.treasure)}`].join("\n");
+}

@@ -14,7 +14,7 @@ describe("rules page", () => {
 
   it("lists the main sections in the contents", () => {
     const sections = rules.toc.filter((e) => e.depth === 2).map((e) => e.text);
-    for (const name of ["Setup", "A round", "Your turn", "Treasure", "Card types", "Ending the game", "Glossary"]) {
+    for (const name of ["Setup", "A round", "Your turn", "Treasure", "Costs", "Rewards", "Ending the game", "Glossary"]) {
       expect(sections).toContain(name);
     }
   });

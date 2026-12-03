@@ -609,7 +609,7 @@ section + section {
   align-items: center;
 }
 
-/* The Combat Power medallions down the left edge. */
+/* The threshold medallions down the left edge. */
 .gcThreshold {
   display: grid;
   place-items: center;
@@ -1342,6 +1342,313 @@ section + section {
   }
 }
 
+/* ------------------------------------------------------- adventure cards */
+
+/* Cards from the deck carry real text, so they are a little wider than the
+   printed ratio and grow taller with their tiers. */
+.adventureCard {
+  width: 236px;
+}
+
+.adventureCard .gcHeader {
+  gap: 1px;
+  min-height: 50px;
+}
+
+.acFamily {
+  font-family: var(--display);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-2);
+}
+
+/* No location picture yet: the family's icon on a lit stone ground. */
+.gcArt.noArt {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 214, 140, 0.28), transparent 60%),
+    radial-gradient(circle at 50% 120%, #000, transparent 70%),
+    linear-gradient(160deg, #3d3226, #1c150e);
+}
+
+.gcArt.noArt .glyph {
+  width: auto;
+  height: 64px;
+  max-width: 50%;
+  margin: 0;
+  opacity: 0.9;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8));
+}
+
+/* Power costs glow violet, pay costs emerald: the gem and the ribbon. */
+.gameCard.power {
+  --glow: rgba(190, 120, 255, 0.55);
+}
+
+.power .gcArt {
+  border-color: #5b2a8c;
+}
+
+.power .gcType {
+  background: linear-gradient(180deg, #7a3cb8, #2d1050);
+}
+
+.power .gcGem {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 60% 60%, #c48cff, #6a2fa8 55%, #2d1050);
+}
+
+.gameCard.pay {
+  --glow: rgba(90, 220, 150, 0.5);
+}
+
+.pay .gcArt {
+  border-color: #1e6b45;
+}
+
+.pay .gcType {
+  background: linear-gradient(180deg, #2f8f5e, #0d3320);
+}
+
+.pay .gcGem {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 60% 60%, #7fe6b0, #1e7a4c 55%, #0d3320);
+}
+
+.adventureCard .gcType {
+  white-space: nowrap;
+}
+
+.adventureCard .gcBody {
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  padding: 18px 9px 10px;
+  font-size: 12px;
+}
+
+.acTiers {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acTiers li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px;
+  align-items: center;
+}
+
+.acTiers li + li {
+  padding-top: 7px;
+  border-top: 1px solid rgba(214, 172, 82, 0.22);
+}
+
+/* The cost medallion: a coin for one number, a pill for a row of units. */
+.acCost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 14px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--gold-0);
+  background: radial-gradient(circle at 40% 35%, #4a3520, #1d1209);
+  box-shadow: inset 0 0 0 1.5px var(--gold-2), 0 1px 3px rgba(0, 0, 0, 0.7);
+  text-shadow: none;
+}
+
+.acCost .glyph {
+  height: 15px;
+  margin: 0 0.5px;
+  vertical-align: 0;
+}
+
+/* The card's one treasure, on a gold-edged strip under the tiers. */
+.acTreasure {
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--gold-0);
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(214, 172, 82, 0.45);
+}
+
+.acTreasure > span:first-child {
+  margin-right: 2px;
+  font-family: var(--display);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-2);
+}
+
+/* ---------------------------------------------------------------- gallery */
+
+.galleryFilters {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.filterRow > .label {
+  min-width: 64px;
+  font-family: var(--display);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-soft);
+  background: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(214, 172, 82, 0.35);
+  cursor: pointer;
+  transition: color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.chip:hover {
+  color: var(--gold-0);
+}
+
+.chip[aria-pressed="true"] {
+  color: #2a1806;
+  background: linear-gradient(180deg, var(--gold-1), var(--gold-3));
+  box-shadow: inset 0 0 0 1px var(--gold-0), 0 0 10px rgba(255, 200, 90, 0.35);
+}
+
+.chip .glyph {
+  height: 15px;
+  margin: 0;
+  vertical-align: 0;
+}
+
+.chip small {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.gallerySearch {
+  flex: 1 1 180px;
+  min-width: 0;
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 0 0 1px var(--gold-3);
+}
+
+.gallerySearch:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--gold-1), 0 0 10px rgba(255, 200, 90, 0.3);
+}
+
+.galleryCount,
+.galleryEmpty {
+  margin: 18px 0 0;
+  text-align: center;
+  font-family: var(--display);
+  letter-spacing: 0.1em;
+  color: var(--text-soft);
+}
+
+.galleryGrid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 26px 22px;
+  padding: 26px 0 8px;
+}
+
+@media (max-width: 560px) {
+  .adventureCard {
+    width: calc(50% - 8px);
+  }
+
+  .adventureCard .gcBody {
+    padding: 14px 5px 6px;
+    font-size: 10px;
+  }
+
+  .acFamily {
+    font-size: 8px;
+  }
+
+  .gcArt.noArt .glyph {
+    height: 42px;
+  }
+
+  .acTiers li {
+    gap: 4px;
+  }
+
+  .acCost {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 4px;
+    font-size: 11px;
+  }
+
+  .acCost .glyph {
+    height: 11px;
+  }
+
+  .acTreasure {
+    padding: 3px 4px;
+    font-size: 9.5px;
+  }
+
+  .adventureCard .gcType {
+    font-size: 9px;
+    padding: 1px 9px;
+  }
+
+  .galleryGrid {
+    gap: 20px 12px;
+  }
+
+  .filterRow > .label {
+    min-width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gameCard,
   .modeTile,
@@ -1353,4 +1660,513 @@ section + section {
   .gcTreasure {
     animation: none;
   }
+}
+
+/* The silver unit icon is near-white: outline it on parchment. */
+.rulebook .glyph[src$="/silver.svg"] {
+  filter: drop-shadow(0 0 0.6px #000) drop-shadow(0 0 0.6px #000);
+}
+
+/* The big red button is also a link to the game. */
+a.btnEpic {
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------ rule cards */
+
+/* A meta-rule augmentation: the card frame in sapphire and violet. */
+.ruleCard {
+  --glow: rgba(140, 150, 255, 0.55);
+  cursor: default;
+}
+
+.ruleCard .gcArt {
+  border-color: #3b3f9a;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(150, 170, 255, 0.3), transparent 62%),
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.12) 0 1px, transparent 2px),
+    radial-gradient(circle at 70% 30%, rgba(255, 255, 255, 0.12) 0 1px, transparent 2px),
+    linear-gradient(160deg, #1f2150, #0b0b22);
+}
+
+.ruleCard .gcType {
+  background: linear-gradient(180deg, #4d55c8, #1b1d55);
+}
+
+.ruleCard .gcGem {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 60% 60%, #a9b4ff, #4048b8 55%, #15174a);
+}
+
+.ruleBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--decorative);
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--gold-0);
+  text-shadow: 0 0 18px rgba(170, 180, 255, 0.8), 0 3px 0 #000;
+}
+
+.ruleCard .gcArt.noArt .ruleBadge .glyph {
+  height: 40px;
+  max-width: none;
+}
+
+.ruleText {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.ruleCard .acTreasure {
+  justify-content: center;
+  font-style: italic;
+}
+
+.ruleGallery {
+  margin-top: 40px;
+}
+
+/* A tier whose reward the rule in play doubles. */
+.acDoubled {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(170, 180, 255, 0.6), 0 0 10px rgba(140, 150, 255, 0.45);
+}
+
+.acDouble {
+  display: inline-block;
+  margin: 0 4px 0 2px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-family: var(--display);
+  font-size: 11px;
+  color: #fff;
+  background: linear-gradient(180deg, #6c74e0, #2a2d80);
+}
+
+/* ------------------------------------------------------------------ setup */
+
+.setup {
+  display: grid;
+  gap: 18px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.setupResume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setupResume p {
+  margin: 0;
+}
+
+.setupForm {
+  display: grid;
+  gap: 18px;
+}
+
+.setupForm fieldset {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.setupForm legend {
+  margin-bottom: 8px;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-1);
+}
+
+.setupNames {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setupNames input {
+  width: 100%;
+  margin: 0;
+}
+
+.setupHint {
+  margin: 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--text-soft);
+}
+
+.setupStepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.setupStepper .chip {
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.setupStepper output {
+  min-width: 32px;
+  text-align: center;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--gold-0);
+}
+
+.chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.setupCheck {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+.setupCheck input {
+  margin-top: 3px;
+  accent-color: var(--gold-2);
+}
+
+.setupStart {
+  justify-self: center;
+}
+
+/* ------------------------------------------------------------------- play */
+
+.play {
+  display: grid;
+  gap: 18px;
+}
+
+.hudTools {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.playRow {
+  align-items: flex-start;
+}
+
+/* A card on the Table is one big button. */
+.tableSlot {
+  border-radius: 16px;
+  outline: none;
+}
+
+.tableSlot:focus-visible .gameCard {
+  box-shadow: 0 0 0 3px var(--gold-0), 0 0 26px 4px var(--glow);
+}
+
+.playOver {
+  padding: 40px 10px 20px;
+  text-align: center;
+}
+
+.playOver h2 {
+  margin: 0 0 8px;
+  font-family: var(--decorative);
+  color: var(--gold-1);
+}
+
+.playRule {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.playRule h3 {
+  margin: 2px 0 6px;
+  font-family: var(--display);
+  color: var(--gold-0);
+}
+
+.playRule .ruleCard {
+  width: 170px;
+  aspect-ratio: auto;
+}
+
+.playRule .ruleCard .gcBody,
+.playRule .ruleCard .acFamily {
+  display: none;
+}
+
+.playRule .ruleCard .ruleBadge {
+  font-size: 30px;
+}
+
+.playPlayers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+
+.playerPanel {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.playerPanel.active {
+  box-shadow:
+    inset 0 0 0 1px var(--gold-1),
+    inset 0 0 0 3px #120b05,
+    0 0 22px rgba(255, 210, 120, 0.35),
+    0 10px 24px rgba(0, 0, 0, 0.55);
+}
+
+.playerPanel header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.playerPanel h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 17px;
+  color: var(--gold-0);
+}
+
+.playerCount {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.playerTreasure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.playerTreasure .chip {
+  cursor: default;
+  color: var(--text);
+}
+
+.playerPanel summary,
+.playLog summary {
+  cursor: pointer;
+  font-family: var(--display);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--gold-2);
+}
+
+.playerHistory,
+.playLog ol {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.playLog ol span,
+.muted {
+  color: var(--muted);
+}
+
+.playLog {
+  padding: 12px 16px;
+}
+
+/* One colour per seat, for the turn chip and the player panels. */
+.playerDot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #000, 0 0 8px currentColor;
+  background: currentColor;
+}
+
+.playerDot[data-seat="0"] { color: #e0484f; }
+.playerDot[data-seat="1"] { color: #4f8fe8; }
+.playerDot[data-seat="2"] { color: #5cbf6a; }
+.playerDot[data-seat="3"] { color: #e8c547; }
+.playerDot[data-seat="4"] { color: #b073e8; }
+.playerDot[data-seat="5"] { color: #e88a3c; }
+
+/* ------------------------------------------------------- the picked card */
+
+.focusBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 20px 12px;
+  background: radial-gradient(ellipse at 50% 40%, rgba(40, 14, 8, 0.82), rgba(0, 0, 0, 0.92));
+  animation: focusIn 0.18s ease-out;
+}
+
+.focus {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 560px;
+  text-align: center;
+}
+
+.focus .eyebrow {
+  margin: 0;
+}
+
+/* The card grows rather than scales, so its text stays sharp. */
+.focusCard .adventureCard {
+  zoom: 1.45;
+  cursor: default;
+}
+
+.focusCard .gameCard:hover {
+  transform: none;
+}
+
+.focusTake {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 17px;
+  color: var(--gold-0);
+}
+
+.focusTake .glyph {
+  height: 20px;
+}
+
+.focusActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.focusActions .btnGhost {
+  cursor: pointer;
+  border: 0;
+}
+
+.focusResolve {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 0 0 1px var(--gold-3);
+}
+
+.focusResolve > span {
+  font-family: var(--display);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-2);
+}
+
+.btnResolve {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold-0);
+  cursor: pointer;
+  background: linear-gradient(180deg, #2f8f5e, #0d3320);
+  box-shadow: inset 0 0 0 1px #7fe6b0, 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.btnResolve:hover {
+  filter: brightness(1.2);
+}
+
+.btnResolve.failed {
+  background: linear-gradient(180deg, #6b2a2a, #2a0d0d);
+  box-shadow: inset 0 0 0 1px #d07070, 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes focusIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (max-width: 560px) {
+  .focusCard .adventureCard {
+    width: 236px;
+    zoom: 1.25;
+  }
+
+  .focusCard .adventureCard .gcBody {
+    padding: 18px 9px 10px;
+    font-size: 12px;
+  }
+
+  .playRule {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .playRow {
+    gap: 16px 10px;
+    padding: 24px 0 12px;
+  }
+
+  .playRow .tableSlot {
+    width: calc(50% - 5px);
+  }
+
+  .playRow .adventureCard {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focusBackdrop {
+    animation: none;
+  }
+}
+
+.hudRule {
+  padding-left: 14px;
+  text-decoration: none;
+  color: #c9cfff;
+  box-shadow: inset 0 0 0 1px #4d55c8, 0 0 12px rgba(140, 150, 255, 0.35);
 }

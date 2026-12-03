@@ -1,0 +1,114 @@
+/**
+ * The GRAIL card model.
+ *
+ * A card has 1 or 3 tiers. Each tier is a **cost** (what you must do) and the
+ * **reward** you gain for it. The card also has one **treasure**: what it
+ * gains for every turn (or round) it waits on the Table. Whoever picks the
+ * card takes the treasure.
+ *
+ * See docs/RULES.md ("Card types") for how each cost and reward plays.
+ */
+
+export type Mode = "clash" | "coop";
+export type Resource = "gold" | "building" | "valuable";
+export type UnitTier = "bronze" | "silver" | "golden" | "azure";
+export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type Difficulty = "easy" | "normal" | "hard" | "impossible";
+
+/** Card kinds a cost can ask you to discard from your Might & Magic hand. */
+export type HandCard = "statistic" | "specialty" | "ability" | "artifact" | "spell" | "any";
+
+/** Decks a reward can Search. */
+export type SearchDeck = "artifact" | "spell" | "ability";
+
+export type Cost =
+  /** Fight neutral units on the Combat board: one cell of the difficulty table. */
+  | { kind: "combat"; level: Level; difficulty: Difficulty }
+  /** Attack strength: 2 or 3 units' Attack + 1 Attack die each, at least `power`. */
+  | { kind: "attack"; units: 2 | 3; power: number }
+  /** Power strength: Empower from cards discarded from hand + 1 Attack die. */
+  | { kind: "power"; power: number }
+  /** Pay resources. */
+  | { kind: "pay"; res: Resource; n: number }
+  /** Discard cards of a kind from your hand. */
+  | { kind: "discard"; what: HandCard; n: number }
+  /** Remove one of your units of this tier from your army. */
+  | { kind: "sacrifice"; tier: Exclude<UnitTier, "azure"> };
+
+export type Reward =
+  | { kind: "resource"; res: Resource; n: number }
+  /** Roll `n` dice and resolve `keep` of them. */
+  | { kind: "dice"; die: "resource" | "treasure"; n: number; keep: number }
+  | { kind: "exp"; n: number }
+  /** Search (`reveal`) the deck, `times` times. Reveal 1 is a plain draw. */
+  | { kind: "search"; deck: SearchDeck; reveal: number; times: number }
+  /** Draw cards from your Might & Magic deck. */
+  | { kind: "draw"; n: number }
+  /** Draw Morale cards: positive is a boon, negative a price. */
+  | { kind: "morale"; positive: boolean; n: number }
+  /** Regain spent Expert tokens. */
+  | { kind: "expert"; n: number }
+  /** Recruit (or reinforce) one of your faction's units of this tier. */
+  | { kind: "recruit"; tier: Exclude<UnitTier, "azure">; price: "free" | "half"; reinforce: boolean }
+  /** Recruit one neutral unit of this tier, from `choices` revealed. */
+  | { kind: "neutral"; tier: UnitTier; choices: number; price: "full" | "half" | "free" }
+  /** Search the neutral deck for one named unit and recruit it. */
+  | { kind: "unit"; unit: string; price: "half" | "free" }
+  /** Put Stack tokens on one of your units of this tier. */
+  | { kind: "stack"; tier: UnitTier; n: number }
+  /** An Empowered Ability token: swap an Ability card for its Empowered version. */
+  | { kind: "empowered" }
+  /** Visit a trading post: trade at the Trade Table, send resources, sell hand cards. */
+  | { kind: "trade" }
+  /** Raise an income track `steps` steps (1 step: 5 gold, 2 building
+   * materials or 1 valuable per Resource round). */
+  | { kind: "mine"; res: Resource; steps: 1 | 2 }
+  /** Permanent: +1 Hand limit. */
+  | { kind: "handLimit" };
+
+export interface CardTier {
+  cost: Cost;
+  reward: Reward[];
+}
+
+/** What a card gains while it waits on the Table: resources every turn, or
+ * cards (an Artifact, a Spell, a card from your deck) every round. */
+export interface Treasure {
+  reward: Reward;
+  per: "turn" | "round";
+}
+
+export type Family =
+  | "mine"
+  | "handLimit"
+  | "empowered"
+  | "search"
+  | "resources"
+  | "experience"
+  | "draw"
+  | "morale"
+  | "expert"
+  | "recruit"
+  | "neutral"
+  | "unit"
+  | "pandora"
+  | "stack"
+  | "trade"
+  | "hoard";
+
+export interface Card {
+  id: string;
+  name: string;
+  family: Family;
+  /** A location picture in public/locations, if there is one yet. */
+  art?: string;
+  /** 1 or 3 tiers, easiest first. */
+  tiers: CardTier[];
+  /** Gained while the card waits on the Table. */
+  treasure: Treasure;
+  /** Kept in front of you for the rest of the game (Hand limit). */
+  permanent: boolean;
+  modes: Mode[];
+  /** Copies in the deck. Tuned in playtests. */
+  copies: number;
+}

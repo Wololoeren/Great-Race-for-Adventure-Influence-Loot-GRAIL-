@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 56" width="64" height="56">
+  <!-- GRAIL stand-in for a Trading Post icon: two goods changing hands. -->
+  <g fill="#f3d88c">
+    <path d="M6 14h38V4l16 14-16 14V22H6z"/>
+    <path d="M58 42H20v10L4 38l16-14v10h38z"/>
+  </g>
+</svg>

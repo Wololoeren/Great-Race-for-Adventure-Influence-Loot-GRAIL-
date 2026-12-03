@@ -6,7 +6,8 @@ import { asset } from "./assets";
  *
  * Each icon has two files from the rulebook's glyph set: the plain one, drawn
  * in black for parchment, and a gold ("-yellow") one for dark surfaces such as
- * GRAIL's leather cards. The resources keep their own colours on both.
+ * GRAIL's leather cards. The resources and the unit tiers keep their own
+ * colours on both.
  */
 
 export type Surface = "light" | "dark";
@@ -35,6 +36,18 @@ export const GLYPHS: Record<string, GlyphDef> = {
     dark: "morale_negative-yellow",
     label: "Negative Morale",
   },
+  empower: { light: "empower", dark: "empower-yellow", label: "Empower" },
+  expert: { light: "expert", dark: "expert-yellow", label: "Expert token" },
+  hand: { light: "hand", dark: "hand-yellow", label: "Hand limit" },
+  recruit: { light: "recruit", dark: "recruit-yellow", label: "Recruit" },
+  reinforce: { light: "reinforce", dark: "reinforce-yellow", label: "Reinforce" },
+  skill: { light: "skill", dark: "skill-yellow", label: "Ability" },
+  spellpower: { light: "spellpower", dark: "spellpower-yellow", label: "Spell power" },
+  trade: { light: "trade", dark: "trade-yellow", label: "Trading Post" },
+  bronze: { light: "bronze", dark: "bronze", label: "Bronze unit" },
+  silver: { light: "silver", dark: "silver", label: "Silver unit" },
+  golden: { light: "golden", dark: "golden", label: "Golden unit" },
+  azure: { light: "azure", dark: "azure", label: "Azure unit" },
 };
 
 /** The /public path of an icon, without the Pages base path. */

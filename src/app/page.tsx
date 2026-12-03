@@ -1,53 +1,18 @@
 import Link from "next/link";
 import Crest from "@/components/Crest";
-import GameCard, { type GameCardProps } from "@/components/GameCard";
+import AdventureCard from "@/components/AdventureCard";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import { card } from "@/cards/catalogue";
 import { OFFICIAL_FACTIONS } from "@/lib/catalogue";
 
-/** A sample Table, to show the idea before the engine exists: one face-up
- * card per player, with the treasure that piled up on the ones nobody took.
- * The texts are the official Adventure cards. */
-const SAMPLE_TABLE: GameCardProps[] = [
-  {
-    name: "Tree of Knowledge",
-    art: "tree_of_knowledge",
-    kind: "event",
-    effect: ":pay: 10 :gold: to gain 2 :experience:.\nor\n:pay: 3 :valuable: to gain 2 :experience:.",
-    treasure: [{ glyph: "gold", n: 2 }],
-    tilt: -4,
-  },
-  {
-    name: "Cyclops Stockpile",
-    art: "cyclops_stockpile",
-    kind: "combat",
-    tiers: [
-      { threshold: 6, reward: "Gain 3 :building:." },
-      { threshold: 8, reward: "Gain 5 :building: and 1 :valuable:." },
-      { threshold: 10, reward: "Gain 8 :building:, 2 :valuable: and 1 :experience:." },
-    ],
-    tilt: -1.5,
-  },
-  {
-    name: "Windmill",
-    art: "windmill",
-    kind: "event",
-    effect: "Gain 1 :valuable:.",
-    treasure: [{ glyph: "gold", n: 1 }],
-    tilt: 1.5,
-  },
-  {
-    name: "Dragon Utopia",
-    art: "dragon_utopia",
-    kind: "combat",
-    tiers: [
-      { threshold: 6, reward: "Roll 1 :resource:, gain 1 :artifact:." },
-      { threshold: 10, reward: "Roll 2 :resource:, gain 1 :artifact:." },
-      { threshold: 12, reward: "Roll 2 :resource:, gain 2 :artifact: and 1 :experience:." },
-    ],
-    treasure: [{ glyph: "valuable", n: 1 }],
-    tilt: 4,
-  },
+/** A sample Table, to show the idea: face-up cards from the real deck, with
+ * the treasure each has gathered. */
+const SAMPLE_TABLE: { id: string; waited: number; tilt: number }[] = [
+  { id: "tree-of-knowledge", waited: 2, tilt: -4 },
+  { id: "cyclops-stockpile", waited: 0, tilt: -1.5 },
+  { id: "windmill", waited: 1, tilt: 1.5 },
+  { id: "derelict-ship", waited: 1, tilt: 4 },
 ];
 
 const TURN = [
@@ -108,10 +73,10 @@ export default function Page() {
             table deals the adventure, one card at a time.
           </p>
           <div className="heroActions">
-            <button className="btnEpic" disabled>
+            <Link className="btnEpic" href="/play/">
               Start a game
-              <small>Coming soon</small>
-            </button>
+              <small>2–6 heroes</small>
+            </Link>
             <Link className="btnGhost" href="/rules/">
               Read the rules
             </Link>
@@ -134,12 +99,12 @@ export default function Page() {
             </span>
           </div>
           <div className="tableRow">
-            {SAMPLE_TABLE.map((card) => (
-              <GameCard key={card.name} {...card} />
+            {SAMPLE_TABLE.map(({ id, waited, tilt }) => (
+              <AdventureCard key={id} card={card(id)!} pile={waited} tilt={tilt} />
             ))}
           </div>
           <p className="boardCaption">
-            Cards nobody takes gain treasure each turn, shown on the coin.
+            Cards nobody takes gather treasure while they wait, shown on the coin.
           </p>
         </div>
       </section>
