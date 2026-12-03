@@ -287,20 +287,35 @@ creator, then filling in the `grail` block.
 ## 6. Todo list
 
 ### Phase 0: Design (now)
-- [ ] **You:** pick a name; create the GitHub repo and tell me its name.
+- [x] **You:** pick a name (GRAIL); create the GitHub repo.
 - [ ] **You:** answer the open questions in §7.
 - [ ] **You:** count the copies of each of the 22 official cards in the
       physical deck (or photograph the deck), and choose which to keep.
 - [ ] Finalize rules v1 (`docs/RULES.md`) from §3.
 - [ ] Freeze the card schema (§4) and the MRA op list.
 
-### Phase 1: Scaffold
-- [ ] Bootstrap the repo from the Drafter: Next/TS/vitest/eslint, Pages
-      workflow, parchment theme, footer and attribution (CC BY-NC-SA).
-- [ ] Bring in `factions.json` / `heroes.json` and the crests (shared with
+### Phase 1: Scaffold ✅
+- [x] Bootstrap the repo from the Drafter: Next/TS/vitest/eslint, Pages
+      workflow, footer and attribution (CC BY-NC-SA).
+- [x] Bring in `factions.json` / `heroes.json` and the crests (shared with
       the Drafter).
-- [ ] Bring in the location art and adventure frames from `Homm3BG`
-      assets (git submodule like the card creator, or a copy script).
+- [x] Bring in the location art, adventure frames and icons from `Homm3BG`
+      assets (copied into `public/`).
+- [x] HoMM3-themed landing page and the reusable card kit.
+
+### Phase 1b: Rules in the app ✅
+- [x] `docs/RULES.md` is the one source: readable on GitHub, and built into
+      the app at `/rules` (static, works offline), in the same look.
+- [x] Rules page: table of contents, sections for setup, a turn, each card
+      type, MRAs, round/week, and each endgame (Clash/Coop), with the
+      card icons inline (`:gold:` etc.). Undecided rules are marked
+      "Proposed".
+- [x] Glossary: every icon and every MRA effect, one line each.
+- [x] A "Rules" link in the header and on the landing page.
+- [ ] Update the "Proposed" notes as the §7 questions are answered.
+- [ ] Later, in game (Phase 4): a "?" on the Table and in the resolve sheet
+      that opens the matching rules section in a drawer, without leaving
+      the game.
 
 ### Phase 2: Card data
 - [ ] `src/data/cards/*.json` + a schema validator + a test that every

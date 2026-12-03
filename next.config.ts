@@ -6,6 +6,9 @@ const basePath = process.env.NEXT_BASE_PATH || "";
 
 const nextConfig: NextConfig = {
   output: "export",
+  // /rules/ is exported as rules/index.html, which every static host serves
+  // for the folder URL, GitHub Pages included.
+  trailingSlash: true,
   basePath,
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
   images: { unoptimized: true },

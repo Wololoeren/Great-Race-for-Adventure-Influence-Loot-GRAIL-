@@ -31,6 +31,10 @@ const assetStyles = `
 .heroArt {
   background-image: url("${asset("/locations/grail.jpg")}");
 }
+.rulebook {
+  background-image: linear-gradient(rgba(251, 244, 226, 0.55), rgba(251, 244, 226, 0.55)),
+    url("${asset("/layout/tausta.webp")}");
+}
 `;
 
 export const metadata: Metadata = {

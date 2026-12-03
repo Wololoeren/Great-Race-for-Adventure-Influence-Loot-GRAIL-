@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { FACTIONS, HEROES, OFFICIAL_FACTIONS, faction, heroesOf } from "@/lib/catalogue";
 import { LOCATIONS, locationPath } from "@/lib/locations";
-import { GLYPHS } from "@/components/RichText";
+import { GLYPHS, glyphPath } from "@/lib/glyphs";
 
 const publicFile = (path: string) =>
   fileURLToPath(new URL(`../public${path}`, import.meta.url));
@@ -40,9 +40,12 @@ describe("locations", () => {
     }
   });
 
-  it("has a file for every card text icon", () => {
-    for (const [token, file] of Object.entries(GLYPHS)) {
-      expect(existsSync(publicFile(`/glyphs/${file}.svg`)), token).toBe(true);
+  it("has a light and a dark file for every icon", () => {
+    for (const token of Object.keys(GLYPHS)) {
+      for (const surface of ["light", "dark"] as const) {
+        const path = glyphPath(token, surface)!;
+        expect(existsSync(publicFile(path)), path).toBe(true);
+      }
     }
   });
 

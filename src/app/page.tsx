@@ -1,9 +1,9 @@
+import Link from "next/link";
 import Crest from "@/components/Crest";
 import GameCard, { type GameCardProps } from "@/components/GameCard";
 import SiteFooter from "@/components/SiteFooter";
+import SiteHeader from "@/components/SiteHeader";
 import { OFFICIAL_FACTIONS } from "@/lib/catalogue";
-
-const REPO = "https://github.com/Wololoeren/Great-Race-for-Adventure-Influence-Loot-GRAIL-";
 
 /** A sample Table, to show the idea before the engine exists: one face-up
  * card per player, with the treasure that piled up on the ones nobody took.
@@ -94,6 +94,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 export default function Page() {
   return (
     <main className="app">
+      <SiteHeader current="home" />
       <section className="hero">
         <div className="heroArt" aria-hidden="true" />
         <div className="heroContent">
@@ -111,9 +112,9 @@ export default function Page() {
               Start a game
               <small>Coming soon</small>
             </button>
-            <a className="btnGhost" href={`${REPO}/blob/main/docs/PLAN.md`} target="_blank" rel="noreferrer">
-              Read the design
-            </a>
+            <Link className="btnGhost" href="/rules/">
+              Read the rules
+            </Link>
           </div>
         </div>
       </section>

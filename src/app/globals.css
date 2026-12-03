@@ -30,6 +30,10 @@
   --wood: #3a2414;
   --wood-deep: #140b05;
 
+  /* Ink, for the parchment rulebook page. */
+  --ink: #241709;
+  --ink-soft: #4a3520;
+
   --text: #f1e6cb;
   --text-soft: #c7b893;
   --muted: #9a8a68;
@@ -911,9 +915,359 @@ section + section {
   flex-basis: 100%;
 }
 
+/* ---------------------------------------------------------------- header */
+
+.siteHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: -8px 0 18px;
+}
+
+.siteMark {
+  font-family: var(--decorative);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  background: linear-gradient(180deg, var(--gold-0) 10%, var(--gold-2) 60%, var(--gold-3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 #000);
+}
+
+.siteNav {
+  display: flex;
+  gap: 6px;
+}
+
+.siteNav a {
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--text-soft);
+  transition: color 0.15s, box-shadow 0.15s;
+}
+
+.siteNav a:hover {
+  color: var(--gold-0);
+}
+
+.siteNav a[aria-current="page"] {
+  color: var(--gold-0);
+  background: rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 0 0 1px var(--gold-3);
+}
+
+/* ----------------------------------------------------------------- rules */
+
+.rulesTitle {
+  text-align: center;
+  margin: 12px 0 28px;
+}
+
+.rulesTitle h1 {
+  margin: 4px 0 0;
+  font-family: var(--decorative);
+  font-size: clamp(34px, 6vw, 54px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, var(--gold-0) 10%, var(--gold-1) 40%, var(--gold-2) 62%, var(--gold-3) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 #2a1806) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.8));
+}
+
+.rulesLayout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.rulesToc {
+  position: sticky;
+  top: 20px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 18px 18px 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #2b1c10, #1a110a);
+  box-shadow:
+    inset 0 0 0 1px var(--gold-3),
+    inset 0 0 0 3px #120b05,
+    inset 0 0 0 4px rgba(214, 172, 82, 0.3),
+    0 10px 24px rgba(0, 0, 0, 0.55);
+}
+
+.rulesToc {
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-4) transparent;
+}
+
+.rulesToc .label {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-2);
+}
+
+.rulesToc ol,
+.rulesTocMobile ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rulesToc li,
+.rulesTocMobile li {
+  margin: 0;
+}
+
+.rulesToc a,
+.rulesTocMobile a {
+  display: block;
+  padding: 4px 0;
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.rulesToc li.sub a,
+.rulesTocMobile li.sub a {
+  padding: 2px 0 2px 14px;
+  font-family: var(--serif);
+  font-weight: normal;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+.rulesToc a:hover,
+.rulesTocMobile a:hover {
+  color: var(--gold-0);
+}
+
+.rulesTocMobile {
+  display: none;
+}
+
+/* The page itself: parchment, ink and crimson, like a page from the
+   rulebook, because long reading wants dark text on a light page. */
+.rulebook {
+  padding: 40px 48px 32px;
+  border-radius: 6px;
+  background-size: cover;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.6;
+  box-shadow:
+    0 0 0 3px var(--gold-3),
+    0 0 0 5px #120b05,
+    0 0 0 6px rgba(214, 172, 82, 0.4),
+    0 24px 60px rgba(0, 0, 0, 0.7),
+    inset 0 0 60px rgba(110, 70, 20, 0.25);
+}
+
+.rulebook > :first-child {
+  margin-top: 0;
+}
+
+.rulebook h2 {
+  margin: 44px 0 14px;
+  padding-bottom: 6px;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #7b1620;
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, var(--gold-3), rgba(160, 118, 43, 0)) 1;
+  scroll-margin-top: 16px;
+}
+
+.rulebook h3 {
+  margin: 28px 0 8px;
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 700;
+  color: #3b2610;
+  scroll-margin-top: 16px;
+}
+
+.rulebook p,
+.rulebook ul,
+.rulebook ol {
+  margin: 0 0 12px;
+}
+
+.rulebook ul,
+.rulebook ol {
+  padding-left: 1.4em;
+}
+
+.rulebook li + li {
+  margin-top: 4px;
+}
+
+.rulebook ul > li::marker {
+  color: #7b1620;
+}
+
+.rulebook ol > li::marker {
+  font-family: var(--display);
+  font-weight: 700;
+  color: #7b1620;
+}
+
+.rulebook a {
+  color: #7b1620;
+  text-decoration-color: rgba(123, 22, 32, 0.4);
+  text-underline-offset: 2px;
+}
+
+.rulebook a:hover {
+  text-decoration-color: currentColor;
+}
+
+.rulebook strong {
+  color: #2a1a0a;
+}
+
+.rulebook em {
+  color: var(--ink-soft);
+}
+
+.rulebook .glyph {
+  height: 1.2em;
+  filter: none;
+}
+
+.rulebook blockquote {
+  margin: 16px 0;
+  padding: 12px 18px;
+  border-left: 4px solid var(--gold-3);
+  border-radius: 0 6px 6px 0;
+  background: rgba(214, 172, 82, 0.16);
+}
+
+.rulebook blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* A rule still being decided: a crimson-edged note, so nobody mistakes it
+   for a settled one. */
+.rulebook blockquote.proposed {
+  border-left-color: #9b1d27;
+  background: rgba(155, 29, 39, 0.08);
+}
+
+.rulebook blockquote.proposed strong:first-child {
+  font-family: var(--display);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7b1620;
+}
+
+.rulebook .tableWrap {
+  margin: 0 0 16px;
+  overflow-x: auto;
+}
+
+.rulebook table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.rulebook th {
+  padding: 8px 12px;
+  font-family: var(--display);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-align: left;
+  color: var(--gold-0);
+  background: linear-gradient(180deg, #8d1f29, #5c0f16);
+}
+
+.rulebook td {
+  padding: 7px 12px;
+  vertical-align: top;
+  border-bottom: 1px solid rgba(160, 118, 43, 0.4);
+}
+
+.rulebook tr:nth-child(even) td {
+  background: rgba(160, 118, 43, 0.08);
+}
+
 /* ---------------------------------------------------------------- phones */
 
+@media (max-width: 860px) {
+  .rulesLayout {
+    display: block;
+  }
+
+  .rulesToc {
+    display: none;
+  }
+
+  /* On a phone the contents fold into a drawer above the page. */
+  .rulesTocMobile {
+    display: block;
+    margin: 0 0 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #2b1c10, #1a110a);
+    box-shadow: inset 0 0 0 1px var(--gold-3), 0 8px 18px rgba(0, 0, 0, 0.5);
+  }
+
+  .rulesTocMobile summary {
+    cursor: pointer;
+    font-family: var(--display);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-1);
+  }
+
+  .rulesTocMobile[open] summary {
+    margin-bottom: 8px;
+  }
+}
+
 @media (max-width: 560px) {
+  .rulebook {
+    padding: 24px 18px 18px;
+    font-size: 16px;
+  }
+
+  .rulebook h2 {
+    font-size: 22px;
+  }
+
+  .rulebook table {
+    font-size: 14px;
+  }
+
+  .rulebook th,
+  .rulebook td {
+    padding: 6px 8px;
+  }
+
   .heroContent {
     padding: 90px 16px 24px;
   }

@@ -16,6 +16,13 @@ export default function SiteFooter() {
           {label}
         </a>
       ))}
+      <a
+        href="https://github.com/Wololoeren/Great-Race-for-Adventure-Influence-Loot-GRAIL-/blob/main/docs/PLAN.md"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Design notes
+      </a>
       <span className="credit">
         Fan-made, not affiliated with Ubisoft or Archon Studio. Location art from the{" "}
         <a href="https://github.com/Heegu-sama/Homm3BG" target="_blank" rel="noreferrer">
