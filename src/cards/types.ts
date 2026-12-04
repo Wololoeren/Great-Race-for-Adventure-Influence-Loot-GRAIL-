@@ -64,7 +64,7 @@ export type Reward =
    * or an azure unit. */
   | { kind: "stack"; tier: UnitTier; n: number; orAzure?: boolean }
   /** An Empowered Ability token: swap an Ability card for its Empowered version. */
-  | { kind: "empowered" }
+  | { kind: "empowered"; n?: number }
   /** Swap `n` of your Statistic cards for their Empowered versions. */
   | { kind: "statistic"; n: 1 | 2 }
   /** Visit a trading post: trade at the Trade Table, send resources, sell hand cards. */

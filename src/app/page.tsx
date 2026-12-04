@@ -27,7 +27,7 @@ const MODES = [
     id: "clash",
     title: "Clash",
     tag: "Every hero for themselves",
-    endings: ["A bracket of final battles", "The victory point race"],
+    endings: ["A tournament of final battles", "The most victory points wins"],
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <rect x="10.7" y="2" width="2.6" height="20" rx="0.7" transform="rotate(45 12 12)" />
@@ -69,13 +69,13 @@ export default function Page() {
             <span>Great Race for Adventure, Influence &amp; Loot</span>
           </p>
           <p className="heroText">
-            A fast adventure mode for 2–6 heroes. No map: a phone or tablet in the middle of the
+            A fast adventure mode for 2–8 heroes. No map: a phone or tablet in the middle of the
             table deals the adventure, one card at a time.
           </p>
           <div className="heroActions">
             <Link className="btnEpic" href="/play/">
               Start a game
-              <small>2–6 heroes</small>
+              <small>2–8 heroes</small>
             </Link>
             <Link className="btnGhost" href="/rules/">
               Read the rules

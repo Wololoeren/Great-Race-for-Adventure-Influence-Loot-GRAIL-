@@ -40,7 +40,7 @@ const assetStyles = `
 export const metadata: Metadata = {
   title: "GRAIL — Great Race for Adventure, Influence & Loot",
   description:
-    "A fast adventure mode for 2–6 players of Heroes of Might & Magic III: The Board Game, with the adventure deck on a phone or tablet.",
+    "A fast adventure mode for 2–8 players of Heroes of Might & Magic III: The Board Game, with the adventure deck on a phone or tablet.",
 };
 
 export const viewport: Viewport = {

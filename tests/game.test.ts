@@ -7,13 +7,14 @@ import {
   DEFAULT_SLOTS,
   DIFFICULTIES,
   LENGTHS,
+  MAX_RULES,
   asPlayed,
   buildDeck,
   cardOf,
   choose,
   combatCount,
   difficultyOf,
-  doubledTier,
+  doubledTiers,
   endTurn,
   newGame,
   parseSave,
@@ -27,7 +28,7 @@ const settings = (over: Partial<Settings> = {}): Settings => ({
   players: ["Ann", "Bo", "Cy"],
   slots: DEFAULT_SLOTS,
   length: "short",
-  augmentations: true,
+  rules: 2,
   difficulties: [...DIFFICULTIES],
   seed: "TESTSEED",
   ...over,
@@ -38,28 +39,31 @@ const perRound = CARDS.filter((c) => c.treasure.per === "round").map((c) => c.id
 
 /** A game with a chosen Table and deck top, so a test reads like a scenario. */
 function rigged(table: string[], deck: string[], over: Partial<GameState> = {}): GameState {
-  const g = newGame(settings({ augmentations: false }));
+  const g = newGame(settings({ rules: 0 }));
   const used = new Set([...table, ...deck]);
   return {
     ...g,
     table: table.map((id) => ({ id, pile: 0 })),
     deck: [...deck, ...g.deck.filter((id) => !used.has(id))],
     discard: [],
-    rule: null,
+    rules: [],
     ...over,
   };
 }
 
 describe("setting up", () => {
-  it("builds the deck from every card that is not a fight, the fights and the rules", () => {
+  it("builds the deck from every card that is not a fight and the fights; the rules have their own", () => {
     const others = CARDS.filter((c) => difficultyOf(c) === null).length;
-    expect(buildDeck(settings())).toHaveLength(others + COMBAT_CARDS + AUGMENTATIONS.length);
-    expect(buildDeck(settings({ augmentations: false }))).toHaveLength(others + COMBAT_CARDS);
+    expect(buildDeck(settings())).toHaveLength(others + COMBAT_CARDS);
+    const g = newGame(settings());
+    expect(g.rules).toHaveLength(2);
+    expect([...g.rules, ...g.ruleDeck, ...g.ruleDiscard].sort()).toEqual(AUGMENTATIONS.map((a) => a.id).sort());
+    expect(newGame(settings({ rules: 0 })).rules).toEqual([]);
   });
 
   it("deals the same number of fight cards, evenly, from the chosen difficulties", () => {
     const fights = (difficulties: Difficulty[]) =>
-      buildDeck(settings({ difficulties, augmentations: false }))
+      buildDeck(settings({ difficulties, rules: 0 }))
         .map((id) => difficultyOf(cardOf(id)))
         .filter((d) => d !== null);
     for (const d of DIFFICULTIES) {
@@ -80,15 +84,15 @@ describe("setting up", () => {
   });
 
   it("deals the baseline Table, the same for the same seed", () => {
-    const a = newGame(settings({ augmentations: false }));
+    const a = newGame(settings({ rules: 0 }));
     expect(a.table).toHaveLength(DEFAULT_SLOTS);
     expect(a.table.every((t) => t?.pile === 0)).toBe(true);
-    expect(newGame(settings({ augmentations: false })).table).toEqual(a.table);
-    expect(newGame(settings({ augmentations: false, seed: "OTHER" })).table).not.toEqual(a.table);
+    expect(newGame(settings({ rules: 0 })).table).toEqual(a.table);
+    expect(newGame(settings({ rules: 0, seed: "OTHER" })).table).not.toEqual(a.table);
   });
 
   it("lets you choose the Table size", () => {
-    expect(newGame(settings({ slots: 6, augmentations: false })).table).toHaveLength(6);
+    expect(newGame(settings({ slots: 6, rules: 0 })).table).toHaveLength(6);
   });
 });
 
@@ -126,12 +130,14 @@ describe("a turn", () => {
     let g = rigged([r, ...perTurn.slice(0, 3)], perTurn.slice(3, 10));
     for (let i = 0; i < 3; i++) g = resolve(g, 1, 0);
     expect(g.round).toBe(2);
-    expect(g.turn).toBe(0);
+    // The second player starts round 2.
+    expect(g.turn).toBe(1);
+    expect(g.first).toBe(1);
     expect(g.table[0]).toEqual({ id: r, pile: 1 });
   });
 
   it("ends the game after the last round", () => {
-    let g = newGame(settings({ augmentations: false }));
+    let g = newGame(settings({ rules: 0 }));
     for (let i = 0; i < LENGTHS.short * 3; i++) g = resolve(g, 0, 0);
     expect(g.over).toBe(true);
     expect(g.round).toBe(LENGTHS.short);
@@ -157,27 +163,41 @@ describe("meta-rule augmentations", () => {
     expect(new Set(AUGMENTATIONS.map((a) => a.id)).size).toBe(AUGMENTATIONS.length);
   });
 
-  it("take no slot when flipped: they become the rule in play, replacing the last", () => {
-    const [a, b, c, d, e, f] = perTurn;
-    let g = rigged([a, b, c, d], ["rule:attack+1", e, "rule:power-1", f]);
-    g = resolve(g, 0, 0);
-    expect(g.rule).toBe("rule:attack+1");
-    expect(g.table.map((t) => t?.id ?? null)).toEqual([e, b, c, d]);
-    g = resolve(g, 0, 0);
-    expect(g.rule).toBe("rule:power-1");
-    expect(g.discard).toContain("rule:attack+1");
+  it("are drawn anew at the start of every round, as many as chosen, never two that clash", () => {
+    for (let n = 1; n <= MAX_RULES; n++) {
+      let g = newGame(settings({ rules: n, players: ["Ann", "Bo"], seed: `RULES${n}` }));
+      const seen: string[][] = [];
+      while (!g.over) {
+        seen[g.round - 1] = g.rules;
+        expect(g.rules).toHaveLength(n);
+        const effects = g.rules.map((id) => AUGMENTATIONS.find((a) => a.id === id)!.effect);
+        expect(effects.filter((e) => e.kind === "slots").length).toBeLessThanOrEqual(1);
+        for (const cost of ["attack", "power"]) {
+          expect(effects.filter((e) => e.kind === "strength" && e.cost === cost).length).toBeLessThanOrEqual(1);
+        }
+        g = g.offer ? choose(g, g.offer[0]) : g.table.some((t) => t) ? resolve(g, g.table.findIndex((t) => t), 0) : endTurn(g);
+        if ((g.resolved ?? 0) > 0) g = endTurn(g);
+      }
+      expect(seen).toHaveLength(LENGTHS.short);
+      // A new set every round: the rules of one round are discarded the next.
+      for (let r = 1; r < seen.length; r++) expect(seen[r].some((id) => seen[r - 1].includes(id))).toBe(false);
+    }
   });
 
   it("grow the Table at once, and shrink it as cards are taken", () => {
-    let g = rigged(perTurn.slice(0, 4), perTurn.slice(4, 20), { rule: "rule:slots+3" });
+    let g = rigged(perTurn.slice(0, 4), perTurn.slice(4, 20), { rules: ["rule:slots+3"] });
     g = resolve(g, 0, 0);
     expect(slotCount(g)).toBe(7);
     expect(g.table).toHaveLength(7);
-    g = { ...g, rule: "rule:slots-2" };
+    g = { ...g, rules: ["rule:slots-2"] };
     g = resolve(g, 0, 0);
     expect(g.table).toHaveLength(6);
-    for (let i = 0; i < 6; i++) g = resolve(g, 0, 0);
-    expect(g.table).toHaveLength(2);
+    // The round ends: no rule now (none chosen), so the Table settles to 4.
+    g = resolve(g, 0, 0);
+    expect(g.rules).toEqual([]);
+    expect(g.table).toHaveLength(5);
+    g = resolve(resolve(g, 0, 0), 0, 0);
+    expect(g.table).toHaveLength(4);
   });
 
   it("double the treasure of one kind", () => {
@@ -188,22 +208,33 @@ describe("meta-rule augmentations", () => {
     const gold = perTurn.filter((id) => res(id) === "gold");
     const building = perTurn.filter((id) => res(id) === "building");
     const table = [gold[0], gold[1], building[0], building[1]];
-    const g = resolve(rigged(table, [gold[2]], { rule: "rule:rich-gold" }), 0, 0);
+    const g = resolve(rigged(table, [gold[2]], { rules: ["rule:rich-gold"] }), 0, 0);
     expect(g.table.slice(1).map((t) => t?.pile)).toEqual([2, 1, 1]);
-    const v = resolve(rigged(table, [gold[2]], { rule: "rule:rich-building" }), 0, 0);
+    const v = resolve(rigged(table, [gold[2]], { rules: ["rule:rich-building"] }), 0, 0);
     expect(v.table.slice(1).map((t) => t?.pile)).toEqual([1, 2, 2]);
   });
 
-  it("double the easiest or middle tier", () => {
-    const g = rigged(perTurn.slice(0, 4), [], { rule: "rule:medium-double" });
-    expect(doubledTier(g, CARDS[0])).toBe(1);
-    expect(doubledTier({ ...g, rule: "rule:easy-double" }, CARDS[0])).toBe(0);
-    expect(doubledTier({ ...g, rule: null }, CARDS[0])).toBeUndefined();
+  it("double the easiest or middle tier, or both", () => {
+    const g = rigged(perTurn.slice(0, 4), [], { rules: ["rule:medium-double"] });
+    expect(doubledTiers(g, CARDS[0])).toEqual([1]);
+    expect(doubledTiers({ ...g, rules: ["rule:easy-double", "rule:medium-double"] }, CARDS[0])).toEqual([0, 1]);
+    expect(doubledTiers({ ...g, rules: [] }, CARDS[0])).toEqual([]);
+    const both = resolve({ ...g, rules: ["rule:easy-double", "rule:medium-double"] }, 0, 0);
+    expect(both.players[0].picks[0].doubled).toBe(true);
+  });
+
+  it("add up: two rules in play both apply", () => {
+    const [a, b, c, d, x, y, z] = perTurn;
+    const g = rigged([a, b, c, d], [x, y, z], { rules: ["rule:slots+2", "rule:extra-card"] });
+    expect(slotCount(g)).toBe(6);
+    const next = resolve(g, 0, 0);
+    expect(next.turn).toBe(0);
+    expect(next.resolved).toBe(1);
   });
 
   it("Seer's Choice: the next player draws 2 cards per empty slot, places one, discards the other", () => {
     const [a, b, c, d, x, y, z, w] = perTurn;
-    let g = resolve(rigged([a, b, c, d], [x, y, z, w], { rule: "rule:choose-card" }), 1, 0);
+    let g = resolve(rigged([a, b, c, d], [x, y, z, w], { rules: ["rule:choose-card"] }), 1, 0);
     expect(g.turn).toBe(1);
     expect(g.offer).toEqual([x, y]);
     expect(g.table.map((t) => t?.id ?? null)).toEqual([a, null, c, d]);
@@ -219,7 +250,7 @@ describe("meta-rule augmentations", () => {
 
   it("Forced March: resolve a second card; the next player fills both slots", () => {
     const [a, b, c, d, x, y] = perTurn;
-    let g = resolve(rigged([a, b, c, d], [x, y], { rule: "rule:extra-card" }), 0, 0);
+    let g = resolve(rigged([a, b, c, d], [x, y], { rules: ["rule:extra-card"] }), 0, 0);
     expect(g.turn).toBe(0);
     expect(g.resolved).toBe(1);
     expect(g.table.map((t) => t?.id ?? null)).toEqual([null, b, c, d]);
@@ -234,7 +265,7 @@ describe("meta-rule augmentations", () => {
 
   it("Forced March is optional: end the turn after one card", () => {
     const [a, b, c, d, x] = perTurn;
-    let g = resolve(rigged([a, b, c, d], [x], { rule: "rule:extra-card" }), 3, 0);
+    let g = resolve(rigged([a, b, c, d], [x], { rules: ["rule:extra-card"] }), 3, 0);
     expect(endTurn(rigged([a, b, c, d], [x]))).toEqual(rigged([a, b, c, d], [x]));
     g = endTurn(g);
     expect(g.turn).toBe(1);
@@ -243,7 +274,7 @@ describe("meta-rule augmentations", () => {
 
   it("move every Attack or Power strength cost by 1", () => {
     const attack = CARDS.find((c) => c.tiers[0].cost.kind === "attack")!;
-    const g = rigged(perTurn.slice(0, 4), [], { rule: "rule:attack+1" });
+    const g = rigged(perTurn.slice(0, 4), [], { rules: ["rule:attack+1"] });
     const before = attack.tiers.map((t) => (t.cost.kind === "attack" ? t.cost.power : 0));
     const after = asPlayed(g, attack).tiers.map((t) => (t.cost.kind === "attack" ? t.cost.power : 0));
     expect(after).toEqual(before.map((p) => p + 1));
@@ -252,7 +283,46 @@ describe("meta-rule augmentations", () => {
   });
 });
 
+describe("turn order", () => {
+  it("starts each round with the next player along, and gives everybody one turn a round", () => {
+    let g = newGame(settings({ rules: 0 }));
+    const order: number[][] = [];
+    while (!g.over) {
+      (order[g.round - 1] ??= []).push(g.turn);
+      g = resolve(g, g.table.findIndex((t) => t), 0);
+    }
+    expect(order.slice(0, 4)).toEqual([
+      [0, 1, 2],
+      [1, 2, 0],
+      [2, 0, 1],
+      [0, 1, 2],
+    ]);
+    expect(order).toHaveLength(LENGTHS.short);
+  });
+});
+
 describe("saves", () => {
+  it("move an old save's rules out of the adventure deck into their own, one a round", () => {
+    const g = newGame(settings());
+    const { rules, ruleDeck, ruleDiscard, ...rest } = g;
+    void ruleDeck;
+    void ruleDiscard;
+    const old = {
+      ...rest,
+      settings: { ...g.settings, rules: undefined, augmentations: true },
+      rule: rules[0],
+      deck: [...g.deck.slice(0, 5), "rule:slots+1", ...g.deck.slice(5)],
+      discard: ["rule:extra-card"],
+    };
+    const s = parseSave(JSON.stringify(old))!;
+    expect(s.settings.rules).toBe(1);
+    expect(s.rules).toEqual([rules[0]]);
+    expect(s.ruleDeck.sort()).toEqual(["rule:extra-card", "rule:slots+1"]);
+    expect(s.deck).toEqual(g.deck);
+    expect(s.discard).toEqual([]);
+    expect("rule" in s).toBe(false);
+  });
+
   it("read back what they wrote, and refuse anything else", () => {
     const g = resolve(newGame(settings()), 0, 1);
     expect(parseSave(JSON.stringify(g))).toEqual(g);

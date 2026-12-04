@@ -3,41 +3,29 @@
 import { useEffect, useState } from "react";
 import AdventureCard from "../AdventureCard";
 import AugmentationCard from "../AugmentationCard";
+import { CardName, LogText } from "./CardName";
 import EndScore from "./EndScore";
+import Tournament from "./Tournament";
 import RichText from "../RichText";
-import { TREASURE_GLYPH, treasureKind, type TreasureKind } from "@/cards/text";
+import { pileText, treasureKind } from "@/cards/text";
 import {
   TIER,
   allowance,
   asPlayed,
   cardOf,
   choose,
-  doubledTier,
+  doubledTiers,
   endTurn,
   midTurn,
   resolve,
   rounds,
-  ruleOf,
+  rulesOf,
   slotCount,
   tableCards,
   type GameState,
   type Player,
 } from "@/game/engine";
-
-/** Where a pile of each kind of treasure comes from, for the focused card. */
-const FROM: Record<TreasureKind, string> = {
-  gold: "",
-  building: "",
-  valuable: "",
-  artifact: " from the top of the Artifact deck",
-  spell: " from the top of the Spell deck",
-  ability: " from the top of the Ability deck",
-  card: " from your Might & Magic deck",
-};
-
-const ORDER: TreasureKind[] = ["gold", "building", "valuable", "artifact", "spell", "ability", "card"];
-
-const pileText = (n: number, kind: TreasureKind) => `+${n} :${TREASURE_GLYPH[kind]}:`;
+import { rewardTally } from "@/game/tally";
 
 /** The Table in play: the round, the cards, the rule in play and the players. */
 export default function PlayTable({
@@ -58,7 +46,7 @@ export default function PlayTable({
   onLeave: () => void;
 }) {
   const [focus, setFocus] = useState<number | null>(null);
-  const rule = ruleOf(game);
+  const rules = rulesOf(game);
   const player = game.players[game.turn];
   const mid = midTurn(game);
   const cards = tableCards(game).length;
@@ -77,9 +65,9 @@ export default function PlayTable({
               {game.offer ? "fills the Table" : mid ? "may pick another" : "to pick"}
             </span>
           )}
-          {rule && (
-            <a className="hudChip hudRule" href="#rule-in-play">
-              Rule: {rule.name}
+          {rules.length > 0 && (
+            <a className="hudChip hudRule" href="#rules-in-play">
+              {rules.length === 1 ? "Rule" : "Rules"}: {rules.map((r) => r.name).join(" · ")}
             </a>
           )}
           <span className="hudTools">
@@ -95,7 +83,7 @@ export default function PlayTable({
         {game.over ? (
           <div className="playOver">
             <h2>The adventure is over</h2>
-            <p>Count your victory points below, or fight the final battles.</p>
+            <p>Fight the tournament below, then count your victory points.</p>
           </div>
         ) : (
           <div className="tableRow playRow">
@@ -124,7 +112,7 @@ export default function PlayTable({
                     }
                   }}
                 >
-                  <AdventureCard card={asPlayed(game, c)} pile={t.pile} doubled={doubledTier(game, c)} />
+                  <AdventureCard card={asPlayed(game, c)} pile={t.pile} doubled={doubledTiers(game, c)} />
                 </div>
               );
             })}
@@ -135,7 +123,7 @@ export default function PlayTable({
           <div className="playExtra" role="status">
             <p>
               <RichText
-                text={`${player.name} may resolve ${allowance(game) - (game.resolved ?? 0)} more card: pay 5 :gold:, 1 :valuable: or 3 :building: (${rule?.name ?? "the rule in play"}).`}
+                text={`${player.name} may resolve ${allowance(game) - (game.resolved ?? 0)} more card: pay 5 :gold:, 1 :valuable: or 3 :building: (Forced March).`}
               />
             </p>
             <button className="btnResolve" onClick={() => onPlay(endTurn(game))}>
@@ -153,19 +141,28 @@ export default function PlayTable({
         </p>
       </div>
 
+      {game.over && <Tournament game={game} onEdit={onEdit} />}
       {game.over && <EndScore game={game} onEdit={onEdit} />}
 
-      {rule && (
-        <section className="playRule panel" id="rule-in-play" aria-label="Rule in play">
-          <AugmentationCard rule={rule} />
-          <div>
-            <p className="eyebrow">Rule in play</p>
-            <h3>{rule.name}</h3>
-            <p>
-              <RichText text={rule.text} />
-            </p>
-            <p className="setupHint">It does not take a slot. It lasts until the next rule is flipped.</p>
+      {rules.length > 0 && (
+        <section className="playRules panel" id="rules-in-play" aria-label="Rules in play">
+          <p className="eyebrow">
+            {rules.length === 1 ? "Rule" : "Rules"} in play · round {game.round}
+          </p>
+          <div className="playRuleList">
+            {rules.map((rule) => (
+              <div key={rule.id} className="playRule">
+                <AugmentationCard rule={rule} />
+                <div>
+                  <h3>{rule.name}</h3>
+                  <p>
+                    <RichText text={rule.text} />
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
+          <p className="setupHint">New rules are drawn at the start of every round.</p>
         </section>
       )}
 
@@ -180,7 +177,7 @@ export default function PlayTable({
         <ol>
           {game.log.slice(0, 40).map((e, i) => (
             <li key={i}>
-              <span>R{e.round}</span> {e.text}
+              <span className="logRound">R{e.round}</span> <LogText entry={e} />
             </li>
           ))}
         </ol>
@@ -239,13 +236,12 @@ function Focus({
       >
         <p className="eyebrow">{player.name} picks</p>
         <div className="focusCard">
-          <AdventureCard card={asPlayed(game, c)} pile={t.pile} doubled={doubledTier(game, c)} />
+          <AdventureCard card={asPlayed(game, c)} pile={t.pile} doubled={doubledTiers(game, c)} />
         </div>
         <p className="focusTake">
           {t.pile > 0 ? (
             <>
-              Take the treasure: <RichText text={pileText(t.pile, kind)} />
-              {FROM[kind]}
+              Take the treasure: <RichText text={pileText(kind, t.pile)} />
             </>
           ) : (
             "No treasure on it yet."
@@ -319,7 +315,7 @@ function Offer({
 
 /** A player: the treasure they have taken and every card they resolved. */
 function PlayerPanel({ player, seat, active }: { player: Player; seat: number; active: boolean }) {
-  const kinds = ORDER.filter((k) => player.treasure[k]);
+  const tally = rewardTally(player);
   return (
     <article className={`panel playerPanel${active ? " active" : ""}`} aria-current={active ? "true" : undefined}>
       <header>
@@ -330,12 +326,13 @@ function PlayerPanel({ player, seat, active }: { player: Player; seat: number; a
         </span>
       </header>
       <p className="playerTreasure">
-        {kinds.length === 0 ? (
-          <span className="muted">No treasure yet</span>
+        <span className="playerLabel">Gained</span>
+        {tally.length === 0 ? (
+          <span className="muted">None yet</span>
         ) : (
-          kinds.map((k) => (
-            <span key={k} className="chip">
-              <RichText text={`${player.treasure[k]} :${TREASURE_GLYPH[k]}:`} />
+          tally.map((t) => (
+            <span key={t.key} className="chip">
+              <RichText text={t.text} />
             </span>
           ))
         )}
@@ -348,13 +345,13 @@ function PlayerPanel({ player, seat, active }: { player: Player; seat: number; a
               const c = cardOf(p.cardId);
               return (
                 <li key={i}>
-                  <span className="muted">R{p.round}</span> {c.name}
+                  <span className="muted">R{p.round}</span> <CardName id={c.id} />
                   {p.tier === null ? " · failed" : c.tiers.length > 1 ? ` · tier ${TIER[p.tier]}` : ""}
                   {p.doubled && <b className="acDouble">×2</b>}
                   {p.treasure > 0 && (
                     <>
                       {" · "}
-                      <RichText text={pileText(p.treasure, p.kind)} />
+                      <RichText text={pileText(p.kind, p.treasure)} />
                     </>
                   )}
                 </li>

@@ -1,6 +1,6 @@
 # GRAIL — Great Race for Adventure, Influence & Loot
 
-A fast adventure mode for 2–6 players of **Heroes of Might & Magic III: The
+A fast adventure mode for 2–8 players of **Heroes of Might & Magic III: The
 Board Game**. Everybody brings a faction, a hero and a Might & Magic deck as
 usual. Instead of a map, a phone or tablet in the middle of the table runs a
 digital adventure deck: one face-up card per player, and on your turn you take
@@ -21,10 +21,11 @@ Fan-made, not affiliated with Ubisoft or Archon Studio.
 - **Challenges.** Pay a price, discard cards, pass a strength test with 2 or 3
   of your units plus dice, or fight a real battle. Most cards have three tiers
   of difficulty and reward.
-- **Meta-rule augmentations (MRAs).** Some cards bend the game: add or remove
-  cards from the Table, reverse the turn order, boost rewards for a week.
-- **Modes.** *Clash* (PvP) ends with a bracket of final battles or a
-  victory-point count. *Coop* ends with a shared score or a final battle
+- **Meta-rule augmentations (MRAs).** Rule cards bend the game each round:
+  add or remove cards from the Table, double a treasure or a tier, move
+  strength costs. Choose 1 to 4 in play at once, drawn anew every round.
+- **Modes.** *Clash* (PvP) ends with a tournament of one-on-one battles,
+  each won battle worth victory points; the most points wins. *Coop* ends with a shared score or a final battle
   against the neutrals. Some cards belong to one mode only.
 
 The full design, rules draft and roadmap are in [docs/PLAN.md](docs/PLAN.md).

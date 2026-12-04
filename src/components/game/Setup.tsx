@@ -9,6 +9,9 @@ import {
   DEFAULT_SLOTS,
   DIFFICULTIES,
   LENGTHS,
+  MAX_PLAYERS,
+  MAX_RULES,
+  MIN_PLAYERS,
   MAX_SLOTS,
   MIN_SLOTS,
   combatCount,
@@ -45,7 +48,7 @@ export default function Setup({
   const [names, setNames] = useState(["", "", "", ""]);
   const [slots, setSlots] = useState(DEFAULT_SLOTS);
   const [length, setLength] = useState<Length>("medium");
-  const [augmentations, setAugmentations] = useState(true);
+  const [rules, setRules] = useState(1);
   const [difficulties, setDifficulties] = useState<Difficulty[]>([...DIFFICULTIES]);
   const toggle = (d: Difficulty) =>
     setDifficulties((old) => (old.includes(d) ? old.filter((x) => x !== d) : [...old, d]));
@@ -81,13 +84,13 @@ export default function Setup({
         className="panel setupForm"
         onSubmit={(e) => {
           e.preventDefault();
-          onStart({ players: names, slots, length, augmentations, difficulties, seed: makeSeed() });
+          onStart({ players: names, slots, length, rules, difficulties, seed: makeSeed() });
         }}
       >
         <fieldset>
           <legend>Players</legend>
           <div className="filterRow" role="group" aria-label="Number of players">
-            {[2, 3, 4, 5, 6].map((n) => (
+            {Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS).map((n) => (
               <button
                 key={n}
                 type="button"
@@ -186,15 +189,18 @@ export default function Setup({
 
         <fieldset>
           <legend>Meta-rule augmentations</legend>
-          <label className="setupCheck">
-            <input
-              type="checkbox"
-              checked={augmentations}
-              onChange={(e) => setAugmentations(e.target.checked)}
-            />
-            Shuffle the {AUGMENTATIONS.length} rule cards into the deck. A flipped rule stays in play
-            until the next one replaces it.
-          </label>
+          <div className="filterRow" role="group" aria-label="Rules in play">
+            {Array.from({ length: MAX_RULES + 1 }, (_, n) => (
+              <button key={n} type="button" className="chip" aria-pressed={rules === n} onClick={() => setRules(n)}>
+                {n === 0 ? "None" : n} <small>{n === 1 ? "rule" : n > 1 ? "rules" : ""}</small>
+              </button>
+            ))}
+          </div>
+          <p className="setupHint">
+            {rules === 0
+              ? "No rule cards: the game plays by the basic rules."
+              : `At the start of every round, draw ${rules === 1 ? "1 rule" : `${rules} rules`} from the ${AUGMENTATIONS.length} rule cards. ${rules === 1 ? "It stays" : "They stay"} in play until the round ends.`}
+          </p>
         </fieldset>
 
         <button className="btnEpic setupStart" type="submit">

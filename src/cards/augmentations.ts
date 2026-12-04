@@ -1,18 +1,17 @@
 /**
- * Meta-rule augmentations (MRAs): cards in the adventure deck that change a
- * rule of the game instead of going on the Table.
- *
- * When one is flipped it becomes the **rule in play** and the app flips
- * another card into the slot. Only one rule is in play at a time: the next
- * MRA flipped replaces it. With the standard Table of 4, the slot cards keep
- * the Table between 2 and 7 cards.
+ * Meta-rule augmentations (MRAs): rule cards with their own deck. At the
+ * start of every round the players draw new rules, 1 to 4 as chosen at
+ * setup, which stay in play until the round ends; their effects add up.
+ * Two rules that would cancel out (two Table sizes, or the same strength
+ * moved twice) are never in play together. With the standard Table of 4,
+ * the slot cards keep the Table between 2 and 7 cards.
  */
 
 export type AugmentationEffect =
   /** The Table holds `n` more (or fewer) cards. */
   | { kind: "slots"; n: number }
-  /** Treasure of this kind piles up twice as fast: one resource (per turn),
-   * or cards (per round). */
+  /** Treasure of this kind piles up twice as fast: one resource, or cards
+   * (Searches and draws). */
   | { kind: "treasure"; of: "gold" | "building" | "valuable" | "cards" }
   /** The reward of this tier (0 easiest, 1 medium) of every card is doubled. */
   | { kind: "tier"; tier: 0 | 1 }
@@ -101,7 +100,7 @@ export const AUGMENTATIONS: Augmentation[] = [
     "rich-cards",
     "Treasure Trove",
     { kind: "treasure", of: "cards" },
-    "Card treasure piles up twice as fast: +2 every round.",
+    "Card treasure piles up twice as fast: Searches grow by 2 every turn, draws by 2 every round.",
     "×2",
     "artifact",
   ),

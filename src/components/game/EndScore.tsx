@@ -2,17 +2,18 @@
 
 import RichText from "../RichText";
 import type { GameState } from "@/game/engine";
-import { SCORE_ROWS, points, setScore, vpFromCards } from "@/game/scoring";
+import { SCORE_ROWS, counted, points, setScore } from "@/game/scoring";
 
 /**
  * The end-of-game score table: one column per player. The players type in
  * what they earned and hold; the app counts the points. Victory point cards
- * start from what the app saw resolved, and can be corrected.
+ * and the resources earned start from what the app saw resolved, and can be
+ * corrected.
  */
 export default function EndScore({ game, onEdit }: { game: GameState; onEdit: (next: GameState) => void }) {
   const { rows, total } = points(game);
+  const auto = Object.fromEntries(SCORE_ROWS.map((r) => [r.key, counted(game, r.key)]));
   const best = Math.max(...total);
-  const counted = vpFromCards(game);
 
   return (
     <section className="panel endScore" aria-label="Victory points">
@@ -39,11 +40,15 @@ export default function EndScore({ game, onEdit }: { game: GameState; onEdit: (n
               <tr key={row.key}>
                 <th scope="row">
                   <RichText text={row.label} />
-                  {row.kind === "most" ? <small> most: 1 point</small> : <small> 1 point each</small>}
+                  {row.kind === "most" ? (
+                    <small> most: 1 point</small>
+                  ) : (
+                    <small> {(row.per ?? 1) === 1 ? "1 point" : `${row.per} points`} each</small>
+                  )}
                 </th>
                 {game.players.map((p, i) => {
                   const typed = game.scores?.[row.key]?.[i];
-                  const value = typed ?? (row.key === "vpCards" ? counted[i] : null);
+                  const value = typed ?? auto[row.key]?.[i] ?? null;
                   const won = row.kind === "most" && rows[row.key][i] > 0;
                   return (
                     <td key={i} className={won ? "won" : undefined}>
@@ -79,8 +84,9 @@ export default function EndScore({ game, onEdit }: { game: GameState; onEdit: (n
         </table>
       </div>
       <p className="setupHint">
-        Victory point cards start at what the app counted from the cards each player resolved; correct them if
-        needed. Everything typed here is saved with the game.
+        Victory point cards, battles won and the resources earned start at what the app counted: the cards each
+        player resolved, the treasure they took and the tournament above. Add what dice rolled, and correct anything else. Everything typed here
+        is saved with the game.
       </p>
     </section>
   );

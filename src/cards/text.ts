@@ -134,7 +134,7 @@ export function rewardText(r: Reward): string {
         r.orAzure ? " or :azure:" : ""
       } unit in your army`;
     case "empowered":
-      return "Empowered Ability token :skill:";
+      return (r.n ?? 1) === 1 ? "Empowered Ability token :skill:" : `${r.n} Empowered Ability tokens :skill:`;
     case "statistic":
       return r.n === 1 ? "Empower 1 Statistic card" : `Empower ${r.n} Statistic cards`;
     case "trade":
@@ -152,9 +152,21 @@ export function rewardsText(rs: Reward[]): string {
   return rs.map(rewardText).join(", ");
 }
 
-/** The card's treasure: "+1 :gold: / turn", "+1 :artifact: / round". */
+/** The card's treasure: "+1 :gold: / turn", "Search (+1) Spells / turn",
+ * "+1 card / round". A deck's treasure grows one Search: the pile is how
+ * many cards you look at, and you take one. */
 export function treasureText(t: Treasure): string {
+  const r = t.reward;
+  if (r.kind === "search") return `Search (+1) ${DECK[r.deck]} / ${t.per}`;
   return `+${treasureUnit(t)} / ${t.per}`;
+}
+
+/** What a treasure pile gives whoever takes it: "3 :gold:", "Search (3)
+ * Spells", "Draw 2 cards". */
+export function pileText(kind: TreasureKind, n: number): string {
+  if (kind === "gold" || kind === "building" || kind === "valuable") return `${n} ${RES[kind]}`;
+  if (kind === "card") return `Draw ${n} ${n === 1 ? "card" : "cards"}`;
+  return `Search (${n}) ${DECK[kind]}`;
 }
 
 /** The treasure without its rate: "1 :gold:", "1 card". */
@@ -162,8 +174,8 @@ export function treasureUnit(t: Treasure): string {
   return t.reward.kind === "draw" ? "1 card" : rewardText(t.reward);
 }
 
-/** What a treasure pile is made of: a resource, a deck's top card, or a
- * card from your own deck. */
+/** What a treasure pile is made of: a resource, a Search of a deck, or
+ * cards from your own deck. */
 export type TreasureKind = Resource | SearchDeck | "card";
 
 export function treasureKind(t: Treasure): TreasureKind {

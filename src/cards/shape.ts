@@ -22,7 +22,9 @@ export type Shape =
   | { f: "windmill" }
   | { f: "resourceDice" }
   | { f: "treasureDice" }
-  | { f: "exp" }
+  /** Experience: as much as the tier is worth, or `levels[tier]` set by
+   * hand, the rest topped up. */
+  | { f: "exp"; levels?: number[] }
   /** Search (`reveal`) a deck once, twice or three times. `curse` adds a
    * Negative Morale card and a richer reward. */
   | { f: "search"; deck: SearchDeck; reveal: number; curse?: boolean }
@@ -156,7 +158,7 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number): Reward[] {
       return fill([{ kind: "dice", die: "treasure", n: keep + 1, keep }], T, paid);
     }
     case "exp":
-      return fill([exp(Math.floor(T / 5))], T, paid);
+      return fill([exp(shape.levels?.[tier] ?? Math.floor(T / 5))], T, paid);
     case "search": {
       const gross = shape.curse ? T + 4 : T;
       const reveal = revealFor(shape.deck, shape.reveal, gross);

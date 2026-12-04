@@ -1,0 +1,129 @@
+import type { TreasureKind } from "@/cards/text";
+import type { Resource, Reward } from "@/cards/types";
+import { cardOf, type Player } from "./engine";
+
+/**
+ * What a player has gained over the game: every reward of every tier they
+ * resolved, added up by kind (doubled when a rule in play doubled the tier),
+ * and the treasure piles they took. Dice count the dice resolved, not what
+ * they rolled.
+ */
+
+export interface TallyLine {
+  key: string;
+  n: number;
+  /** In card text (":experience:" icons). */
+  text: string;
+}
+
+const RES_GLYPH: Record<Resource, string> = { gold: ":gold:", building: ":building:", valuable: ":valuable:" };
+const DECK_GLYPH = { artifact: ":artifact:", spell: ":magic:", ability: ":skill:" } as const;
+const DECK_NAME = { artifact: "Artifact", spell: "Spell", ability: "Ability" } as const;
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+/** How a reward is counted: the line it adds to, how much, and that line's text. */
+function line(r: Reward): { key: string; n: number; text: (n: number) => string } {
+  switch (r.kind) {
+    case "resource":
+      return { key: `res-${r.res}`, n: r.n, text: (n) => `${n} ${RES_GLYPH[r.res]}` };
+    case "exp":
+      return { key: "exp", n: r.n, text: (n) => `${n} :experience:` };
+    case "vp":
+      return { key: "vp", n: r.n, text: (n) => `${n} ${plural(n, "Victory point", "Victory points")}` };
+    case "morale":
+      return r.positive
+        ? { key: "morale", n: r.n, text: (n) => `${n} :morale:` }
+        : { key: "morale-neg", n: r.n, text: (n) => `${n} :morale_negative:` };
+    case "draw":
+      return { key: "draw", n: r.n, text: (n) => `${n} ${plural(n, "card", "cards")} drawn` };
+    case "recall":
+      return { key: "recall", n: r.n, text: (n) => `${n} discard-pile ${plural(n, "search", "searches")}` };
+    case "search":
+      // Each search takes one card into your hand.
+      return {
+        key: `search-${r.deck}`,
+        n: r.times,
+        text: (n) => `${n} ${DECK_GLYPH[r.deck]} ${DECK_NAME[r.deck]} ${plural(n, "card", "cards")}`,
+      };
+    case "dice":
+      return {
+        key: `dice-${r.die}`,
+        n: r.keep,
+        text: (n) => `${n} :${r.die}: ${r.die === "treasure" ? "Treasure" : "Resource"} ${plural(n, "die", "dice")} resolved`,
+      };
+    case "recruit":
+      return r.reinforce
+        ? { key: "reinforce", n: 1, text: (n) => `${n} :reinforce: ${plural(n, "reinforcement", "reinforcements")}` }
+        : { key: "units", n: 1, text: (n) => `${n} :recruit: ${plural(n, "unit", "units")} recruited` };
+    case "neutral":
+    case "unit":
+      return { key: "units", n: 1, text: (n) => `${n} :recruit: ${plural(n, "unit", "units")} recruited` };
+    case "stack":
+      return { key: "stack", n: r.n, text: (n) => `${n} Stack ${plural(n, "token", "tokens")}` };
+    case "empowered":
+      return { key: "empowered", n: r.n ?? 1, text: (n) => `${n} :skill: Empowered ${plural(n, "token", "tokens")}` };
+    case "statistic":
+      return { key: "statistic", n: r.n, text: (n) => `${n} Statistic ${plural(n, "card", "cards")} empowered` };
+    case "trade":
+      return { key: "trade", n: 1, text: (n) => `${n} :trade: Trading Post ${plural(n, "visit", "visits")}` };
+    case "mine":
+      return { key: `mine-${r.res}`, n: r.steps, text: (n) => `+${n} ${RES_GLYPH[r.res]} income ${plural(n, "step", "steps")}` };
+    case "handLimit":
+      return { key: "handLimit", n: 1, text: (n) => `+${n} :hand: Hand limit` };
+  }
+}
+
+/** The order the lines are listed in. */
+const ORDER = [
+  "vp",
+  "exp",
+  "res-gold",
+  "res-building",
+  "res-valuable",
+  "mine-gold",
+  "mine-building",
+  "mine-valuable",
+  "dice-resource",
+  "dice-treasure",
+  "draw",
+  "recall",
+  "search-artifact",
+  "search-spell",
+  "search-ability",
+  "morale",
+  "morale-neg",
+  "units",
+  "reinforce",
+  "stack",
+  "empowered",
+  "statistic",
+  "handLimit",
+  "trade",
+];
+
+/** A treasure pile as the reward it is: resources, one Search of a deck
+ * (as big as the pile), or cards drawn from your own deck. */
+function treasureReward(kind: TreasureKind, n: number): Reward {
+  if (kind === "gold" || kind === "building" || kind === "valuable") return { kind: "resource", res: kind, n };
+  if (kind === "card") return { kind: "draw", n };
+  return { kind: "search", deck: kind, reveal: n, times: 1 };
+}
+
+/** Everything the player gained, from rewards and treasure, added up. */
+export function rewardTally(player: Player): TallyLine[] {
+  const sums = new Map<string, { n: number; text: (n: number) => string }>();
+  const add = (r: Reward, times = 1) => {
+    const l = line(r);
+    const sum = sums.get(l.key) ?? { n: 0, text: l.text };
+    sum.n += l.n * times;
+    sums.set(l.key, sum);
+  };
+  for (const pick of player.picks) {
+    if (pick.tier === null) continue;
+    for (const r of cardOf(pick.cardId).tiers[pick.tier].reward) add(r, pick.doubled ? 2 : 1);
+  }
+  for (const pick of player.picks) if (pick.treasure > 0) add(treasureReward(pick.kind, pick.treasure));
+  return [...sums.entries()]
+    .sort(([a], [b]) => ORDER.indexOf(a) - ORDER.indexOf(b))
+    .map(([key, { n, text }]) => ({ key, n, text: text(n) }));
+}

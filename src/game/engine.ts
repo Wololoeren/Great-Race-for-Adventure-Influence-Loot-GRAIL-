@@ -1,4 +1,10 @@
-import { AUGMENTATIONS, augmentation, isAugmentation, type Augmentation } from "@/cards/augmentations";
+import {
+  AUGMENTATIONS,
+  augmentation,
+  isAugmentation,
+  type Augmentation,
+  type AugmentationEffect,
+} from "@/cards/augmentations";
 import { CARDS, card as cardById } from "@/cards/catalogue";
 import { treasureKind, type TreasureKind } from "@/cards/text";
 import type { Card, Cost, Difficulty } from "@/cards/types";
@@ -14,11 +20,12 @@ import { rngFor, shuffle } from "@/lib/rng";
  * turn ends, every card on the Table gains its per-turn treasure; after the
  * last player of a round, every card gains its per-round treasure.
  *
- * Meta-rule augmentations (MRAs) are shuffled into the deck. A flipped MRA
- * does not take a slot: it becomes the rule in play, replacing the last one,
- * and another card is flipped. Two change the turn: Seer's Choice draws two
- * cards per empty slot for the player to choose from (`offer`), and Forced
- * March lets a player pay to resolve a second card (`resolved` counts them).
+ * Meta-rule augmentations (MRAs) have their own deck. At the start of every
+ * round the rules in play are discarded and `settings.rules` new ones are
+ * drawn (1 to 4, or none); their effects add up. Two change the turn:
+ * Seer's Choice draws two cards per empty slot for the player to choose from
+ * (`offer`), and Forced March lets a player pay to resolve a second card
+ * (`resolved` counts them).
  */
 
 export const LENGTHS = { short: 9, medium: 13, long: 16 } as const;
@@ -33,6 +40,12 @@ export const MAX_SLOTS = 8;
 
 export const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard", "impossible"];
 
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 8;
+
+/** Meta-rule augmentations in play at once, at most. */
+export const MAX_RULES = 4;
+
 /**
  * How many fight cards (Combat costs) go into a game's deck, whichever
  * difficulties are chosen: they are dealt evenly from the chosen
@@ -42,13 +55,14 @@ export const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard", "impossible
 export const COMBAT_CARDS = 30;
 
 export interface Settings {
-  /** Player names, in turn order. 2–6 players. */
+  /** Player names, in turn order. 2 to MAX_PLAYERS players. */
   players: string[];
   /** The baseline number of cards on the Table. */
   slots: number;
   length: Length;
-  /** Shuffle the meta-rule augmentation cards into the deck. */
-  augmentations: boolean;
+  /** How many meta-rule augmentations are in play each round: 0 (none) to
+   * MAX_RULES. */
+  rules: number;
   /** The fight difficulties to play with. Fight cards of other
    * difficulties are left out. */
   difficulties: Difficulty[];
@@ -71,7 +85,7 @@ export interface Pick {
   /** The treasure taken with it. */
   treasure: number;
   kind: TreasureKind;
-  /** The rule in play doubled this tier's reward. */
+  /** A rule in play doubled this tier's reward. */
   doubled: boolean;
 }
 
@@ -85,12 +99,15 @@ export interface Player {
 export interface LogEntry {
   round: number;
   text: string;
+  /** The cards and rules the text names, by id, in the order it names
+   * them, so the log can show them. */
+  cards?: string[];
 }
 
 export interface GameState {
   v: 1;
   settings: Settings;
-  /** Draw pile, top card first: card ids and "rule:" ids. */
+  /** Draw pile, top card first. */
   deck: string[];
   discard: string[];
   /** How often the deck has been shuffled, so each shuffle has its own seed. */
@@ -103,14 +120,22 @@ export interface GameState {
   offer?: string[];
   /** Cards the player whose turn it is has resolved so far. */
   resolved?: number;
+  /** The winner of each Clash tournament battle, by battle (tournament.ts). */
+  battles?: (number | null)[];
   /** The end-of-game score table as the players filled it in (scoring.ts). */
   scores?: Partial<Record<string, (number | null)[]>>;
-  /** The meta-rule augmentation in play, if any. */
-  rule: string | null;
+  /** The meta-rule augmentations in play this round ("rule:" ids). */
+  rules: string[];
+  /** The rule deck, top first, and its discard pile. */
+  ruleDeck: string[];
+  ruleDiscard: string[];
   /** 1-based. */
   round: number;
   /** Index of the player to pick. */
   turn: number;
+  /** Index of the player who picks first this round: the next player
+   * along each round, so the start goes round the table. */
+  first: number;
   players: Player[];
   log: LogEntry[];
   over: boolean;
@@ -124,8 +149,13 @@ export function cardOf(id: string): Card {
   return c;
 }
 
-export function ruleOf(state: GameState): Augmentation | null {
-  return state.rule ? (augmentation(state.rule) ?? null) : null;
+/** The rules in play this round. */
+export function rulesOf(state: GameState): Augmentation[] {
+  return state.rules.flatMap((id) => augmentation(id) ?? []);
+}
+
+function effects(state: GameState): AugmentationEffect[] {
+  return rulesOf(state).map((a) => a.effect);
 }
 
 export function rounds(state: GameState): number {
@@ -139,7 +169,7 @@ export function tableCards(state: GameState): TableCard[] {
 
 /** How many cards a player may resolve this turn: 1, or 2 under Forced March. */
 export function allowance(state: GameState): number {
-  return ruleOf(state)?.effect.kind === "extraCard" ? 2 : 1;
+  return effects(state).some((e) => e.kind === "extraCard") ? 2 : 1;
 }
 
 /** The player whose turn it is has resolved a card and may resolve another
@@ -148,36 +178,39 @@ export function midTurn(state: GameState): boolean {
   return !state.over && (state.resolved ?? 0) > 0;
 }
 
-/** How many cards the Table holds now: the baseline, changed by the rule in play. */
+/** How many cards the Table holds now: the baseline, changed by the rules in play. */
 export function slotCount(state: GameState): number {
-  const e = ruleOf(state)?.effect;
-  const n = state.settings.slots + (e?.kind === "slots" ? e.n : 0);
+  const n = effects(state).reduce((sum, e) => sum + (e.kind === "slots" ? e.n : 0), state.settings.slots);
   return Math.max(1, n);
 }
 
 /** How much treasure a card gains each time its rate comes round: 2 when
- * the rule in play doubles its kind of treasure. */
+ * a rule in play doubles its kind of treasure. */
 function gain(state: GameState, c: Card): number {
-  const e = ruleOf(state)?.effect;
-  if (e?.kind !== "treasure") return 1;
   const r = c.treasure.reward;
-  const hit = e.of === "cards" ? c.treasure.per === "round" : r.kind === "resource" && r.res === e.of;
+  const hit = effects(state).some(
+    (e) =>
+      e.kind === "treasure" &&
+      (e.of === "cards" ? r.kind !== "resource" : r.kind === "resource" && r.res === e.of),
+  );
   return hit ? 2 : 1;
 }
 
-/** The tier whose reward the rule in play doubles on this card, if any. */
-export function doubledTier(state: GameState, c: Card): number | undefined {
-  const e = ruleOf(state)?.effect;
-  return e?.kind === "tier" && c.tiers.length === 3 ? e.tier : undefined;
+/** The tiers whose reward the rules in play double on this card. */
+export function doubledTiers(state: GameState, c: Card): number[] {
+  if (c.tiers.length !== 3) return [];
+  return effects(state).flatMap((e) => (e.kind === "tier" ? [e.tier] : []));
 }
 
-/** The card as the rule in play makes it: Attack or Power costs moved by 1. */
+/** The card as the rules in play make it: Attack or Power costs moved. */
 export function asPlayed(state: GameState, c: Card): Card {
-  const e = ruleOf(state)?.effect;
-  if (e?.kind !== "strength") return c;
+  const shift = { attack: 0, power: 0 };
+  for (const e of effects(state)) if (e.kind === "strength") shift[e.cost] += e.n;
   const move = (cost: Cost): Cost =>
-    cost.kind === e.cost ? { ...cost, power: Math.max(1, cost.power + e.n) } : cost;
-  if (!c.tiers.some((t) => t.cost.kind === e.cost)) return c;
+    (cost.kind === "attack" || cost.kind === "power") && shift[cost.kind] !== 0
+      ? { ...cost, power: Math.max(1, cost.power + shift[cost.kind]) }
+      : cost;
+  if (!c.tiers.some((t) => move(t.cost) !== t.cost)) return c;
   return { ...c, tiers: c.tiers.map((t) => ({ ...t, cost: move(t.cost) })) };
 }
 
@@ -212,12 +245,10 @@ function dealFights(settings: Settings): Card[] {
 }
 
 /** The deck for these settings: every card's copies (fight cards only of
- * the chosen difficulties, see dealFights), plus the rules. */
+ * the chosen difficulties, see dealFights). The rules have their own deck. */
 export function buildDeck(settings: Settings): string[] {
   const picked = [...CARDS.filter((c) => difficultyOf(c) === null), ...dealFights(settings)];
-  const cards = picked.flatMap((c) => Array.from({ length: Math.max(1, c.copies) }, () => c.id));
-  const rules = settings.augmentations ? AUGMENTATIONS.map((a) => a.id) : [];
-  return [...cards, ...rules];
+  return picked.flatMap((c) => Array.from({ length: Math.max(1, c.copies) }, () => c.id));
 }
 
 export function newGame(settings: Settings): GameState {
@@ -233,15 +264,19 @@ export function newGame(settings: Settings): GameState {
     discard: [],
     shuffles: 0,
     table: [],
-    rule: null,
+    rules: [],
+    ruleDeck: shuffle(rngFor(settings.seed, "rules", 0), AUGMENTATIONS.map((a) => a.id)),
+    ruleDiscard: [],
     round: 1,
     turn: 0,
+    first: 0,
     players,
     log: [],
     over: false,
   };
-  fill(state, false);
   state.log.unshift({ round: 1, text: `The adventure begins. ${players[0].name} picks first.` });
+  drawRules(state);
+  fill(state, false);
   return state;
 }
 
@@ -259,19 +294,50 @@ function draw(state: GameState): string | null {
   return state.deck.shift() ?? null;
 }
 
-/** The top card of the deck that is not a rule: a rule flipped on the way
- * becomes the rule in play, replacing the last one. */
+/** The top card of the deck. */
 function drawCard(state: GameState): string | null {
-  let guard = state.deck.length + state.discard.length + 1;
-  while (guard-- > 0) {
-    const id = draw(state);
-    if (id === null) return null;
-    if (!isAugmentation(id)) return id;
-    if (state.rule) state.discard.push(state.rule);
-    state.rule = id;
-    state.log.unshift({ round: state.round, text: `New rule in play: ${augmentation(id)?.name ?? id}.` });
+  return draw(state);
+}
+
+/** Two rules that would only cancel or blur each other: two Table sizes,
+ * or two moves of the same strength. */
+function clash(a: AugmentationEffect, b: AugmentationEffect): boolean {
+  if (a.kind === "slots" && b.kind === "slots") return true;
+  return a.kind === "strength" && b.kind === "strength" && a.cost === b.cost;
+}
+
+/**
+ * The start of a round: the rules in play are discarded and new ones drawn,
+ * `settings.rules` of them. A rule that clashes with one already drawn goes
+ * to the discard pile and another is drawn. The rule deck reshuffles its
+ * discard pile when it runs out; the rules just discarded wait outside it, so
+ * a rule is never in play two rounds running.
+ */
+function drawRules(state: GameState) {
+  const old = state.rules;
+  state.rules = [];
+  const want = Math.min(state.settings.rules, MAX_RULES);
+  let guard = AUGMENTATIONS.length * 2;
+  while (state.rules.length < want && guard-- > 0) {
+    if (state.ruleDeck.length === 0) {
+      if (state.ruleDiscard.length === 0) break;
+      state.ruleDeck = shuffle(rngFor(state.settings.seed, "rules", state.round, guard), state.ruleDiscard);
+      state.ruleDiscard = [];
+    }
+    const id = state.ruleDeck.shift()!;
+    const e = augmentation(id)?.effect;
+    if (!e || rulesOf(state).some((r) => clash(r.effect, e))) state.ruleDiscard.push(id);
+    else state.rules.push(id);
   }
-  return null;
+  state.ruleDiscard.push(...old);
+  if (state.rules.length === 0) return;
+  const names = state.rules.map((id) => augmentation(id)!.name);
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  state.log.unshift({
+    round: state.round,
+    text: `${names.length === 1 ? "Rule" : "Rules"} in play this round: ${list}.`,
+    cards: [...state.rules],
+  });
 }
 
 /** Puts a card in the first empty slot, or a new one at the end. */
@@ -292,7 +358,7 @@ function place(state: GameState, id: string) {
 function fill(state: GameState, choose = true) {
   let guard = state.deck.length + state.discard.length + 1;
   while (tableCards(state).length < slotCount(state) && guard-- > 0) {
-    if (choose && ruleOf(state)?.effect.kind === "chooseCard") {
+    if (choose && effects(state).some((e) => e.kind === "chooseCard")) {
       const first = drawCard(state);
       const second = first === null ? null : drawCard(state);
       if (first === null) break;
@@ -329,6 +395,7 @@ export function choose(prev: GameState, id: string): GameState {
   state.log.unshift({
     round: state.round,
     text: `${player.name} placed ${cardOf(id).name} and discarded ${cardOf(other).name}.`,
+    cards: [id, other],
   });
   fill(state);
   return state;
@@ -352,7 +419,7 @@ export function resolve(prev: GameState, index: number, tier: number | null): Ga
 
   // The player takes the pile and the card.
   if (taken.pile > 0) player.treasure[kind] = (player.treasure[kind] ?? 0) + taken.pile;
-  const doubled = tier !== null && doubledTier(state, c) === tier;
+  const doubled = tier !== null && doubledTiers(state, c).includes(tier);
   player.picks.push({ round: state.round, cardId: c.id, tier, treasure: taken.pile, kind, doubled });
   state.table[index] = null;
   state.discard.push(c.id);
@@ -363,6 +430,7 @@ export function resolve(prev: GameState, index: number, tier: number | null): Ga
       tier === null
         ? `${player.name} failed ${c.name}.`
         : `${player.name} resolved ${c.name}${c.tiers.length > 1 ? `, tier ${TIER[tier]}` : ""}${doubled ? ", reward doubled" : ""}.`,
+    cards: [c.id],
   });
 
   if (state.resolved < allowance(state) && tableCards(state).length > 0) return state;
@@ -388,8 +456,8 @@ function passTurn(state: GameState) {
     if (c.treasure.per === "turn") t.pile += gain(state, c);
   }
   state.resolved = 0;
-  state.turn += 1;
-  if (state.turn >= state.players.length) endRound(state);
+  state.turn = (state.turn + 1) % state.players.length;
+  if (state.turn === state.first) endRound(state);
   if (state.over) return;
   const empty = state.table.length - tableCards(state).length;
   if (empty > 0 || tableCards(state).length < slotCount(state)) {
@@ -403,14 +471,19 @@ function endRound(state: GameState) {
     const c = cardOf(t.id);
     if (c.treasure.per === "round") t.pile += gain(state, c);
   }
-  state.turn = 0;
   if (state.round >= rounds(state)) {
     state.over = true;
     state.log.unshift({ round: state.round, text: "The adventure is over." });
     return;
   }
   state.round += 1;
-  state.log.unshift({ round: state.round, text: `Round ${state.round} begins.` });
+  state.first = (state.first + 1) % state.players.length;
+  state.turn = state.first;
+  state.log.unshift({
+    round: state.round,
+    text: `Round ${state.round} begins. ${state.players[state.first].name} picks first.`,
+  });
+  drawRules(state);
 }
 
 /* ---------------------------------------------------------------- saves */
@@ -418,11 +491,32 @@ function endRound(state: GameState) {
 export const SAVE_KEY = "grail.game.v1";
 
 /** A saved game, if it is one this version can read. */
+/** A save from before the rule deck: its rules were shuffled into the
+ * adventure deck, one in play at a time. They move to their own deck, and
+ * the game keeps one rule a round. */
+function migrateRules(s: GameState) {
+  const old = s as GameState & { rule?: string | null; settings: { augmentations?: boolean } };
+  if (Array.isArray(s.rules)) return;
+  const inPlay = old.rule ? [old.rule] : [];
+  const rest = [...s.deck, ...s.discard].filter((id) => isAugmentation(id) && !inPlay.includes(id));
+  s.settings.rules = old.settings.augmentations === false ? 0 : 1;
+  delete old.settings.augmentations;
+  delete old.rule;
+  s.rules = inPlay;
+  s.ruleDeck = rest;
+  s.ruleDiscard = [];
+  s.deck = s.deck.filter((id) => !isAugmentation(id));
+  s.discard = s.discard.filter((id) => !isAugmentation(id));
+}
+
 export function parseSave(json: string | null): GameState | null {
   if (!json) return null;
   try {
     const s = JSON.parse(json) as GameState;
     if (s?.v !== 1 || !Array.isArray(s.table) || !Array.isArray(s.players)) return null;
+    migrateRules(s);
+    // Saves from before the start went round the table: player 1 always began.
+    if (typeof s.first !== "number") s.first = 0;
     // A card removed from the deck since the save would break the Table.
     const ids = [...s.table.flatMap((t) => (t ? [t.id] : [])), ...(s.offer ?? []), ...s.deck, ...s.discard];
     if (ids.some((id) => !isAugmentation(id) && !cardById(id))) {

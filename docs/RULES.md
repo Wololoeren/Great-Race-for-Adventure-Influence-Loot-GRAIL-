@@ -2,7 +2,7 @@
 
 *Great Race for Adventure, Influence & Loot. Version 1, draft.*
 
-GRAIL is a fast adventure mode for 2–6 players of Heroes of Might & Magic III:
+GRAIL is a fast adventure mode for 2–8 players of Heroes of Might & Magic III:
 The Board Game. There is no map. A phone or tablet in the middle of the table
 runs the adventure deck and lays out the **Table**: a row of face-up cards,
 four as standard. On your turn you fill the empty slots the last player
@@ -21,14 +21,16 @@ silent, use the official rules.
 - For each player: a faction, a Hero of that faction with its Hero board,
   Specialty cards and Ability card, the faction's unit cards and miniatures,
   a Town board and Faction Cubes.
-- The Artifact, Spell and Ability decks, the Morale cards, the Resource
-  tokens, the Attack, Resource and Treasure dice, and the Expert, Stack and
-  Empowered Ability tokens.
-- The Combat board and the neutral unit deck, for fights and neutral recruits.
-- The Battlefield board, if you play a mode that ends in final battles.
+- The Combat board and the neutral unit deck, for fights and neutral
+  recruits. **With 5 or more players, use two Combat boards**, so two fights
+  can run at once.
+- The Battlefield board, for the Clash tournament.
 - One phone or tablet with the GRAIL app.
 
-You do **not** need the map tiles or the physical Adventure deck.
+You do **not** need the map tiles or the physical Adventure deck. Everything
+else comes with the game and its expansions. If you are missing a token,
+such as Stack or Empowered Ability tokens, keep track of it another way: a
+coin, a die or a note.
 
 ## Setup
 
@@ -49,9 +51,10 @@ You do **not** need the map tiles or the physical Adventure deck.
    total goes first.
 8. **Start the game in the app.** Enter the players in turn order, choose
    how many cards lie on the Table (standard 4), which fight difficulties
-   to play with (below) and whether to shuffle in the
-   [meta-rule augmentations](#meta-rule-augmentations). The app shuffles
-   the adventure deck and deals the Table.
+   to play with (below) and how many
+   [meta-rule augmentations](#meta-rule-augmentations) are in play each
+   round (none, or 1 to 4). The app shuffles the adventure deck, draws the
+   first round's rules and deals the Table.
 
 **Fight difficulties.** Choose any mix of Easy, Normal, Hard and
 Impossible, for example everything but Impossible, or only Easy and Hard.
@@ -81,20 +84,24 @@ one turn.
 
 ## A round
 
-1. **Start of round.** The app shows the round type:
+1. **Start of round.** The app draws the round's
+   [rules](#meta-rule-augmentations), replacing the last round's, and shows
+   the round type:
    - **Resource round:** everybody gains income, as in a normal game.
    - **Astrologers round:** instead of drawing an Astrologers card, each
      player raises one income track: either one of your choice, or roll a
      Resource die for a random one and also gain that track's basic income
      at once (5 :gold:, 2 :building: or 1 :valuable:).
-2. **Turns.** Starting with the first player, each player takes one turn, in
+2. **Turns.** Starting with the round's first player, each player takes one turn, in
    the direction the app shows.
 3. **End of round.** Every player regains spent Expert :expert: tokens, up
    to the number their Hero has, as in the official game. The app moves the
    round tracker. At the end of the last round, the adventure is over and
    the [ending](#ending-the-game) begins.
 
-The first player stays the same for the whole game, unless a card changes it.
+**The start goes round the table.** The first player begins round 1; each
+new round begins with the next player along, so everybody starts in turn.
+The app shows whose turn it is.
 
 ## Your turn
 
@@ -154,9 +161,12 @@ gains while it waits on the Table.
 
 - **Per turn:** most cards gain a resource every time a player ends their
   turn: 1 :gold:, or 1 :building: or 1 :valuable: on the bigger cards.
-- **Per round:** cards that give cards gain one at the end of every round
-  instead: 1 :artifact: Artifact, 1 Spell or 1 :skill: Ability from the top
-  of its deck, or 1 card from your Might & Magic deck.
+- **A growing Search, per turn:** cards that give Artifacts, Spells or
+  Abilities grow one Search of that deck instead: Search (1), then (2),
+  (3)... Whoever takes the pile reveals that many cards, takes 1 and puts
+  the rest at the bottom.
+- **Per round:** cards that make you draw gain 1 card from your Might &
+  Magic deck at the end of every round.
 
 The treasure piles up until somebody resolves the card. **Whoever resolves
 it takes the whole pile**, whether or not they win. Declining a card leaves
@@ -165,7 +175,7 @@ somebody takes it.
 
 *Example: Tree of Knowledge (treasure +1 :building: / turn) has waited 2
 turns. You pay 10 :gold: for its second tier, take 2 :building: and gain
-3 :experience:.*
+2 :experience:.*
 
 A [meta-rule augmentation](#meta-rule-augmentations) can make one kind
 pile up twice as fast.
@@ -351,22 +361,25 @@ place before you pick.
 
 ## Meta-rule augmentations
 
-**Meta-rule augmentations (MRAs)** are rule cards shuffled into the
-adventure deck; you can leave them out when you start the game. When the
-app flips one, it takes no slot on the Table: it becomes the **rule in
-play**, shown under the Table, and the app flips another card into the slot.
-Rules are flipped while a player fills the Table, so a new rule takes
-effect from that player's turn.
+**Meta-rule augmentations (MRAs)** are rule cards with a deck of their
+own, apart from the adventure deck. When you start the game, choose how
+many are **in play** each round: none, or 1 to 4. At the start of every
+round the app discards the last round's rules and draws that many new
+ones, shown under the Table. They take no slot on the Table and last until
+the round ends.
 
-Only one rule is in play at a time. It lasts until the next rule is
-flipped, which replaces it.
+Rules in play add up: two of them both apply. Two rules that would cancel
+out or blur each other are never in play together: at most one Table size
+card, one Attack strength card and one Power strength card. A rule is never
+in play two rounds running. When the rule deck runs out, the app shuffles
+its discard pile into a new one.
 
 | Card | Rule |
 |---|---|
 | Scouts' Report, Crossroads, Grand Expedition | The Table holds 1, 2 or 3 more cards. |
 | Fog of War, Mountain Pass | The Table holds 1 or 2 cards less. |
 | Gold Rush, Quarry Boom, Gem Fever | :gold: Gold, :building: building material or :valuable: valuable treasure piles up twice as fast: +2 every turn. |
-| Treasure Trove | Card treasure piles up twice as fast: +2 every round. |
+| Treasure Trove | Card treasure piles up twice as fast: Searches grow by 2 every turn, draws by 2 every round. |
 | Fortune's Favour | The easiest tier of every card gives double its reward. |
 | Hero's Blessing | The middle tier of every card gives double its reward. |
 | Fortified Garrisons, Battle Cry | Every :attack: Attack strength cost is 1 higher, or 1 lower. |
@@ -382,12 +395,14 @@ Table holds between 2 and 7 cards.
 one card, every slot you empty stays empty: the next player fills them all
 at the start of their turn. Per-turn treasure still comes once per turn.
 
-**Doubled rewards** never apply to the hardest tier. The app marks the doubled tier ×2, and shows the changed
-strength costs on the cards themselves.
+**Doubled rewards** never apply to the hardest tier. With Fortune's Favour
+and Hero's Blessing both in play, the easiest and middle tiers are both
+doubled. The app marks the doubled tiers ×2, and shows the changed strength
+costs on the cards themselves.
 
-> **Proposed:** One rule at a time, until the next one is flipped. Later rule
-> cards may last a round or a week, change the direction of play, or affect
-> a single player.
+> **Proposed:** 1 rule a round to start; more rules make a wilder game. Later
+> rule cards may last a week, change the direction of play, or affect a
+> single player.
 
 ## Modes
 
@@ -404,33 +419,50 @@ shared by the whole party.
 
 ## Ending the game
 
-Choose one ending when you set up the game.
+### Clash: the tournament, then victory points
 
-### Clash: bracket of final battles
+Clash has one way to win: **the most victory points**. After the last
+round, the Heroes fight a tournament of one-on-one battles, and every
+battle won is worth **2 victory points**. Then everybody scores (see
+[Victory points](#victory-points)).
 
-After the last round, the Heroes fight one-on-one final battles in a bracket.
-The app seeds the bracket by victory points; with 3, 5 or 6 players the
-highest seeds get a bye in the first round. Each battle uses the official
-final-combat rules on the Battlefield board. The winner of the last battle
-wins the game.
+The app shows the tournament before the score table: the seeds (drawn at
+random), who fights whom and in what order. Tap the winner of each battle as
+it ends.
 
-**Starting a final battle:** regain all spent Expert tokens, shuffle your
-hand, deck and discard pile together and draw up to your Hand limit, remove all Paralysis tokens from your
-units, and set up on the Battlefield board.
+- **4 or 8 players: a knockout bracket.** The winner of each battle goes on;
+  the loser is out. With 8 players: quarter-finals, semi-finals and the
+  final, so the champion fights 3 battles. With 4: semi-finals and the final.
+- **2, 3, 5, 6 or 7 players: a ring.** The players sit in a circle in seed
+  order and each fights the Heroes either side of them, so everybody fights
+  exactly **twice**. With 2 players, you fight each other twice. The first
+  battles share no Hero, so with two Combat boards two can run at once.
 
-### Clash: victory points
+Each battle uses the official combat rules on the Battlefield board.
 
-No battles. After the last round, score the adventure (see
-[Victory points](#victory-points)); the Hero with the most victory points
-wins.
+**Before every battle:** regain all spent Expert tokens, remove all
+Paralysis tokens from your units, shuffle your hand and discard pile into
+your deck and draw a new hand up to your Hand limit. Do this before **each**
+battle, not only the first.
 
-### Coop: shared victory points
+**Nobody loses units.** After a battle, both armies return to exactly what
+they were before it: the winner goes on to the next battle with their whole
+army as it was.
+
+> **Proposed:** 2 victory points per battle won, and the ring for player
+> counts without a full bracket. To be balanced in playtests.
+
+### Coop
+
+Choose one Coop ending when you set up the game.
+
+#### Shared victory points
 
 After the last round, add up the whole party's victory points. You win
 together if you reach the target the app shows for your player count and
 length.
 
-### Coop: final battle
+#### Final battle
 
 After the last round, the party faces a neutral army on the Battlefield
 board. The army's size depends on the threat built up during the game. The
@@ -453,6 +485,7 @@ table. Fill in each player's numbers; the app adds up the points:
 | Category | Points |
 |---|---|
 | Victory point cards | The points on the cards you resolved (the app fills this in). |
+| Tournament battles won | 2 points per battle (Clash; the app fills this in). |
 | Hero level | 1 point per level. |
 | Town | 1 point per building in your Town. |
 | Most :gold: earned | 1 point. |
@@ -464,8 +497,10 @@ table. Fill in each player's numbers; the app adds up the points:
 | Most :valuable: held at the end | 1 point. |
 
 *Earned* counts what adventure cards gave you during the game: their
-rewards and the treasure piled on them, not your income. Keep a tally as you
-go, for example on paper next to your Town board. *Cards gained from adventure cards* are the Artifact,
+rewards and the treasure piled on them, not your income. The app adds up
+each player's treasure and the rewards of every tier they resolved, and
+fills in the *earned* rows from them; add what dice rolled, which it cannot
+know. *Cards gained from adventure cards* are the Artifact,
 Spell, Ability and Might & Magic cards an adventure card gave you. For a
 *most* row, every tied player scores the point; nobody scores it if nobody
 has any.
@@ -517,7 +552,7 @@ has any.
 | Permanent | A card you keep for the rest of the game, such as +1 Hand limit. |
 | Stunned | A unit with a Paralysis token: its Attack counts as 0 in your next test. |
 | MRA | Meta-rule augmentation: a rule card that changes the game while it is in play. |
-| Rule in play | The last MRA flipped. It takes no slot on the Table. |
+| Rules in play | The MRAs drawn at the start of the round, 1 to 4 as chosen at setup. They take no slot on the Table. |
 | Round | Every player takes one turn. |
 | Week | A group of rounds; some effects last a week. |
 

@@ -10,6 +10,7 @@ import {
   costText,
   discardWhat,
   rewardsText,
+  pileText,
   treasureKind,
   treasureText,
 } from "@/cards/text";
@@ -44,8 +45,8 @@ export default function AdventureCard({
   card: Card;
   /** Treasure piled up on the card while it waited: shown on the coin. */
   pile?: number;
-  /** A tier whose reward a rule in play doubles (three-tier cards only). */
-  doubled?: number;
+  /** Tiers whose reward a rule in play doubles (three-tier cards only). */
+  doubled?: number[];
   tilt?: number;
 }) {
   const first = card.tiers[0].cost;
@@ -73,12 +74,12 @@ export default function AdventureCard({
         <div className="gcBody">
           <ol className="acTiers">
             {card.tiers.map((t, i) => (
-              <li key={i} className={doubled === i ? "acDoubled" : undefined}>
+              <li key={i} className={doubled?.includes(i) ? "acDoubled" : undefined}>
                 <span className="acCost" title={costText(t.cost).replace(/:[a-z_]+:/g, "").trim()}>
                   <RichText text={costChip(t.cost)} />
                 </span>
                 <span>
-                  {doubled === i && <b className="acDouble">×2</b>}
+                  {doubled?.includes(i) && <b className="acDouble">×2</b>}
                   <RichText text={rewardsText(t.reward)} />
                 </span>
               </li>
@@ -91,9 +92,9 @@ export default function AdventureCard({
       </div>
       <span className="gcGem" aria-hidden="true" />
       {pile !== undefined && pile > 0 && (
-        <span className="gcTreasure" title={`${pile} treasure piled up: whoever picks the card takes it`}>
+        <span className="gcTreasure" title={`${pileText(treasureKind(card.treasure), pile).replace(/:[a-z_]+:/g, "").trim()} piled up: whoever picks the card takes it`}>
           <span>
-            +{pile}
+            {card.treasure.reward.kind === "search" ? `(${pile})` : `+${pile}`}
             <Glyph name={TREASURE_GLYPH[treasureKind(card.treasure)]} />
           </span>
         </span>

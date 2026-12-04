@@ -28,7 +28,7 @@ export default function AugmentationCard({ rule }: { rule: Augmentation }) {
           <p className="ruleText">
             <RichText text={rule.text} />
           </p>
-          <p className="acTreasure">Until the next rule is flipped</p>
+          <p className="acTreasure">Until the end of the round</p>
         </div>
       </div>
       <span className="gcGem" aria-hidden="true" />

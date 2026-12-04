@@ -8,7 +8,7 @@ const game = (): GameState =>
     players: ["Ann", "Bo", "Cy"],
     slots: DEFAULT_SLOTS,
     length: "short",
-    augmentations: false,
+    rules: 0,
     difficulties: [...DIFFICULTIES],
     seed: "SCORE",
   });

@@ -12,6 +12,18 @@ import { BALANCE_RANGE, costTarget, rewardsValue } from "@/cards/value";
 import { GLYPHS } from "@/lib/glyphs";
 import { locationPath } from "@/lib/locations";
 
+/* Cards priced by hand, off the balance model: see the balance test. */
+const SET_BY_HAND = [
+  "gnoll-den",
+  "mentors-hall",
+  "wyvern-cliffs",
+  "tree-of-knowledge",
+  "training-camp",
+  "dendroid-thicket",
+  "hill-fort",
+  "war-machine-factory",
+  "smithy",
+];
 const tiers = CARDS.flatMap((card) => card.tiers.map((tier, i) => ({ card, tier, i })));
 const label = (name: string, i: number) => `${name} tier ${i + 1}`;
 
@@ -165,7 +177,10 @@ describe("balance", () => {
     // Victory points are not traded for anything, so they sit outside the
     // model; creature banks pay what the board game's bank cards pay.
     const off = tiers
-      .filter(({ card }) => card.family !== "victory" && card.family !== "bank")
+      // Set by hand, off the model: the banks, Tree of Knowledge at the
+      // board game's own rate (5 gold for 1 experience), the unit ladders
+      // (bronze, silver, golden, nothing more) and others at playtest prices.
+      .filter(({ card }) => card.family !== "victory" && card.family !== "bank" && !SET_BY_HAND.includes(card.id))
       .map(({ card, tier, i }) => ({ at: label(card.name, i), r: rewardsValue(tier.reward) / costTarget(tier.cost) }))
       .filter(({ r }) => !(r >= BALANCE_RANGE.min && r <= BALANCE_RANGE.max));
     expect(off).toEqual([]);
@@ -244,12 +259,15 @@ describe("balance", () => {
     expect(icons.filter((t) => t.includes(":expert:"))).toEqual([]);
   });
 
-  it("gives every card one treasure: a resource per turn, or a card per round", () => {
+  it("gives every card one treasure: a resource or a growing Search per turn, or a card per round", () => {
     for (const c of CARDS) {
       const r = c.treasure.reward;
-      if (c.treasure.per === "turn") expect(r.kind === "resource" && r.n === 1, c.name).toBe(true);
-      else expect(r.kind === "draw" || (r.kind === "search" && r.reveal === 1), c.name).toBe(true);
+      if (c.treasure.per === "turn") {
+        const ok = (r.kind === "resource" && r.n === 1) || (r.kind === "search" && r.reveal === 1 && r.times === 1);
+        expect(ok, c.name).toBe(true);
+      } else expect(r.kind, c.name).toBe("draw");
     }
+    expect(treasureText(CARDS.find((c) => c.id === "shrine-of-magic-gesture")!.treasure)).toBe("Search (+1) Spells / turn");
   });
 });
 

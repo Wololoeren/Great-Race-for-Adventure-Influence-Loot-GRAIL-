@@ -70,7 +70,7 @@ export function rewardValue(r: Reward): number {
     case "stack":
       return (r.orAzure ? STACK_OR_AZURE : STACK[r.tier]) * r.n;
     case "empowered":
-      return 20;
+      return 20 * (r.n ?? 1);
     case "statistic":
       return 15 * r.n;
     case "trade":

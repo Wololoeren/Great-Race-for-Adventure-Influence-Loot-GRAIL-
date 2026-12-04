@@ -1,15 +1,19 @@
+import type { Resource } from "@/cards/types";
 import { cardOf, type GameState } from "./engine";
+import { rewardTally } from "./tally";
+import { BATTLE_VP, wins } from "./tournament";
 
 /**
  * End-of-game scoring. After the last round the players fill in a table:
  * what each of them earned and holds, their Hero level and Town. Some rows
  * count points one for one; the others give 1 point to whoever has the most
- * (every tied player scores it). Victory point cards are filled in by the
- * app from the cards each player resolved.
+ * (every tied player scores it). Victory point cards and the resources
+ * earned are filled in by the app from the cards each player resolved.
  */
 
 export type ScoreKey =
   | "vpCards"
+  | "battles"
   | "heroLevel"
   | "buildings"
   | "goldEarned"
@@ -24,12 +28,15 @@ export interface ScoreRow {
   key: ScoreKey;
   /** In card text (":gold:" icons). */
   label: string;
-  /** "count": 1 point per unit; "most": 1 point for the highest value. */
+  /** "count": points per unit; "most": 1 point for the highest value. */
   kind: "count" | "most";
+  /** Points per unit of a "count" row; 1 if not given. */
+  per?: number;
 }
 
 export const SCORE_ROWS: ScoreRow[] = [
   { key: "vpCards", label: "Victory point cards", kind: "count" },
+  { key: "battles", label: "Tournament battles won", kind: "count", per: BATTLE_VP },
   { key: "heroLevel", label: "Hero level", kind: "count" },
   { key: "buildings", label: "Buildings in your Town", kind: "count" },
   { key: "goldEarned", label: "Most :gold: earned", kind: "most" },
@@ -57,12 +64,35 @@ export function vpFromCards(state: GameState): number[] {
   );
 }
 
-/** The value in a cell: what was typed, or for Victory point cards what the
- * app counted; 0 when nothing is there. */
+/** The resource each player earned from adventure cards: the fixed
+ * rewards of the tiers they resolved (doubled when the rule doubled them)
+ * and the treasure piles they took. Not what dice rolled: the app cannot
+ * know it. */
+export function earnedFromCards(state: GameState, res: Resource): number[] {
+  return state.players.map((p) => rewardTally(p).find((t) => t.key === `res-${res}`)?.n ?? 0);
+}
+
+const EARNED: Partial<Record<ScoreKey, Resource>> = {
+  goldEarned: "gold",
+  buildingEarned: "building",
+  valuableEarned: "valuable",
+};
+
+/** What the app counted for a row, per player, or null for rows the
+ * players fill in themselves. */
+export function counted(state: GameState, key: ScoreKey): number[] | null {
+  if (key === "vpCards") return vpFromCards(state);
+  if (key === "battles") return wins(state);
+  const res = EARNED[key];
+  return res ? earnedFromCards(state, res) : null;
+}
+
+/** The value in a cell: what was typed, or what the app counted; 0 when
+ * nothing is there. */
 export function cell(state: GameState, key: ScoreKey, player: number): number {
   const typed = state.scores?.[key]?.[player];
   if (typed !== undefined && typed !== null) return typed;
-  return key === "vpCards" ? vpFromCards(state)[player] : 0;
+  return counted(state, key)?.[player] ?? 0;
 }
 
 /** Points per row and player, and each player's total. */
@@ -72,7 +102,7 @@ export function points(state: GameState): { rows: Record<ScoreKey, number[]>; to
   for (const row of SCORE_ROWS) {
     const values = Array.from({ length: n }, (_, i) => cell(state, row.key, i));
     if (row.kind === "count") {
-      rows[row.key] = values.map((v) => Math.max(0, v));
+      rows[row.key] = values.map((v) => Math.max(0, v) * (row.per ?? 1));
     } else {
       const best = Math.max(...values);
       rows[row.key] = values.map((v) => (best > 0 && v === best ? 1 : 0));

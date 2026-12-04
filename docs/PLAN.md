@@ -1,6 +1,6 @@
 # GRAIL — Great Race for Adventure, Influence & Loot
 
-*Name chosen: **GRAIL**. A fast adventure mode for 2–6 players
+*Name chosen: **GRAIL**. A fast adventure mode for 2–8 players
 in Heroes of Might & Magic III: The Board Game. A phone or tablet in the
 middle of the table runs the adventure deck. Fan-made, not affiliated with
 Ubisoft or Archon Studio.*
@@ -73,7 +73,7 @@ deck (see the todo list).
 
 | | Official Adventure | GRAIL |
 |---|---|---|
-| Players | 2 | 2–6 |
+| Players | 2 | 2–8 |
 | Card flow | draw 3, keep 1, hand of 1 | **open table row** of N face-up cards (N = player count) |
 | Choice | from a private draw | everyone sees everything, so you can deny cards to others |
 | Neglected cards | discarded | **gain treasure** (+1 gold, or the card's own accumulator) until someone takes them |
@@ -116,7 +116,7 @@ better, until someone takes it.
 ### 3.1 Setup
 1. Choose a **mode**: Clash (PvP) or Coop, and a **length**: Short,
    Medium or Long (number of rounds).
-2. 2–6 players each choose a faction and hero. Optionally the drafter
+2. 2–8 players each choose a faction and hero. Optionally the drafter
    picks them, or a random pick. Each player builds the normal Might &
    Magic starting deck and sets it aside for the end.
 3. Town board, income and starting resources as in official Adventure Mode
@@ -180,8 +180,9 @@ the engine understands, not free text:
 
 Durations: `instant | untilEndOfRound | untilEndOfWeek | permanent`.
 
-**Built so far** (`src/cards/augmentations.ts`): 17 rule cards, one in play
-at a time until the next is flipped. Table size +1/+2/+3 and −1/−2 (2–7
+**Built so far** (`src/cards/augmentations.ts`): 17 rule cards in a deck of
+their own; 1 to 4 (chosen at setup) are drawn at the start of every round
+and add up, never two that clash. Table size +1/+2/+3 and −1/−2 (2–7
 cards from the standard 4), double gold, building material, valuable or
 card treasure, double the
 easiest or middle tier, Attack or Power strength costs ±1, Seer's Choice
@@ -199,8 +200,7 @@ Every card has `modes: ["clash", "coop"]`, and the app filters by it.
 ### 3.6 Endgames (your four variants)
 | Mode | Endgame | What the app does |
 |---|---|---|
-| Clash | **Bracket of final battles** | Seeds the bracket (by VP or random), handles byes for 3, 5 or 6 players, records winners, shows the champion. Battles on the Battlefield or Combat board. |
-| Clash | **Victory points** | Live VP tally: levels, artifacts, buildings, fights won, Obelisks. Highest wins and no battle is needed: the fastest game. |
+| Clash | **Tournament, then victory points** | Seeds at random; a knockout for 4 or 8 players, a ring (everybody fights twice) for the rest; records winners, 2 VP per battle won, then the score table. Most VP wins. |
 | Coop | **Victory points** | A shared score against a target that scales with player count and length. |
 | Coop | **Final battle vs AI/neutral** | Builds the boss army from the threat track and runs `ai_rules.tex`. Option: an AI hero. |
 
@@ -211,8 +211,8 @@ Every card has `modes: ["clash", "coop"]`, and the app filters by it.
 Built in `src/cards/` (see the code for the details):
 
 - **`types.ts`:** a card has 3 tiers; each tier is a **cost** and a
-  **reward** (a list). The card has one **treasure**: a resource per turn or
-  a card per round while it waits on the Table. Costs: combat (a cell of the Field Difficulty Level Table), attack
+  **reward** (a list). The card has one **treasure**: a resource or a growing
+  Search per turn, or a card per round, while it waits on the Table. Costs: combat (a cell of the Field Difficulty Level Table), attack
   strength (2 or 3 units), power strength, pay, discard, sacrifice. Rewards:
   resources, dice, experience, search, card draw, morale, searching your discard pile,
   recruit/reinforce, neutrals, named neutral units, stack tokens, Empowered
@@ -353,20 +353,22 @@ into `catalogue.ts`.
 - [x] Undo, save and resume in this browser (localStorage).
 - [ ] A share code, to move a game to another device.
 - [ ] Direction of play (reversing it each round, or by MRA).
-- [ ] Endgames: bracket generator (byes for odd counts), VP scoring, Coop
-      threat → boss army.
+- [x] Clash endgame: tournament (knockout for 4 or 8, ring otherwise) and VP scoring.
+- [ ] Coop endgames: shared VP target, threat → boss army.
 
 ### Phase 4: UI
-- [x] Setup screen: players 2–6 with names, Table size, length, fight difficulties, MRAs.
+- [x] Setup screen: players 2–8 with names, Table size, length, fight difficulties, MRAs in play (0–4).
 - [ ] Setup: mode, and faction and hero pick (or the drafter's code).
 - [x] Table view (phone and tablet), the picked card brought to the front
       with Decline and Resolve (per tier, or Failed), treasure coins,
-      whose turn, each player's treasure and history.
+      whose turn, each player's treasure, rewards and history.
 - [ ] Direction indicator.
 - [ ] Resolve sheet for each challenge type, plus dice rollers.
-- [x] Log drawer and undo.
+- [x] Log drawer and undo; card names in the log and history show the card
+      on hover or tap.
 - [ ] Round/week interstitials.
-- [ ] Endgame screens (bracket, VP, boss).
+- [x] Endgame screens for Clash: tournament and score table.
+- [ ] Endgame screen for Coop (boss).
 - [ ] PWA offline + wake lock.
 
 ### Phase 5: Card creator integration (in `Homm3_card_creator`)

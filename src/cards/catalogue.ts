@@ -98,7 +98,6 @@ const S = {
   recruitHalf: { f: "recruit", reinforce: false, price: "half" },
   recruitFree: { f: "recruit", reinforce: false, price: "free" },
   reinforceHalf: { f: "recruit", reinforce: true, price: "half" },
-  reinforceFree: { f: "recruit", reinforce: true, price: "free" },
   neutral2: { f: "neutral", choices: 2 },
   neutral3: { f: "neutral", choices: 3 },
   neutral4: { f: "neutral", choices: 4 },
@@ -123,6 +122,15 @@ const hoard = (reveal: number): Shape => ({ f: "hoard", reveal });
 const units = (...ids: string[]): Shape => ({ f: "unit", units: ids });
 /* A creature bank's rewards, one list per tier (1, 2 and 4 Stacked guards). */
 const bankLoot = (...tiers: Reward[][]): Shape => ({ f: "fixed", tiers });
+/* Rewards set by hand, never topped up. */
+const fixed = bankLoot;
+const xp = (n: number): Reward => ({ kind: "exp", n });
+type Metal = "bronze" | "silver" | "golden";
+const reinforce = (tier: Metal): Reward => ({ kind: "recruit", tier, price: "free", reinforce: true });
+const recruitHalf = (tier: Metal): Reward => ({ kind: "recruit", tier, price: "half", reinforce: false });
+/* A unit of each tier, nothing more: a free reinforcement, or a recruit at half price. */
+const REINFORCE_LADDER = fixed([reinforce("bronze")], [reinforce("silver")], [reinforce("golden")]);
+const RECRUIT_HALF_LADDER = fixed([recruitHalf("bronze")], [recruitHalf("silver")], [recruitHalf("golden")]);
 const gold = (n: number): Reward => ({ kind: "resource", res: "gold", n });
 const bm = (n: number): Reward => ({ kind: "resource", res: "building", n });
 const val = (n: number): Reward => ({ kind: "resource", res: "valuable", n });
@@ -182,7 +190,11 @@ const DECK: FamilyRows[] = [
       ["Arcane Altar", S.empowered, tiles("I", 1, 3, 4)],
       ["Sage's Tower", S.empowered, disc("ability", 3, 4, 5)],
       ["Ivory Tower", S.empowered, pow(5, 6, 8)],
-      ["Mentor's Hall", S.empowered, pay("gold", 14, 18, 24)],
+      [
+        "Mentor's Hall",
+        fixed([{ kind: "empowered" }], [{ kind: "empowered", n: 2 }], [{ kind: "empowered", n: 3 }]),
+        pay("gold", 10, 18, 24),
+      ],
     ],
   },
   {
@@ -283,7 +295,7 @@ const DECK: FamilyRows[] = [
       ["Ore Stockpile", S.mixed, atk(4, 7, 10)],
       ["Gorgon Cellars", S.mixed, F[14]],
       ["Gremlin Workshop", S.building, F[1]],
-      ["Wyvern Cliffs", S.valuable, F[5]],
+      ["Wyvern Cliffs", fixed([gold(4)], [val(2), gold(2)], [val(4), gold(2)]), F[5]],
       ["Cyclops Camp", S.mixed, F[6]],
       ["Sunken Vault", S.mixed, F[8]],
       ["Sea Barrel", S.resDice, pay("building", 2, 4, 6), "sea_barrel"],
@@ -298,7 +310,8 @@ const DECK: FamilyRows[] = [
     family: "experience",
     rows: [
       ["Learning Stone", S.exp, F[1], "learning_stone"],
-      ["Tree of Knowledge", S.exp, pay("gold", 5, 10, 15), "tree_of_knowledge"],
+      // As the board game's tree: 5 gold buys 1 experience, nothing more.
+      ["Tree of Knowledge", fixed([xp(1)], [xp(2)], [xp(3)]), pay("gold", 5, 10, 15), "tree_of_knowledge"],
       ["Monolith", S.exp, atk(3, 5, 7)],
       ["Duelist's Ring", S.exp, atk(4, 7, 9)],
       ["Battlefield", S.exp, F[2]],
@@ -312,7 +325,7 @@ const DECK: FamilyRows[] = [
       ["Ogre Fort", S.exp, F[11]],
       ["Giant's Causeway", S.exp, F[15]],
       ["Haunted Battlefield", S.exp, F[7]],
-      ["Gnoll Den", S.exp, F[12]],
+      ["Gnoll Den", { f: "exp", levels: [1, 2, 3] }, F[12]],
       ["Wyvern Nest", S.exp, F[14]],
       ["Bone Fields", S.exp, F[17]],
       ["Lizard Swamp", S.exp, atk(4, 7, 10)],
@@ -390,11 +403,11 @@ const DECK: FamilyRows[] = [
       ["Prison", S.recruitFree, F[5], "prison"],
       ["Stables", S.reinforceHalf, atk(3, 5, 7), "stables"],
       ["Commander's Tent", S.reinforceHalf, pow(1, 3, 5)],
-      ["Hill Fort", S.reinforceFree, pay("gold", 5, 10, 15), "hill_fort"],
-      ["War Machine Factory", S.reinforceFree, pay("building", 1, 3, 5), "war_machine_factory"],
-      ["Smithy", S.reinforceFree, pay("valuable", 1, 2, 3)],
-      ["Training Camp", S.reinforceFree, F[13]],
-      ["Dendroid Thicket", S.recruitHalf, F[13]],
+      ["Hill Fort", REINFORCE_LADDER, pay("gold", 1, 6, 12), "hill_fort"],
+      ["War Machine Factory", REINFORCE_LADDER, pay("building", 1, 3, 7), "war_machine_factory"],
+      ["Smithy", REINFORCE_LADDER, pay("valuable", 1, 3, 5)],
+      ["Training Camp", REINFORCE_LADDER, F[13]],
+      ["Dendroid Thicket", RECRUIT_HALF_LADDER, F[13]],
     ],
   },
   {
@@ -602,8 +615,9 @@ const COPIES: Record<string, number> = {};
  *   resource the card asks you to pay.
  */
 function treasureFor(shape: Shape, family: Family, costs: Cost[]): Treasure {
-  if (shape.f === "search") return { per: "round", reward: { kind: "search", deck: shape.deck, reveal: 1, times: 1 } };
-  if (shape.f === "hoard") return { per: "round", reward: { kind: "search", deck: "artifact", reveal: 1, times: 1 } };
+  // A deck's treasure grows one Search every turn: Search (1), (2), (3)...
+  if (shape.f === "search") return { per: "turn", reward: { kind: "search", deck: shape.deck, reveal: 1, times: 1 } };
+  if (shape.f === "hoard") return { per: "turn", reward: { kind: "search", deck: "artifact", reveal: 1, times: 1 } };
   if (family === "draw") return { per: "round", reward: { kind: "draw", n: 1 } };
   const mean = costs.reduce((s, c) => s + costTarget(c), 0) / costs.length;
   const paid = new Set(costs.flatMap((c) => (c.kind === "pay" ? [c.res] : [])));
