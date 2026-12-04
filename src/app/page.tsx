@@ -39,7 +39,7 @@ const MODES = [
     id: "coop",
     title: "Coop",
     tag: "The table against the neutrals",
-    endings: ["Gather 10 victory points per Hero", "Beat the Neutral Horde to win"],
+    endings: ["Gather victory points as a party", "Beat the Neutral Horde to win"],
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2l8 3v7.2C20 17.4 16.4 20.8 12 22.5 7.6 20.8 4 17.4 4 12.2V5z" />

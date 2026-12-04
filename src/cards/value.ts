@@ -37,6 +37,8 @@ const STACK_OR_AZURE = 40;
 const PRICE = { full: 0.15, half: 0.5, free: 1 } as const;
 /** An income step, counted as about three Resource rounds of income. */
 const INCOME_STEP: Record<Resource, number> = { gold: 15, building: 12, valuable: 18 };
+/** A steal is worth more than the same gain: a rival loses it too. */
+export const STEAL_SWING = 1.4;
 /** Picking the exact unit you want beats a random one of its tier. */
 const NAMED_BONUS = 1.1;
 
@@ -79,6 +81,10 @@ export function rewardValue(r: Reward): number {
       return INCOME_STEP[r.res] * r.steps;
     case "handLimit":
       return 20;
+    case "steal":
+      return RES[r.res] * r.n * r.from * STEAL_SWING;
+    case "stealIncome":
+      return INCOME_STEP[r.res] * STEAL_SWING;
     case "vp":
       // Not traded for anything else, so outside the balance model: a
       // rough figure for reports only.

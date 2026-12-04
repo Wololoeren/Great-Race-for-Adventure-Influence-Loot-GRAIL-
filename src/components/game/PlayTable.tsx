@@ -23,6 +23,7 @@ import {
   rounds,
   rulesOf,
   slotCount,
+  stealTargets,
   tableCards,
   type GameState,
   type Player,
@@ -203,9 +204,9 @@ export default function PlayTable({
           game={game}
           index={focus}
           onClose={() => setFocus(null)}
-          onResolve={(tier) => {
+          onResolve={(tier, targets) => {
             setFocus(null);
-            onPlay(resolve(game, focus, tier));
+            onPlay(resolve(game, focus, tier, targets));
           }}
         />
       )}
@@ -231,12 +232,23 @@ function Focus({
   game: GameState;
   index: number;
   onClose: () => void;
-  onResolve: (tier: number | null) => void;
+  onResolve: (tier: number | null, targets?: number[]) => void;
 }) {
   const t = game.table[index]!;
   const c = cardOf(t.id);
   const kind = treasureKind(c.treasure);
   const player = game.players[game.turn];
+  // A steal tier first asks whom to steal from.
+  const [stealing, setStealing] = useState<number | null>(null);
+  const [victims, setVictims] = useState<number[]>([]);
+  const need = stealing === null ? 0 : stealTargets(game, c, stealing);
+  const pickTier = (i: number) => {
+    if (stealTargets(game, c, i) === 0) return onResolve(i);
+    setVictims([]);
+    setStealing(i);
+  };
+  const toggleVictim = (p: number) =>
+    setVictims((old) => (old.includes(p) ? old.filter((x) => x !== p) : old.length < need ? [...old, p] : old));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -273,7 +285,7 @@ function Focus({
           <div className="focusResolve" role="group" aria-label="Resolve">
             <span>Resolve</span>
             {c.tiers.map((_, i) => (
-              <button key={i} className="btnResolve" onClick={() => onResolve(i)}>
+              <button key={i} className="btnResolve" aria-pressed={stealing === i} onClick={() => pickTier(i)}>
                 {c.tiers.length > 1 ? `Tier ${TIER[i]}` : "Done"}
               </button>
             ))}
@@ -282,6 +294,35 @@ function Focus({
             </button>
           </div>
         </div>
+        {stealing !== null && (
+          <div className="stealPick" role="group" aria-label="Steal from">
+            <span>
+              Tier {TIER[stealing]}: steal from {need === 1 ? "which player?" : `which ${need} players?`}
+            </span>
+            <div className="filterRow">
+              {game.players.map((p, i) =>
+                i === game.turn ? null : (
+                  <button
+                    key={i}
+                    type="button"
+                    className="chip"
+                    aria-pressed={victims.includes(i)}
+                    onClick={() => toggleVictim(i)}
+                  >
+                    <span className="playerDot" data-seat={i} /> {p.name}
+                  </button>
+                ),
+              )}
+            </div>
+            <button
+              className="btnResolve"
+              disabled={victims.length !== need}
+              onClick={() => onResolve(stealing, victims)}
+            >
+              Steal
+            </button>
+          </div>
+        )}
         <p className="setupHint">
           Decline puts the card back. Resolve takes the treasure and discards the card; the next player
           fills its slot.

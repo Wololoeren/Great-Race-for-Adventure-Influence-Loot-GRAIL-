@@ -7,7 +7,7 @@ import {
 } from "@/cards/augmentations";
 import { CARDS, card as cardById } from "@/cards/catalogue";
 import { treasureKind, type TreasureKind } from "@/cards/text";
-import type { Card, Cost, Difficulty, Mode, Resource, UnitTier } from "@/cards/types";
+import type { Card, Cost, Difficulty, Mode, Resource, Reward, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
 
 /**
@@ -71,6 +71,8 @@ export interface Settings {
   difficulties: Difficulty[];
   /** Every shuffle comes from this seed. */
   seed: string;
+  /** Clash: the steal cards are shuffled in (off unless chosen). */
+  steal?: boolean;
 }
 
 export interface TableCard {
@@ -90,7 +92,12 @@ export interface Pick {
   kind: TreasureKind;
   /** A rule in play doubled this tier's reward. */
   doubled: boolean;
+  /** A steal card: the players stolen from, by index. */
+  targets?: number[];
 }
+
+/** What other players stole from a player: a resource, or an income step. */
+export type Loss = Resource | `income-${Resource}`;
 
 export interface Player {
   name: string;
@@ -99,6 +106,8 @@ export interface Player {
   picks: Pick[];
   /** Coop: victory points bought at the Altar of Renown. */
   renown?: number;
+  /** Clash: what steal cards took from this player. */
+  lost?: Partial<Record<Loss, number>>;
 }
 
 export interface LogEntry {
@@ -246,9 +255,20 @@ export function difficultyOf(c: Card): Difficulty | null {
   return cost.kind === "combat" ? cost.difficulty : null;
 }
 
+/** The cards a game draws from: its mode's cards, and the steal cards only
+ * in Clash when the players chose them. */
+export function inGame(c: Card, settings: { mode?: Mode; steal?: boolean }): boolean {
+  const mode = settings.mode ?? "clash";
+  if (!c.modes.includes(mode)) return false;
+  return c.family !== "steal" || (mode === "clash" && !!settings.steal);
+}
+
+/** Every steal card, whether or not a game uses them. */
+export const STEAL_CARDS = CARDS.filter((c) => c.family === "steal");
+
 /** How many fight cards a game with these difficulties gets. */
 export function combatCount(difficulties: Difficulty[]): number {
-  const available = CARDS.filter((c) => difficulties.includes(difficultyOf(c)!)).length;
+  const available = CARDS.filter((c) => c.family !== "steal" && difficulties.includes(difficultyOf(c)!)).length;
   return Math.min(COMBAT_CARDS, available);
 }
 
@@ -260,7 +280,7 @@ export function combatCount(difficulties: Difficulty[]): number {
 function dealFights(settings: Settings): Card[] {
   const rng = rngFor(settings.seed, "fights");
   const chosen = shuffle(rng, DIFFICULTIES.filter((d) => settings.difficulties.includes(d)));
-  const pools = chosen.map((d) => shuffle(rng, CARDS.filter((c) => difficultyOf(c) === d)));
+  const pools = chosen.map((d) => shuffle(rng, CARDS.filter((c) => difficultyOf(c) === d && inGame(c, settings))));
   const fights: Card[] = [];
   for (let i = 0; fights.length < COMBAT_CARDS && pools.some((p) => i < p.length); i++) {
     for (const p of pools) if (i < p.length && fights.length < COMBAT_CARDS) fights.push(p[i]);
@@ -271,7 +291,7 @@ function dealFights(settings: Settings): Card[] {
 /** The deck for these settings: every card's copies (fight cards only of
  * the chosen difficulties, see dealFights). The rules have their own deck. */
 export function buildDeck(settings: Settings): string[] {
-  const picked = [...CARDS.filter((c) => difficultyOf(c) === null), ...dealFights(settings)];
+  const picked = [...CARDS.filter((c) => difficultyOf(c) === null && inGame(c, settings)), ...dealFights(settings)];
   return picked.flatMap((c) => Array.from({ length: Math.max(1, c.copies) }, () => c.id));
 }
 
@@ -426,34 +446,96 @@ export function choose(prev: GameState, id: string): GameState {
   return state;
 }
 
+/** A tier's steals: the resources and income steps it takes. */
+function steals(c: Card, tier: number | null): Extract<Reward, { kind: "steal" | "stealIncome" }>[] {
+  if (tier === null) return [];
+  return c.tiers[tier].reward.filter(
+    (r): r is Extract<Reward, { kind: "steal" | "stealIncome" }> => r.kind === "steal" || r.kind === "stealIncome",
+  );
+}
+
+/** How many players a tier steals from: 0 for a tier that steals nothing,
+ * 2 when it takes from each of 2 players (1 with only one rival). */
+export function stealTargets(state: GameState, c: Card, tier: number | null): number {
+  const s = steals(c, tier);
+  if (s.length === 0) return 0;
+  const want = Math.max(...s.map((r) => (r.kind === "steal" ? r.from : 1)));
+  return Math.min(want, state.players.length - 1);
+}
+
+/** What each target loses: steals from 1 player and income steps hit the
+ * first target; steals from 2 players hit both (the one rival twice, with
+ * 2 players). Doubled when a rule doubled the tier. */
+function takeFrom(state: GameState, c: Card, tier: number, targets: number[], times: number): string[] {
+  const lost = new Map<number, Partial<Record<Loss, number>>>();
+  const take = (p: number, what: Loss, n: number) => {
+    const l = lost.get(p) ?? {};
+    l[what] = (l[what] ?? 0) + n;
+    lost.set(p, l);
+  };
+  for (const r of steals(c, tier)) {
+    if (r.kind === "stealIncome") take(targets[0], `income-${r.res}`, times);
+    else if (r.from === 1) take(targets[0], r.res, r.n * times);
+    else for (const p of targets) take(p, r.res, (r.n * times * r.from) / targets.length);
+  }
+  const glyph = (what: Loss) => `:${what.replace("income-", "")}:`;
+  return [...lost.entries()].map(([p, l]) => {
+    const victim = state.players[p];
+    victim.lost ??= {};
+    const parts = (Object.entries(l) as [Loss, number][]).map(([what, n]) => {
+      victim.lost![what] = (victim.lost![what] ?? 0) + n;
+      return what.startsWith("income-")
+        ? `${n} ${glyph(what)} income ${n === 1 ? "step" : "steps"}`
+        : `${n} ${glyph(what)}`;
+    });
+    return `${parts.join(" and ")} from ${victim.name}`;
+  });
+}
+
 /**
  * The player whose turn it is resolved the card at `index` of the Table:
  * they paid (or fought for) `tier`, or `null` if they failed or paid
  * nothing. They take the card's treasure either way, and its slot stays
- * empty for the next player. The turn ends, unless the rule in play lets
- * them resolve another card (Forced March): then it ends with `endTurn`.
+ * empty for the next player. A steal card's tier names the players it
+ * takes from (`targets`, see `stealTargets`). The turn ends, unless the
+ * rule in play lets them resolve another card (Forced March): then it ends
+ * with `endTurn`.
  */
-export function resolve(prev: GameState, index: number, tier: number | null): GameState {
+export function resolve(prev: GameState, index: number, tier: number | null, targets: number[] = []): GameState {
   if (prev.over || prev.offer || prev.coop?.drawn) return prev;
   const taken = prev.table[index];
   if (!taken) throw new Error(`No card at ${index}`);
-  const state: GameState = structuredClone(prev);
   const c = cardOf(taken.id);
+  const need = stealTargets(prev, c, tier);
+  const fair = targets.every((p, i) => p !== prev.turn && p >= 0 && p < prev.players.length && targets.indexOf(p) === i);
+  if (targets.length !== need || !fair) return prev;
+  const state: GameState = structuredClone(prev);
   const player = state.players[state.turn];
   const kind = treasureKind(c.treasure);
 
   // The player takes the pile and the card.
   if (taken.pile > 0) player.treasure[kind] = (player.treasure[kind] ?? 0) + taken.pile;
   const doubled = tier !== null && doubledTiers(state, c).includes(tier);
-  player.picks.push({ round: state.round, cardId: c.id, tier, treasure: taken.pile, kind, doubled });
+  player.picks.push({
+    round: state.round,
+    cardId: c.id,
+    tier,
+    treasure: taken.pile,
+    kind,
+    doubled,
+    ...(need > 0 && { targets: [...targets] }),
+  });
   state.table[index] = null;
   state.discard.push(c.id);
+  const stolen = tier !== null && need > 0 ? takeFrom(state, c, tier, targets, doubled ? 2 : 1) : [];
   state.log.unshift({
     round: state.round,
     text:
       tier === null
         ? `${player.name} failed ${c.name}.`
-        : `${player.name} resolved ${c.name}${c.tiers.length > 1 ? `, tier ${TIER[tier]}` : ""}${doubled ? ", reward doubled" : ""}.`,
+        : `${player.name} resolved ${c.name}${c.tiers.length > 1 ? `, tier ${TIER[tier]}` : ""}${doubled ? ", reward doubled" : ""}${
+            stolen.length ? `: stole ${stolen.join(", and ")}` : ""
+          }.`,
     cards: [c.id],
   });
   afterResolve(state);

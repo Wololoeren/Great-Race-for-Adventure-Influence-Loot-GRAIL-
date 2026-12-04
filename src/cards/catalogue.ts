@@ -15,7 +15,8 @@ import type { Card, Cost, Difficulty, Family, HandCard, Level, Mode, Resource, R
  * Names and pictures follow what the location does in Heroes III: a Gold
  * Mine gives gold, a Sawmill building materials, a Pyramid a spell.
  *
- * Every card here plays in every mode. Mode-only cards come later.
+ * Every card here plays in every mode, except the 12 steal cards: Clash
+ * only, and only when the players choose them at setup.
  */
 
 /* ------------------------------------------------------------ cost ladders */
@@ -138,6 +139,9 @@ const morale: Reward = { kind: "morale", positive: true, n: 1 };
 const find = (unit: string, stacked = false): Reward => ({ kind: "unit", unit, price: "free", ...(stacked && { stacked }) });
 const search = (deck: SearchDeck, reveal: number, times = 1): Reward => ({ kind: "search", deck, reveal, times });
 const treasureDice = (n: number, keep: number): Reward => ({ kind: "dice", die: "treasure", n, keep });
+/* Steal `n` of a resource from 1 player, or from each of 2; an income step. */
+const steal = (res: Resource, n: number, from: 1 | 2 = 1): Reward => ({ kind: "steal", res, n, from });
+const stealIncome = (res: Resource): Reward => ({ kind: "stealIncome", res });
 
 /* -------------------------------------------------------------------- rows */
 
@@ -599,6 +603,72 @@ const DECK: FamilyRows[] = [
       ["Cenotaph", S.vpRare, pay("valuable", 3, 5, 8)],
     ],
   },
+  {
+    // Clash only, when chosen at setup: take resources from other players.
+    // A steal is worth 1.4 times the same gain (value.ts), as a rival loses
+    // it too. Income steps cost the most. No fights, so the cards never
+    // bring in a difficulty the players left out.
+    family: "steal",
+    rows: [
+      ["Highwaymen", fixed([steal("gold", 3)], [steal("gold", 2, 2)], [steal("gold", 3, 2)]), atk(4, 5, 6), "cards/bandit-hideout"],
+      ["Cutpurses", fixed([steal("gold", 4)], [steal("gold", 6)], [steal("gold", 4, 2)]), pow(2, 3, 4), "cards/thieves-guild"],
+      ["Toll Bridge", fixed([steal("gold", 6)], [steal("gold", 5, 2)], [steal("gold", 7, 2)]), disc("any", 2, 4, 6), "cards/troll-bridge"],
+      [
+        "Smugglers' Wharf",
+        fixed([steal("gold", 5)], [steal("gold", 4, 2)], [steal("gold", 6, 2)]),
+        pay("building", 2, 4, 6),
+        "cards/harbour-market",
+      ],
+      [
+        "Corsairs",
+        fixed([steal("gold", 4)], [steal("gold", 7, 2)], [stealIncome("gold"), steal("gold", 6)]),
+        atk(4, 9, 11),
+        "cards/pirate-cove",
+      ],
+      [
+        "Saboteurs",
+        fixed([steal("gold", 5, 2)], [stealIncome("gold")], [stealIncome("gold"), steal("gold", 8)]),
+        pow(4, 6, 8),
+        "cards/gremlin-workshop",
+      ],
+      [
+        "Raiders' Camp",
+        fixed([steal("building", 2)], [steal("building", 2, 2)], [steal("building", 3, 2)]),
+        atk(4, 7, 9),
+        "cards/orc-warcamp",
+      ],
+      [
+        "Quarry Raid",
+        fixed([steal("building", 2)], [steal("building", 3)], [steal("building", 3, 2)]),
+        atk3(4, 9, 12),
+        "cards/abandoned-quarry",
+      ],
+      [
+        "Claim Jumpers",
+        fixed([steal("building", 2, 2)], [stealIncome("building")], [stealIncome("building"), steal("building", 5)]),
+        pow(4, 5, 7),
+        "cards/abandoned-mine",
+      ],
+      [
+        "Jewel Thieves",
+        fixed([steal("valuable", 1)], [steal("valuable", 1, 2)], [steal("valuable", 3)]),
+        pow(3, 5, 7),
+        "cards/jewellers-stall",
+      ],
+      [
+        "Grave Robbers",
+        fixed([steal("valuable", 1)], [steal("valuable", 1, 2)], [steal("valuable", 3)]),
+        disc("ability", 1, 2, 4),
+        "grave",
+      ],
+      [
+        "Forged Deeds",
+        fixed([steal("valuable", 1)], [steal("valuable", 1, 2)], [stealIncome("valuable")]),
+        pay("gold", 6, 14, 20),
+        "cards/hall-of-records",
+      ],
+    ],
+  },
 ];
 
 /** Cards with more than one copy in the deck: the staples. Tuned in playtests. */
@@ -646,7 +716,7 @@ function build(family: Family, permanent: boolean, [name, shape, costs, art]: Ro
     family,
     art: art ?? `cards/${id}`,
     permanent,
-    modes: ALL_MODES,
+    modes: family === "steal" ? ["clash"] : ALL_MODES,
     copies: COPIES[id] ?? 1,
     treasure: treasureFor(shape, family, costs),
     tiers: costs.map((cost, i) => ({ cost, reward: shapeRewards(shape, cost, i) })),

@@ -51,9 +51,10 @@ coin, a die or a note.
    total goes first.
 8. **Start the game in the app.** Enter the players in turn order, choose
    how many cards lie on the Table (standard 4), which fight difficulties
-   to play with (below) and how many
+   to play with (below), how many
    [meta-rule augmentations](#meta-rule-augmentations) are in play each
-   round (none, or 1 to 4). The app shuffles the adventure deck, draws the
+   round (none, or 1 to 4) and, in Clash, whether to add the
+   [steal cards](#steal-cards). The app shuffles the adventure deck, draws the
    first round's rules and deals the Table.
 
 **Fight difficulties.** Choose any mix of Easy, Normal, Hard and
@@ -299,6 +300,7 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | Mine | Raise an income track and gain one step of it at once (below). |
 | Hand limit | *Permanent:* +1 :hand: Hand limit. |
 | Victory points | Points for the end of the game (below). Keep the card as a reminder. |
+| Steal | *Clash, if chosen:* take resources or an income step from other players (below). |
 
 **Mines.** A mine raises one income track on your Town board: one step of
 :gold: (+5 :gold: per Resource round) or :valuable: (+1 :valuable:), or one
@@ -338,6 +340,27 @@ cancels a Negative one. That is why a reward gives at most 1 Morale card.
 - send any resources to other players;
 - sell cards from your hand for 1 :gold: each. Sold cards are removed from
   the game.
+
+### Steal cards
+
+*Clash only, and only if you choose them at setup.* Twelve cards that take
+from other players instead of the bank. They play like any other card: pick
+one, meet a tier's cost and take its reward. The app asks whom you
+steal from.
+
+- **Steal *n* from a player:** choose another player; they give you *n* of
+  that resource.
+- **Steal *n* from each of 2 players:** choose two other players; each gives
+  you *n*. With 2 players, your one rival gives you both shares.
+- **Steal 1 income step from a player:** lower their income track of that
+  resource 1 step and raise yours 1 step. Only 4 cards do this, at a high
+  cost.
+
+A player who has less than you steal gives what they have. The app shows
+what each player lost under their name.
+
+> **Proposed:** a steal is priced as 1.4 times the same gain, since a rival
+> loses it too. To be balanced in playtests.
 
 ## Your hand during the adventure
 
@@ -408,8 +431,8 @@ costs on the cards themselves.
 
 ### Clash
 
-Every Hero for themselves. Some cards appear only in Clash, such as cards
-that let you ambush or out-bid another player.
+Every Hero for themselves. If you choose, the [steal cards](#steal-cards)
+join the deck: they take resources from other players.
 
 ### Coop
 
@@ -464,8 +487,10 @@ rises by its base amount: after buying with valuables once, the next point
 costs 2 :valuable:, then 3, then 4, and so on. The other two prices only
 rise when they are used.
 
-**The goal: 10 victory points per player.** The party's victory points come
-from Victory point cards and the Altar. When they reach 10 per player, the
+**The goal: the rounds less one, in victory points per player.** A Short game
+(9 rounds) asks for 8 per player, Medium (13) for 12 and Long (16) for 15:
+3 players in a Short game need 24. The party's victory points come from
+Victory point cards and the Altar. When they reach the goal, the
 **Neutral Horde** unlocks. The app shows the count at the top of the Table.
 
 **The Neutral Horde** is a stack of neutral units, built from the hardest
@@ -484,7 +509,7 @@ Fight them on the Battlefield. **Won:** those units leave the stack. **Lost:**
 they go back and the stack is shuffled. **Empty the stack and the party
 wins** at once. If the last round ends first, the party loses.
 
-> **Proposed:** 10 victory points per player, the Altar prices and the
+> **Proposed:** the goal per player, the Altar prices and the
 > Horde's size are a first draft, to be balanced in playtests.
 
 ## Victory points

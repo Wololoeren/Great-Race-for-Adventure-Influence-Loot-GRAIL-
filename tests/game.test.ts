@@ -53,7 +53,7 @@ function rigged(table: string[], deck: string[], over: Partial<GameState> = {}):
 
 describe("setting up", () => {
   it("builds the deck from every card that is not a fight and the fights; the rules have their own", () => {
-    const others = CARDS.filter((c) => difficultyOf(c) === null).length;
+    const others = CARDS.filter((c) => difficultyOf(c) === null && c.family !== "steal").length;
     expect(buildDeck(settings())).toHaveLength(others + COMBAT_CARDS);
     const g = newGame(settings());
     expect(g.rules).toHaveLength(2);

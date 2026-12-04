@@ -1,6 +1,6 @@
 import type { TreasureKind } from "@/cards/text";
 import type { Resource, Reward } from "@/cards/types";
-import { cardOf, type Player } from "./engine";
+import { cardOf, type Loss, type Player } from "./engine";
 
 /**
  * What a player has gained over the game: every reward of every tier they
@@ -70,6 +70,11 @@ function line(r: Reward): { key: string; n: number; text: (n: number) => string 
       return { key: `mine-${r.res}`, n: r.steps, text: (n) => `+${n} ${RES_GLYPH[r.res]} income ${plural(n, "step", "steps")}` };
     case "handLimit":
       return { key: "handLimit", n: 1, text: (n) => `+${n} :hand: Hand limit` };
+    case "steal":
+      // What you take counts as what you gained.
+      return line({ kind: "resource", res: r.res, n: r.n * r.from });
+    case "stealIncome":
+      return line({ kind: "mine", res: r.res, steps: 1 });
   }
 }
 
@@ -99,6 +104,12 @@ const ORDER = [
   "statistic",
   "handLimit",
   "trade",
+  "lost-gold",
+  "lost-building",
+  "lost-valuable",
+  "lost-income-gold",
+  "lost-income-building",
+  "lost-income-valuable",
 ];
 
 /** A treasure pile as the reward it is: resources, one Search of a deck
@@ -125,6 +136,19 @@ export function rewardTally(player: Player): TallyLine[] {
   for (const pick of player.picks) if (pick.treasure > 0) add(treasureReward(pick.kind, pick.treasure));
   // Coop: victory points bought at the Altar of Renown.
   if (player.renown) add({ kind: "vp", n: player.renown });
+  // Clash: what other players stole.
+  for (const [what, n] of Object.entries(player.lost ?? {}) as [Loss, number][]) {
+    if (!n) continue;
+    const income = what.startsWith("income-");
+    const res = what.replace("income-", "") as Resource;
+    sums.set(`lost-${what}`, {
+      n,
+      text: (k) =>
+        income
+          ? `−${k} ${RES_GLYPH[res]} income ${plural(k, "step", "steps")} (stolen)`
+          : `−${k} ${RES_GLYPH[res]} stolen`,
+    });
+  }
   return [...sums.entries()]
     .sort(([a], [b]) => ORDER.indexOf(a) - ORDER.indexOf(b))
     .map(([key, { n, text }]) => ({ key, n, text: text(n) }));

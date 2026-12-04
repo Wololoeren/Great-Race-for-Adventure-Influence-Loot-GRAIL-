@@ -1,20 +1,24 @@
 import { DIFFICULTIES, fightUnits } from "@/cards/difficulty";
 import type { Difficulty, Level, Resource, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
-import { afterResolve, modeOf, type CoopState, type GameState } from "./engine";
+import { LENGTHS, afterResolve, modeOf, type CoopState, type GameState, type Length } from "./engine";
 import { vpFromCards } from "./scoring";
 
 /**
  * Coop: the party gathers victory points together, from Victory point cards
  * and from the Altar of Renown, a golden card that is always beside the
- * Table. At VP_PER_PLAYER points per player the Neutral Horde, a second
+ * Table. At `vpPerPlayer` points per player the Neutral Horde, a second
  * golden card, unlocks: a stack of neutral units the party must empty before
  * the last round ends. Resolving a golden card is the player's card for
  * the turn. Golden cards take no slot on the Table.
  */
 
-/** The party's goal, per player, to unlock the Neutral Horde. */
-export const VP_PER_PLAYER = 10;
+/** The party's goal, per player, to unlock the Neutral Horde: one point
+ * fewer than the game has rounds (8 in a Short game of 9 rounds), so a
+ * shorter game asks for fewer. */
+export function vpPerPlayer(length: Length): number {
+  return LENGTHS[length] - 1;
+}
 
 /** What 1 victory point costs at the Altar the first time; each purchase
  * of a kind raises that kind's price by this much again. */
@@ -46,7 +50,7 @@ export function partyVp(state: GameState): number {
 }
 
 export function vpGoal(state: GameState): number {
-  return VP_PER_PLAYER * state.players.length;
+  return vpPerPlayer(state.settings.length) * state.players.length;
 }
 
 /** The party reached its goal: the Neutral Horde is on the Table. */

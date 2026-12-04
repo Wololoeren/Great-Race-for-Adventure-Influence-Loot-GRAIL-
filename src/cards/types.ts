@@ -75,7 +75,14 @@ export type Reward =
   /** Permanent: +1 Hand limit. */
   | { kind: "handLimit" }
   /** Victory points, counted at the end of the game. */
-  | { kind: "vp"; n: number };
+  | { kind: "vp"; n: number }
+  /** Clash: take `n` of a resource from each of `from` other players (from
+   * your one rival twice over, with 2 players). They lose what they have,
+   * if less. */
+  | { kind: "steal"; res: Resource; n: number; from: 1 | 2 }
+  /** Clash: lower another player's income track of a resource 1 step, and
+   * raise yours 1 step. */
+  | { kind: "stealIncome"; res: Resource };
 
 export interface CardTier {
   cost: Cost;
@@ -108,7 +115,9 @@ export type Family =
   | "trade"
   | "hoard"
   | "bank"
-  | "victory";
+  | "victory"
+  /** Clash only, and only when the players choose them at setup. */
+  | "steal";
 
 export interface Card {
   id: string;

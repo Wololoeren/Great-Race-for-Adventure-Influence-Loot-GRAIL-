@@ -145,10 +145,22 @@ export function rewardText(r: Reward): string {
       return "+1 :hand: Hand limit";
     case "vp":
       return r.n === 1 ? "1 Victory point" : `${r.n} Victory points`;
+    case "steal":
+      return r.from === 1 ? `Steal ${r.n} ${RES[r.res]} from a player` : `Steal ${r.n} ${RES[r.res]} from each of 2 players`;
+    case "stealIncome":
+      return `Steal 1 ${RES[r.res]} income step from a player`;
   }
 }
 
 export function rewardsText(rs: Reward[]): string {
+  // An income step and a resource stolen from the same player read as one
+  // steal: "Steal 1 :gold: income step and 6 :gold: from a player".
+  const income = rs.find((r) => r.kind === "stealIncome");
+  const single = rs.find((r) => r.kind === "steal" && r.from === 1);
+  if (income?.kind === "stealIncome" && single?.kind === "steal") {
+    const both = `Steal 1 ${RES[income.res]} income step and ${single.n} ${RES[single.res]} from a player`;
+    return [both, ...rs.filter((r) => r !== income && r !== single).map(rewardText)].join(", ");
+  }
   return rs.map(rewardText).join(", ");
 }
 
@@ -223,6 +235,7 @@ export const FAMILY: Record<Family, { name: string; glyph: string }> = {
   hoard: { name: "Hoards", glyph: "treasure" },
   bank: { name: "Creature banks", glyph: "might" },
   victory: { name: "Victory points", glyph: "golden" },
+  steal: { name: "Steal (Clash)", glyph: "resource" },
 };
 
 /** The card as plain text, for search and for screen readers. */

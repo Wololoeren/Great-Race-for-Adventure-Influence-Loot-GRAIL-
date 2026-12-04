@@ -25,7 +25,8 @@ Fan-made, not affiliated with Ubisoft or Archon Studio.
   add or remove cards from the Table, double a treasure or a tier, move
   strength costs. Choose 1 to 4 in play at once, drawn anew every round.
 - **Modes.** *Clash* (PvP) ends with a tournament of one-on-one battles,
-  each won battle worth victory points; the most points wins. *Coop* gathers victory points as a party to unlock a final battle
+  each won battle worth victory points; the most points wins. Optional steal
+  cards let Clash players take resources from each other. *Coop* gathers victory points as a party to unlock a final battle
   against the neutrals. Some cards belong to one mode only.
 
 The full design, rules draft and roadmap are in [docs/PLAN.md](docs/PLAN.md).

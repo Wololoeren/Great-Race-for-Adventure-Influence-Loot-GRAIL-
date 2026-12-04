@@ -28,8 +28,10 @@ const tiers = CARDS.flatMap((card) => card.tiers.map((tier, i) => ({ card, tier,
 const label = (name: string, i: number) => `${name} tier ${i + 1}`;
 
 describe("the adventure deck", () => {
-  it("has 220 cards plus one per creature bank and 40 Victory point cards, with unique ids", () => {
-    expect(CARDS.filter((c) => c.family !== "bank" && c.family !== "victory")).toHaveLength(220);
+  it("has 220 cards plus one per creature bank, 40 Victory point cards and 12 steal cards, with unique ids", () => {
+    const special = ["bank", "victory", "steal"];
+    expect(CARDS.filter((c) => !special.includes(c.family))).toHaveLength(220);
+    expect(CARDS.filter((c) => c.family === "steal")).toHaveLength(12);
     expect(CARDS.filter((c) => c.family === "victory")).toHaveLength(40);
     expect(CARDS.filter((c) => c.family === "bank").map((c) => c.id)).toEqual(BANKS.map((b) => b.id));
     expect(new Set(CARDS.map((c) => c.id)).size).toBe(CARDS.length);

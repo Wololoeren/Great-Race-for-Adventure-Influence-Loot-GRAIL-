@@ -2096,6 +2096,7 @@ a.btnEpic {
 
 .playerPanel {
   display: grid;
+  align-content: start;
   gap: 8px;
   padding: 14px 16px;
 }
@@ -2130,6 +2131,7 @@ a.btnEpic {
 .playerTreasure {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin: 0;
 }
@@ -2503,4 +2505,20 @@ a.btnEpic {
   text-decoration: none;
   color: #c9cfff;
   box-shadow: inset 0 0 0 1px #4d55c8, 0 0 12px rgba(140, 150, 255, 0.35);
+}
+
+/* Steal cards: whom to steal from. */
+.stealPick {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  text-align: center;
+}
+.stealPick .filterRow {
+  justify-content: center;
+}
+.btnResolve[aria-pressed="true"] {
+  outline: 2px solid var(--gold-1);
+  outline-offset: 2px;
 }

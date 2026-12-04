@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AUGMENTATIONS } from "@/cards/augmentations";
 import { CARDS } from "@/cards/catalogue";
 import type { Difficulty, Mode } from "@/cards/types";
-import { VP_PER_PLAYER } from "@/game/coop";
+import { vpPerPlayer } from "@/game/coop";
 import {
   COMBAT_CARDS,
   DEFAULT_SLOTS,
@@ -15,6 +15,7 @@ import {
   MIN_PLAYERS,
   MAX_SLOTS,
   MIN_SLOTS,
+  STEAL_CARDS,
   combatCount,
   difficultyOf,
   rounds,
@@ -51,6 +52,7 @@ export default function Setup({
   const [length, setLength] = useState<Length>("medium");
   const [rules, setRules] = useState(1);
   const [mode, setMode] = useState<Mode>("clash");
+  const [steal, setSteal] = useState(false);
   const [difficulties, setDifficulties] = useState<Difficulty[]>([...DIFFICULTIES]);
   const toggle = (d: Difficulty) =>
     setDifficulties((old) => (old.includes(d) ? old.filter((x) => x !== d) : [...old, d]));
@@ -86,7 +88,16 @@ export default function Setup({
         className="panel setupForm"
         onSubmit={(e) => {
           e.preventDefault();
-          onStart({ mode, players: names, slots, length, rules, difficulties, seed: makeSeed() });
+          onStart({
+            mode,
+            players: names,
+            slots,
+            length,
+            rules,
+            difficulties,
+            seed: makeSeed(),
+            ...(mode === "clash" && steal && { steal: true }),
+          });
         }}
       >
         <fieldset>
@@ -162,8 +173,31 @@ export default function Setup({
           <p className="setupHint">
             {mode === "clash"
               ? "Every Hero for themselves. After the last round, a tournament of final battles; the most victory points wins."
-              : `The party together. Gather ${VP_PER_PLAYER} victory points per player to unlock the Neutral Horde, then empty its stack before the last round ends.`}
+              : `The party together. Gather ${vpPerPlayer(length)} victory points per player (the rounds less one) to unlock the Neutral Horde, then empty its stack before the last round ends.`}
           </p>
+          {mode === "clash" && (
+            <>
+              <div className="filterRow" role="group" aria-label="Steal cards">
+                {[false, true].map((on) => (
+                  <button
+                    key={String(on)}
+                    type="button"
+                    className="chip"
+                    aria-pressed={steal === on}
+                    onClick={() => setSteal(on)}
+                  >
+                    {on ? "Steal cards" : "No steal cards"}
+                    {on && <small>{STEAL_CARDS.length} cards</small>}
+                  </button>
+                ))}
+              </div>
+              <p className="setupHint">
+                {steal
+                  ? `${STEAL_CARDS.length} steal cards join the deck: take gold, building materials or valuables from other players, and a few take an income step.`
+                  : "Steal cards take resources from other players. Leave them out for a friendlier race."}
+              </p>
+            </>
+          )}
         </fieldset>
 
         <fieldset>

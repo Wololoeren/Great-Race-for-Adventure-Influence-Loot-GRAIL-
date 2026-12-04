@@ -63,11 +63,14 @@ describe("the Altar of Renown", () => {
 });
 
 describe("the Neutral Horde", () => {
-  it("unlocks at 10 victory points per player", () => {
+  it("unlocks at the rounds less one, in victory points per player", () => {
+    // Short: 9 rounds, so 8 points per player.
     const g = coop(4);
-    expect(vpGoal(g)).toBe(40);
+    expect(vpGoal(g)).toBe(32);
+    expect(vpGoal(newGame({ ...g.settings, players: ["A", "B", "C"] }))).toBe(24);
+    expect(vpGoal(newGame({ ...g.settings, length: "long" }))).toBe(60);
     expect(hordeUnlocked(g)).toBe(false);
-    g.players[1].renown = 39;
+    g.players[1].renown = 31;
     expect(hordeUnlocked(g)).toBe(false);
     g.players[2].renown = 1;
     expect(hordeUnlocked(g)).toBe(true);
