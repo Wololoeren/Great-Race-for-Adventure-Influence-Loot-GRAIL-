@@ -413,9 +413,8 @@ that let you ambush or out-bid another player.
 
 ### Coop
 
-All Heroes together against the neutrals. Some cards appear only in Coop,
-such as threat cards that make the final neutral army stronger, and rewards
-shared by the whole party.
+All Heroes together against the neutrals: gather victory points as a party,
+then beat the Neutral Horde (see [Coop](#coop-gather-renown-then-beat-the-neutral-horde)).
 
 ## Ending the game
 
@@ -452,24 +451,41 @@ army as it was.
 > **Proposed:** 2 victory points per battle won, and the ring for player
 > counts without a full bracket. To be balanced in playtests.
 
-### Coop
+### Coop: gather renown, then beat the Neutral Horde
 
-Choose one Coop ending when you set up the game.
+The party wins together by beating the **Neutral Horde** before the last
+round ends. Two **golden cards** lie beside the Table in Coop. They take no
+slot, never leave, and using one is your card for the turn (as resolving a
+Table card would be).
 
-#### Shared victory points
+**The Altar of Renown.** Pay **5 :gold:, 3 :building: or 1 :valuable:** for
+**1 victory point** for the party. Each time a price is paid, that price
+rises by its base amount: after buying with valuables once, the next point
+costs 2 :valuable:, then 3, then 4, and so on. The other two prices only
+rise when they are used.
 
-After the last round, add up the whole party's victory points. You win
-together if you reach the target the app shows for your player count and
-length.
+**The goal: 10 victory points per player.** The party's victory points come
+from Victory point cards and the Altar. When they reach 10 per player, the
+**Neutral Horde** unlocks. The app shows the count at the top of the Table.
 
-#### Final battle
+**The Neutral Horde** is a stack of neutral units, built from the hardest
+fight difficulty chosen at setup: a level VII fight for the first player, a
+level VI fight for the second, VII for the third, VI for the fourth, and so
+on. Make the stack from the neutral unit deck as the app shows it, and
+shuffle it. To fight it, pay:
 
-After the last round, the party faces a neutral army on the Battlefield
-board. The army's size depends on the threat built up during the game. The
-neutrals follow the AI rules from the rulebook.
+| Pay | Fight |
+|---|---|
+| 1 :valuable: | 5 units from the top of the stack |
+| 2 :valuable: | 4 units |
+| 3 :valuable: | 3 units |
 
-> **Proposed:** How the Heroes share the battle (all at once, or one after
-> another) is still being decided.
+Fight them on the Battlefield. **Won:** those units leave the stack. **Lost:**
+they go back and the stack is shuffled. **Empty the stack and the party
+wins** at once. If the last round ends first, the party loses.
+
+> **Proposed:** 10 victory points per player, the Altar prices and the
+> Horde's size are a first draft, to be balanced in playtests.
 
 ## Victory points
 

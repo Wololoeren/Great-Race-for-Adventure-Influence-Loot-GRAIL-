@@ -7,7 +7,7 @@ import {
 } from "@/cards/augmentations";
 import { CARDS, card as cardById } from "@/cards/catalogue";
 import { treasureKind, type TreasureKind } from "@/cards/text";
-import type { Card, Cost, Difficulty } from "@/cards/types";
+import type { Card, Cost, Difficulty, Mode, Resource, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
 
 /**
@@ -55,6 +55,9 @@ export const MAX_RULES = 4;
 export const COMBAT_CARDS = 30;
 
 export interface Settings {
+  /** Clash (every Hero for themselves) or Coop (the party against the
+   * neutrals, coop.ts). Saves from before modes are Clash. */
+  mode?: Mode;
   /** Player names, in turn order. 2 to MAX_PLAYERS players. */
   players: string[];
   /** The baseline number of cards on the Table. */
@@ -94,6 +97,8 @@ export interface Player {
   /** Treasure taken over the game, by kind. */
   treasure: Partial<Record<TreasureKind, number>>;
   picks: Pick[];
+  /** Coop: victory points bought at the Altar of Renown. */
+  renown?: number;
 }
 
 export interface LogEntry {
@@ -120,6 +125,8 @@ export interface GameState {
   offer?: string[];
   /** Cards the player whose turn it is has resolved so far. */
   resolved?: number;
+  /** Coop: the Altar of Renown and the Neutral Horde (coop.ts). */
+  coop?: CoopState;
   /** The winner of each Clash tournament battle, by battle (tournament.ts). */
   battles?: (number | null)[];
   /** The end-of-game score table as the players filled it in (scoring.ts). */
@@ -141,7 +148,24 @@ export interface GameState {
   over: boolean;
 }
 
+export interface CoopState {
+  /** Victory points bought at the Altar of Renown, by what was paid. */
+  bought: Record<Resource, number>;
+  /** The Neutral Horde's stack, top first, once the party has fought it. */
+  stack?: UnitTier[];
+  /** Cards drawn from the top of the stack for the battle being fought. */
+  drawn?: number;
+  /** Battles fought against the Horde, so each reshuffle has its own seed. */
+  fights: number;
+  /** The party emptied the stack. */
+  won?: boolean;
+}
+
 /* --------------------------------------------------------------- lookups */
+
+export function modeOf(state: GameState): Mode {
+  return state.settings.mode ?? "clash";
+}
 
 export function cardOf(id: string): Card {
   const c = cardById(id);
@@ -273,6 +297,7 @@ export function newGame(settings: Settings): GameState {
     players,
     log: [],
     over: false,
+    ...(settings.mode === "coop" && { coop: { bought: { gold: 0, building: 0, valuable: 0 }, fights: 0 } }),
   };
   state.log.unshift({ round: 1, text: `The adventure begins. ${players[0].name} picks first.` });
   drawRules(state);
@@ -409,7 +434,7 @@ export function choose(prev: GameState, id: string): GameState {
  * them resolve another card (Forced March): then it ends with `endTurn`.
  */
 export function resolve(prev: GameState, index: number, tier: number | null): GameState {
-  if (prev.over || prev.offer) return prev;
+  if (prev.over || prev.offer || prev.coop?.drawn) return prev;
   const taken = prev.table[index];
   if (!taken) throw new Error(`No card at ${index}`);
   const state: GameState = structuredClone(prev);
@@ -423,7 +448,6 @@ export function resolve(prev: GameState, index: number, tier: number | null): Ga
   player.picks.push({ round: state.round, cardId: c.id, tier, treasure: taken.pile, kind, doubled });
   state.table[index] = null;
   state.discard.push(c.id);
-  state.resolved = (state.resolved ?? 0) + 1;
   state.log.unshift({
     round: state.round,
     text:
@@ -432,15 +456,24 @@ export function resolve(prev: GameState, index: number, tier: number | null): Ga
         : `${player.name} resolved ${c.name}${c.tiers.length > 1 ? `, tier ${TIER[tier]}` : ""}${doubled ? ", reward doubled" : ""}.`,
     cards: [c.id],
   });
-
-  if (state.resolved < allowance(state) && tableCards(state).length > 0) return state;
-  passTurn(state);
+  afterResolve(state);
   return state;
+}
+
+/**
+ * A card (or a golden card) was resolved: the turn ends, unless the rule in
+ * play lets the player resolve another card (Forced March).
+ */
+export function afterResolve(state: GameState) {
+  state.resolved = (state.resolved ?? 0) + 1;
+  if (state.over) return;
+  if (state.resolved < allowance(state) && tableCards(state).length > 0) return;
+  passTurn(state);
 }
 
 /** The player whose turn it is ends it, after resolving at least one card. */
 export function endTurn(prev: GameState): GameState {
-  if (!midTurn(prev) || prev.offer) return prev;
+  if (!midTurn(prev) || prev.offer || prev.coop?.drawn) return prev;
   const state: GameState = structuredClone(prev);
   passTurn(state);
   return state;

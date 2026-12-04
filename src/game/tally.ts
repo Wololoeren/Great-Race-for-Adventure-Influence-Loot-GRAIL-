@@ -123,6 +123,8 @@ export function rewardTally(player: Player): TallyLine[] {
     for (const r of cardOf(pick.cardId).tiers[pick.tier].reward) add(r, pick.doubled ? 2 : 1);
   }
   for (const pick of player.picks) if (pick.treasure > 0) add(treasureReward(pick.kind, pick.treasure));
+  // Coop: victory points bought at the Altar of Renown.
+  if (player.renown) add({ kind: "vp", n: player.renown });
   return [...sums.entries()]
     .sort(([a], [b]) => ORDER.indexOf(a) - ORDER.indexOf(b))
     .map(([key, { n, text }]) => ({ key, n, text: text(n) }));

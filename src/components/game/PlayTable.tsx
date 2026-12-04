@@ -6,6 +6,8 @@ import AugmentationCard from "../AugmentationCard";
 import { CardName, LogText } from "./CardName";
 import EndScore from "./EndScore";
 import Tournament from "./Tournament";
+import { CoopResult, GoldenCards, HordeBattle } from "./GoldenCards";
+import { isCoop, partyVp, vpGoal } from "@/game/coop";
 import RichText from "../RichText";
 import { pileText, treasureKind } from "@/cards/text";
 import {
@@ -65,6 +67,11 @@ export default function PlayTable({
               {game.offer ? "fills the Table" : mid ? "may pick another" : "to pick"}
             </span>
           )}
+          {isCoop(game) && (
+            <span className="hudChip">
+              Party VP {partyVp(game)} / {vpGoal(game)}
+            </span>
+          )}
           {rules.length > 0 && (
             <a className="hudChip hudRule" href="#rules-in-play">
               {rules.length === 1 ? "Rule" : "Rules"}: {rules.map((r) => r.name).join(" · ")}
@@ -83,7 +90,13 @@ export default function PlayTable({
         {game.over ? (
           <div className="playOver">
             <h2>The adventure is over</h2>
-            <p>Fight the tournament below, then count your victory points.</p>
+            <p>
+              {isCoop(game)
+                ? game.coop?.won
+                  ? "The party beat the Neutral Horde."
+                  : "The last round has ended."
+                : "Fight the tournament below, then count your victory points."}
+            </p>
           </div>
         ) : (
           <div className="tableRow playRow">
@@ -116,6 +129,7 @@ export default function PlayTable({
                 </div>
               );
             })}
+            {isCoop(game) && <GoldenCards game={game} onPlay={onPlay} disabled={!!game.offer} />}
           </div>
         )}
 
@@ -141,8 +155,9 @@ export default function PlayTable({
         </p>
       </div>
 
-      {game.over && <Tournament game={game} onEdit={onEdit} />}
-      {game.over && <EndScore game={game} onEdit={onEdit} />}
+      {game.over && isCoop(game) && <CoopResult game={game} />}
+      {game.over && !isCoop(game) && <Tournament game={game} onEdit={onEdit} />}
+      {game.over && !isCoop(game) && <EndScore game={game} onEdit={onEdit} />}
 
       {rules.length > 0 && (
         <section className="playRules panel" id="rules-in-play" aria-label="Rules in play">
@@ -197,6 +212,10 @@ export default function PlayTable({
 
       {game.offer && (
         <Offer game={game} onChoose={(id) => onPlay(choose(game, id))} canUndo={canUndo} onUndo={onUndo} />
+      )}
+
+      {game.coop?.drawn && !game.over && (
+        <HordeBattle game={game} onPlay={onPlay} canUndo={canUndo} onUndo={onUndo} />
       )}
     </div>
   );

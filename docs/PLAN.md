@@ -201,8 +201,8 @@ Every card has `modes: ["clash", "coop"]`, and the app filters by it.
 | Mode | Endgame | What the app does |
 |---|---|---|
 | Clash | **Tournament, then victory points** | Seeds at random; a knockout for 4 or 8 players, a ring (everybody fights twice) for the rest; records winners, 2 VP per battle won, then the score table. Most VP wins. |
-| Coop | **Victory points** | A shared score against a target that scales with player count and length. |
-| Coop | **Final battle vs AI/neutral** | Builds the boss army from the threat track and runs `ai_rules.tex`. Option: an AI hero. |
+| Coop | **Victory points** | The party gathers 10 VP per player (cards + the Altar of Renown golden card) to unlock the final battle. |
+| Coop | **Final battle: the Neutral Horde** | A golden card: a stack of neutral units (VII/VI fights of the hardest difficulty, alternating per player). Pay 1/2/3 :valuable: to fight 5/4/3 of them; empty the stack to win. |
 
 ---
 
@@ -354,7 +354,7 @@ into `catalogue.ts`.
 - [ ] A share code, to move a game to another device.
 - [ ] Direction of play (reversing it each round, or by MRA).
 - [x] Clash endgame: tournament (knockout for 4 or 8, ring otherwise) and VP scoring.
-- [ ] Coop endgames: shared VP target, threat → boss army.
+- [x] Coop endgames: shared VP target (Altar of Renown), the Neutral Horde stack.
 
 ### Phase 4: UI
 - [x] Setup screen: players 2–8 with names, Table size, length, fight difficulties, MRAs in play (0–4).
@@ -368,7 +368,7 @@ into `catalogue.ts`.
       on hover or tap.
 - [ ] Round/week interstitials.
 - [x] Endgame screens for Clash: tournament and score table.
-- [ ] Endgame screen for Coop (boss).
+- [x] Endgame screen for Coop (the party wins or loses).
 - [ ] PWA offline + wake lock.
 
 ### Phase 5: Card creator integration (in `Homm3_card_creator`)

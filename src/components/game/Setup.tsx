@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { AUGMENTATIONS } from "@/cards/augmentations";
 import { CARDS } from "@/cards/catalogue";
-import type { Difficulty } from "@/cards/types";
+import type { Difficulty, Mode } from "@/cards/types";
+import { VP_PER_PLAYER } from "@/game/coop";
 import {
   COMBAT_CARDS,
   DEFAULT_SLOTS,
@@ -49,6 +50,7 @@ export default function Setup({
   const [slots, setSlots] = useState(DEFAULT_SLOTS);
   const [length, setLength] = useState<Length>("medium");
   const [rules, setRules] = useState(1);
+  const [mode, setMode] = useState<Mode>("clash");
   const [difficulties, setDifficulties] = useState<Difficulty[]>([...DIFFICULTIES]);
   const toggle = (d: Difficulty) =>
     setDifficulties((old) => (old.includes(d) ? old.filter((x) => x !== d) : [...old, d]));
@@ -84,7 +86,7 @@ export default function Setup({
         className="panel setupForm"
         onSubmit={(e) => {
           e.preventDefault();
-          onStart({ players: names, slots, length, rules, difficulties, seed: makeSeed() });
+          onStart({ mode, players: names, slots, length, rules, difficulties, seed: makeSeed() });
         }}
       >
         <fieldset>
@@ -145,6 +147,22 @@ export default function Setup({
           <p className="setupHint">
             Standard is {DEFAULT_SLOTS}, whatever the number of players. Every card left on the Table
             gathers treasure, so more cards means more treasure in the game.
+          </p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Mode</legend>
+          <div className="filterRow" role="group" aria-label="Mode">
+            {(["clash", "coop"] as const).map((m) => (
+              <button key={m} type="button" className="chip" aria-pressed={mode === m} onClick={() => setMode(m)}>
+                {m === "clash" ? "Clash" : "Coop"}
+              </button>
+            ))}
+          </div>
+          <p className="setupHint">
+            {mode === "clash"
+              ? "Every Hero for themselves. After the last round, a tournament of final battles; the most victory points wins."
+              : `The party together. Gather ${VP_PER_PLAYER} victory points per player to unlock the Neutral Horde, then empty its stack before the last round ends.`}
           </p>
         </fieldset>
 
