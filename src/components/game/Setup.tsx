@@ -2,11 +2,17 @@
 
 import { useState } from "react";
 import { AUGMENTATIONS } from "@/cards/augmentations";
+import { CARDS } from "@/cards/catalogue";
+import type { Difficulty } from "@/cards/types";
 import {
+  COMBAT_CARDS,
   DEFAULT_SLOTS,
+  DIFFICULTIES,
   LENGTHS,
   MAX_SLOTS,
   MIN_SLOTS,
+  combatCount,
+  difficultyOf,
   rounds,
   type GameState,
   type Length,
@@ -15,6 +21,16 @@ import {
 import { makeSeed } from "@/lib/rng";
 
 const LENGTH_NAMES: Record<Length, string> = { short: "Short", medium: "Medium", long: "Long" };
+const DIFFICULTY_NAMES: Record<Difficulty, string> = {
+  easy: "Easy",
+  normal: "Normal",
+  hard: "Hard",
+  impossible: "Impossible",
+};
+/** Fight cards in the catalogue, by difficulty. */
+const FIGHTS = Object.fromEntries(
+  DIFFICULTIES.map((d) => [d, CARDS.filter((c) => difficultyOf(c) === d).length]),
+) as Record<Difficulty, number>;
 
 /** Choose the players, the Table size and the length, then start. */
 export default function Setup({
@@ -30,6 +46,10 @@ export default function Setup({
   const [slots, setSlots] = useState(DEFAULT_SLOTS);
   const [length, setLength] = useState<Length>("medium");
   const [augmentations, setAugmentations] = useState(true);
+  const [difficulties, setDifficulties] = useState<Difficulty[]>([...DIFFICULTIES]);
+  const toggle = (d: Difficulty) =>
+    setDifficulties((old) => (old.includes(d) ? old.filter((x) => x !== d) : [...old, d]));
+  const fights = combatCount(difficulties);
 
   const setCount = (n: number) =>
     setNames((old) => Array.from({ length: n }, (_, i) => old[i] ?? ""));
@@ -40,17 +60,19 @@ export default function Setup({
         <p className="eyebrow">A new adventure</p>
         <h1>Set up</h1>
       </div>
-      {saved && !saved.over && (
+      {saved && (
         <div className="panel setupResume">
           <div>
-            <p className="eyebrow">Game in progress</p>
+            <p className="eyebrow">{saved.over ? "Game over" : "Game in progress"}</p>
             <p>
-              Round {saved.round} of {rounds(saved)} · {saved.players[saved.turn].name} to pick ·{" "}
+              {saved.over
+                ? `${rounds(saved)} rounds played · `
+                : `Round ${saved.round} of ${rounds(saved)} · ${saved.players[saved.turn].name} to pick · `}
               {saved.players.length} players
             </p>
           </div>
           <button className="btnGhost" onClick={onContinue}>
-            Continue
+            {saved.over ? "Back to the scores" : "Continue"}
           </button>
         </div>
       )}
@@ -59,7 +81,7 @@ export default function Setup({
         className="panel setupForm"
         onSubmit={(e) => {
           e.preventDefault();
-          onStart({ players: names, slots, length, augmentations, seed: makeSeed() });
+          onStart({ players: names, slots, length, augmentations, difficulties, seed: makeSeed() });
         }}
       >
         <fieldset>
@@ -138,6 +160,28 @@ export default function Setup({
               </button>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Fight difficulties</legend>
+          <div className="filterRow" role="group" aria-label="Fight difficulties">
+            {DIFFICULTIES.map((d) => (
+              <button
+                key={d}
+                type="button"
+                className="chip"
+                aria-pressed={difficulties.includes(d)}
+                onClick={() => toggle(d)}
+              >
+                {DIFFICULTY_NAMES[d]} <small>{FIGHTS[d]} cards</small>
+              </button>
+            ))}
+          </div>
+          <p className="setupHint" aria-live="polite">
+            {fights === 0
+              ? "No fight cards: every card is a strength test, a payment or a creature bank."
+              : `${fights} fight cards, dealt evenly from the chosen difficulties: a game always has ${COMBAT_CARDS}, however many you choose, unless they hold fewer. Creature banks always play.`}
+          </p>
         </fieldset>
 
         <fieldset>

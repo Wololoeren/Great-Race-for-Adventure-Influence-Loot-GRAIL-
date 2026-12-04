@@ -180,10 +180,13 @@ the engine understands, not free text:
 
 Durations: `instant | untilEndOfRound | untilEndOfWeek | permanent`.
 
-**Built so far** (`src/cards/augmentations.ts`): 13 rule cards, one in play
+**Built so far** (`src/cards/augmentations.ts`): 17 rule cards, one in play
 at a time until the next is flipped. Table size +1/+2/+3 and −1/−2 (2–7
-cards from the standard 4), double resource or card treasure, double the
-easiest or middle tier, and Attack or Power strength costs ±1.
+cards from the standard 4), double gold, building material, valuable or
+card treasure, double the
+easiest or middle tier, Attack or Power strength costs ±1, Seer's Choice
+(draw 2 per empty slot, place 1) and Forced March (pay to resolve a second
+card).
 
 ### 3.5 Mode-exclusive cards
 Every card has `modes: ["clash", "coop"]`, and the app filters by it.
@@ -207,30 +210,35 @@ Every card has `modes: ["clash", "coop"]`, and the app filters by it.
 
 Built in `src/cards/` (see the code for the details):
 
-- **`types.ts`:** a card has 1 or 3 tiers; each tier is a **cost** and a
+- **`types.ts`:** a card has 3 tiers; each tier is a **cost** and a
   **reward** (a list). The card has one **treasure**: a resource per turn or
   a card per round while it waits on the Table. Costs: combat (a cell of the Field Difficulty Level Table), attack
   strength (2 or 3 units), power strength, pay, discard, sacrifice. Rewards:
-  resources, dice, experience, search, card draw, morale, expert tokens,
+  resources, dice, experience, search, card draw, morale, searching your discard pile,
   recruit/reinforce, neutrals, named neutral units, stack tokens, Empowered
   Ability token, trading post, mines (income steps) and Hand limit
   (permanent).
 - **`units.ts`:** unit worth by tier and the named neutral units, priced from
   Homm3BGSim's `units_ark6.csv`.
 - **`difficulty.ts`:** the rulebook's difficulty table and the fight-ladder
-  rule (each next fight one step down, right or diagonally).
+  rule (one difficulty per card; level I, then a Far tile, then a Near tile,
+  or Far, Near, Centre on a few rare cards).
+- **`banks.ts`:** the 12 creature banks: guards, tile and how hard they are.
 - **`value.ts`:** the balance model in gold-equivalents. Each cost has a
   target value; a tier is fair when its reward is worth 0.75–1.3 × that.
   Every number is a dial for playtests.
 - **`shape.ts`:** turns a target value into rewards that read naturally
   ("2 :experience: and 3 :gold:"), never paying back what a tier costs.
-- **`catalogue.ts`:** the deck: **200 cards**, one line each (name, reward
+- **`catalogue.ts`:** the deck: **220 cards plus 12 creature banks and 40
+  Victory point cards** (124 of them fights, of which a game deals 30
+  from the chosen difficulties), one line each (name, reward
   shape, cost ladder, art), named and pictured after what the location does
   in Heroes III. Copies are set per card in `COPIES`.
 - **`text.ts`:** card text in the card creator's `:icon:` syntax.
 
 The tests (`tests/cards.test.ts`) check that every tier is in balance, every
-next tier is worth more, fights follow the ladder rule, mines are guarded,
+next tier is worth more, fights climb one map tile per tier, tier I Attack
+strength is 4 or less, azure units are never free, mines are guarded,
 experience stays at 3 or less (4 only against golden or azure units),
 Search sizes are mostly 2–3, icons and art exist, and no two cards are the
 same.
@@ -322,8 +330,14 @@ into `catalogue.ts`.
 - [x] `/cards` gallery: every card, filtered by reward, cost or text.
 - [x] Rules: costs, rewards, treasure per tier, hand redraw, Trading Post.
 - [ ] **You:** review the deck in `/cards`; set copies for the staples.
-- [x] First 13 MRA cards (Table size, treasure, doubled tiers, strength).
+- [x] First 15 MRA cards (Table size, treasure per resource or cards, doubled tiers, strength).
 - [x] Morale rewards capped at 1 card (a second one is lost).
+- [x] Fight ladders by map tile, tier I Attack strength 4 or less, named
+      units climbing bronze, silver, golden, azure never free.
+- [x] 12 creature bank cards (1, 2, 4 Stacked guards) and the Empowered
+      Statistic reward (Star Axis).
+- [x] 40 Victory point cards: 1, 2, 3 points, or 2, 3, 4 on the 8 rare ones.
+- [x] Gold Rush split into Gold Rush, Quarry Boom and Gem Fever (15 MRAs).
 - [ ] Mode-only cards (Clash, Coop) and more MRA cards.
 - [ ] Location art for the cards that have none yet.
 - [ ] Deck builder: filter by mode and player count, add copies, seeded
@@ -333,7 +347,8 @@ into `catalogue.ts`.
 - [x] State and actions: setup, deal the Table, resolve, take treasure,
       accumulate, refill, next player, end of round (tests per step).
 - [ ] Rounds and weeks: income prompts, Astrologer weeks.
-- [x] The rule in play for the first 13 MRAs (tests per kind).
+- [x] The rule in play for the first 15 MRAs (tests per kind).
+- [x] The next player fills the Table; Seer's Choice (draw 2, place 1) and Forced March (pay to resolve a second card): 17 MRAs.
 - [ ] MRA executor for the rest of §3.4, with durations (tests per op).
 - [x] Undo, save and resume in this browser (localStorage).
 - [ ] A share code, to move a game to another device.
@@ -342,7 +357,7 @@ into `catalogue.ts`.
       threat → boss army.
 
 ### Phase 4: UI
-- [x] Setup screen: players 2–6 with names, Table size, length, MRAs.
+- [x] Setup screen: players 2–6 with names, Table size, length, fight difficulties, MRAs.
 - [ ] Setup: mode, and faction and hero pick (or the drafter's code).
 - [x] Table view (phone and tablet), the picked card brought to the front
       with Decline and Resolve (per tier, or Failed), treasure coins,

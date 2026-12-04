@@ -1,5 +1,6 @@
 import { fightUnits } from "./difficulty";
-import { RES, costTarget, rewardValue, rewardsValue, searchValue } from "./value";
+import { NEUTRAL_UNITS } from "./units";
+import { BALANCE_RANGE, RES, costTarget, rewardValue, rewardsValue, searchValue } from "./value";
 import type { Cost, Resource, Reward, SearchDeck, UnitTier } from "./types";
 
 /**
@@ -25,20 +26,35 @@ export type Shape =
   /** Search (`reveal`) a deck once, twice or three times. `curse` adds a
    * Negative Morale card and a richer reward. */
   | { f: "search"; deck: SearchDeck; reveal: number; curse?: boolean }
-  | { f: "draw"; extra: "gold" | "expert" | "exp" | "morale" }
+  | { f: "draw"; extra: "gold" | "recall" | "exp" | "morale" }
   | { f: "morale" }
   | { f: "moraleRisk" }
-  | { f: "expert" }
+  /** Search (3) your discard pile, mixed with card draws: `lead` says which
+   * a small tier gives. */
+  | { f: "recall"; lead: "search" | "draw" }
   | { f: "recruit"; reinforce: boolean; price: "half" | "free" }
   | { f: "neutral"; choices: number }
-  /** Find one named neutral unit (see units.ts). */
-  | { f: "unit"; unit: string }
-  | { f: "stack" }
+  /** Find a named neutral unit (see units.ts): one per tier, so the card
+   * can climb bronze, silver, golden. An azure unit is never free. */
+  | { f: "unit"; units: string[] }
+  /** A Stack token on a bronze, then silver, then golden unit; `azure`: the
+   * last tier is a golden or azure unit (only on the hardest cards). */
+  | { f: "stack"; azure?: boolean }
   | { f: "trade" }
   | { f: "hoard"; reveal: number }
+  /** A mine: tier I loots its stock (resources of its kind), tier II takes
+   * the mine and tier III takes it with a little more. */
   | { f: "mine"; res: Resource; steps: 1 | 2 }
   | { f: "handLimit" }
-  | { f: "empowered" };
+  | { f: "empowered" }
+  /** Swap 1 or 2 Statistic cards for their Empowered versions. */
+  | { f: "statistic" }
+  /** Rewards set by hand, one list per tier (creature banks, which follow
+   * the board game's bank cards). Never topped up. */
+  | { f: "fixed"; tiers: Reward[][] }
+  /** Victory points: 1, 2, 3 by tier, or 2, 3, 4 on a rare card whose
+   * challenges are a step harder (Far, Near, Centre). Never topped up. */
+  | { f: "vp"; rare: boolean };
 
 /** The resource a tier's cost pays, if any: its reward never gives it back. */
 export type Paid = Resource | null;
@@ -98,6 +114,12 @@ function bestUnder(options: Reward[], target: number): Reward {
   return fits.reduce((a, b) => (rewardValue(a) >= rewardValue(b) ? a : b));
 }
 
+/** The Search size to use: a plain draw (reveal 1) when even one Search of
+ * this size would pay far more than a cheap tier asks. */
+function revealFor(deck: SearchDeck, reveal: number, target: number): number {
+  return searchValue(deck, reveal) > target * BALANCE_RANGE.max ? 1 : reveal;
+}
+
 /** How many times to Search so the tier lands near its target. */
 function searchTimes(deck: SearchDeck, reveal: number, target: number): number {
   const one = searchValue(deck, reveal);
@@ -137,8 +159,9 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number): Reward[] {
       return fill([exp(Math.floor(T / 5))], T, paid);
     case "search": {
       const gross = shape.curse ? T + 4 : T;
-      const times = searchTimes(shape.deck, shape.reveal, gross);
-      const main: Reward[] = [{ kind: "search", deck: shape.deck, reveal: shape.reveal, times }];
+      const reveal = revealFor(shape.deck, shape.reveal, gross);
+      const times = searchTimes(shape.deck, reveal, gross);
+      const main: Reward[] = [{ kind: "search", deck: shape.deck, reveal, times }];
       const out = fill(main, gross, paid);
       return shape.curse ? [...out, { kind: "morale", positive: false, n: 1 }] : out;
     }
@@ -146,7 +169,7 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number): Reward[] {
       const n = clamp(Math.round((T * 0.45) / 2.5), 1, 4);
       const main: Reward[] = [{ kind: "draw", n }];
       const rest = T - 2.5 * n;
-      if (shape.extra === "expert" && rest >= 3) main.push({ kind: "expert", n: clamp(Math.round(rest / 4), 1, 2) });
+      if (shape.extra === "recall" && rest >= 3) main.push({ kind: "recall", n: clamp(Math.round(rest / 4), 1, 2) });
       if (shape.extra === "exp" && rest >= 4) main.push(exp(Math.floor(rest / 5)));
       if (shape.extra === "morale" && rest >= 3) main.push({ kind: "morale", positive: true, n: 1 });
       return fill(main, T, paid);
@@ -163,16 +186,20 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number): Reward[] {
       const bad = 1;
       const gross = T + 4 * bad;
       const v = Math.max(1, Math.floor((gross * 0.5) / RES.valuable));
-      const main: Reward[] = [
-        res("valuable", v),
-        exp(Math.floor((gross - RES.valuable * v) / 2 / 5)),
-      ];
+      const e = Math.floor((gross - RES.valuable * v) / 2 / 5);
+      const main: Reward[] = [res("valuable", v), ...(e > 0 ? [exp(e)] : [])];
       return [...fill(main, gross, paid), { kind: "morale", positive: false, n: bad }];
     }
-    case "expert": {
+    case "recall": {
+      // One search of the discard pile is worth about 2 cards drawn: a small
+      // tier gives one or the other, a middle one searches twice, a big one
+      // searches once and draws 4.
       const n = clamp(Math.round((T * 0.6) / 4), 1, 3);
-      const main: Reward[] = [{ kind: "expert", n }];
-      const rest = T - 4 * n;
+      const recall = (k: number): Reward => ({ kind: "recall", n: k });
+      const draw = (k: number): Reward => ({ kind: "draw", n: k });
+      const main: Reward[] =
+        n === 1 ? [shape.lead === "draw" ? draw(2) : recall(1)] : n === 2 ? [recall(2)] : [recall(1), draw(4)];
+      const rest = T - rewardsValue(main);
       if (rest >= 5) main.push(exp(Math.floor(rest / 5)));
       return fill(main, T, paid);
     }
@@ -190,7 +217,8 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number): Reward[] {
         ["bronze", "free"],
         ["silver", "free"],
         ["golden", "free"],
-        ["azure", "free"],
+        // An azure unit is never free, and only ever in the hardest tier.
+        ...(tier === 2 ? [["azure", "half"] as [UnitTier, "half"]] : []),
       ];
       const options = ladder.map(
         ([t, price]): Reward => ({ kind: "neutral", tier: t, choices: shape.choices, price }),
@@ -198,32 +226,46 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number): Reward[] {
       return fill([bestUnder(options, T)], T, paid);
     }
     case "unit": {
-      const options = (["half", "free"] as const).map((price): Reward => ({ kind: "unit", unit: shape.unit, price }));
+      const unit = shape.units[tier] ?? shape.units[shape.units.length - 1];
+      const prices = NEUTRAL_UNITS[unit].tier === "azure" ? (["half"] as const) : (["half", "free"] as const);
+      const options = prices.map((price): Reward => ({ kind: "unit", unit, price }));
       return fill([bestUnder(options, T)], T, paid);
     }
     case "stack": {
-      // One token on a unit that climbs in tier.
-      const options = (["bronze", "silver", "golden", "azure"] as UnitTier[]).map(
-        (t): Reward => ({ kind: "stack", tier: t, n: 1 }),
-      );
-      return fill([bestUnder(options, T)], T, paid);
+      // One token on a unit that climbs in tier: bronze, silver, golden.
+      const tierOf: UnitTier[] = ["bronze", "silver", "golden"];
+      const token: Reward = { kind: "stack", tier: tierOf[tier], n: 1, ...(tier === 2 && shape.azure && { orAzure: true }) };
+      return fill([token], T, paid);
     }
     case "trade":
       return fill([{ kind: "trade" }], T, paid);
     case "hoard": {
-      const main: Reward[] = [{ kind: "search", deck: "artifact", reveal: shape.reveal, times: 1 }];
+      const reveal = revealFor("artifact", shape.reveal, T);
+      const main: Reward[] = [{ kind: "search", deck: "artifact", reveal, times: 1 }];
       return fill(main, T, paid);
     }
-    case "mine":
-      // Exactly the income step and one step's worth at once; no top-up, so
-      // the guard is chosen to fit.
-      return [
+    case "mine": {
+      // Tier II is exactly the income step and one step's worth at once, so
+      // its cost is chosen to fit; tier I gives only resources, tier III tops up.
+      const mine: Reward[] = [
         { kind: "mine", res: shape.res, steps: shape.steps },
         res(shape.res, STEP_NOW[shape.res]),
       ];
+      if (tier === 1) return mine;
+      if (tier === 0) return shapeRewards({ f: shape.res }, cost, tier);
+      return fill(mine, T, paid);
+    }
     case "handLimit":
       return fill([{ kind: "handLimit" }], T, paid);
     case "empowered":
       return fill([{ kind: "empowered" }], T, paid);
+    case "statistic": {
+      const options = ([1, 2] as const).map((n): Reward => ({ kind: "statistic", n }));
+      return fill([bestUnder(options, T)], T, paid);
+    }
+    case "vp":
+      return [{ kind: "vp", n: tier + 1 + (shape.rare ? 1 : 0) }];
+    case "fixed":
+      return shape.tiers[tier].map((r) => ({ ...r }));
   }
 }

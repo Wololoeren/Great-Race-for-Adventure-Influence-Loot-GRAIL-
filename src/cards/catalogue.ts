@@ -1,12 +1,14 @@
+import { STACKED } from "./banks";
 import { costTarget } from "./value";
 import { shapeRewards, type Shape } from "./shape";
-import type { Card, Cost, Difficulty, Family, HandCard, Level, Mode, Resource, Treasure } from "./types";
+import type { Card, Cost, Difficulty, Family, HandCard, Level, Mode, Resource, Reward, SearchDeck, Treasure } from "./types";
 
 /**
- * The GRAIL adventure deck: 200 cards.
+ * The GRAIL adventure deck: 220 cards, plus one card per creature bank and
+ * 40 Victory point cards.
  *
  * Each row names a card, its **shape** (the kind of reward it gives) and its
- * **cost ladder** (1 or 3 costs, easiest first). The balance model then fills
+ * **cost ladder** (3 costs, easiest first). The balance model then fills
  * every tier with a reward worth about what its cost asks (see value.ts), so
  * changing a value there rebalances the whole deck at once.
  *
@@ -39,27 +41,40 @@ const disc = (what: HandCard, ...n: number[]): Cost[] => n.map((k) => ({ kind: "
 const sac = (...tiers: ("bronze" | "silver" | "golden")[]): Cost[] =>
   (tiers.length ? tiers : (["bronze", "silver", "golden"] as const)).map((tier) => ({ kind: "sacrifice", tier }));
 
-/** Fight ladders. Each step moves one level down, one difficulty right, or
- * both (the guide for picking a card's three fights). */
+const ROMAN_OF = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
+
+/** A fight ladder: one difficulty for the whole card, one level per tier. */
+const tiles = (d: "E" | "N" | "H" | "I", ...levels: number[]): Cost[] =>
+  fight(...levels.map((l) => `${ROMAN_OF[l]}-${d}`));
+
+/** Fight ladders (see isTileLadder in difficulty.ts): a level I fight, then
+ * a Far tile (II or III), then a Near tile (IV or V), all at the card's
+ * difficulty. The rare ones (8, 9, 10, 18, 19, 20) climb Far, Near, Centre. */
 const F = {
-  1: fight("I-N", "I-H", "II-I"),
-  2: fight("I-N", "II-N", "III-N"),
-  3: fight("II-E", "III-N", "IV-H"),
-  4: fight("II-N", "III-N", "IV-N"),
-  5: fight("III-E", "III-N", "IV-H"),
-  6: fight("III-N", "IV-N", "V-N"),
-  7: fight("IV-E", "IV-N", "V-H"),
-  8: fight("IV-N", "V-N", "VI-N"),
-  9: fight("V-E", "V-N", "VI-H"),
-  10: fight("V-N", "VI-N", "VII-N"),
-  11: fight("II-H", "III-H", "IV-I"),
-  12: fight("I-H", "II-I", "III-I"),
-  13: fight("II-N", "II-H", "III-H"),
-  14: fight("III-N", "III-H", "IV-I"),
-  15: fight("IV-N", "IV-H", "V-H"),
-  17: fight("I-H", "I-I", "II-I"),
-  18: fight("VI-E", "VI-N", "VII-N"),
+  1: tiles("E", 1, 2, 4),
+  2: tiles("N", 1, 2, 4),
+  3: tiles("E", 1, 3, 5),
+  4: tiles("N", 1, 3, 4),
+  5: tiles("N", 1, 3, 5),
+  6: tiles("H", 1, 2, 4),
+  7: tiles("H", 1, 3, 5),
+  8: tiles("N", 2, 4, 6),
+  9: tiles("H", 2, 4, 6),
+  10: tiles("N", 3, 5, 7),
+  11: tiles("H", 1, 3, 4),
+  12: tiles("I", 1, 2, 4),
+  13: tiles("E", 1, 2, 5),
+  14: tiles("H", 1, 2, 5),
+  15: tiles("I", 1, 3, 5),
+  16: tiles("I", 1, 3, 4),
+  17: tiles("N", 1, 2, 5),
+  18: tiles("H", 3, 5, 7),
+  19: tiles("I", 2, 4, 6),
+  20: tiles("I", 3, 5, 7),
 } as const;
+
+/** A creature bank's three fights: 1, 2 and 4 Stacked guards. */
+const bankFights = (bank: string): Cost[] => STACKED.map((stacked) => ({ kind: "bank", bank, stacked }));
 
 /* ------------------------------------------------------------------ shapes */
 
@@ -73,12 +88,13 @@ const S = {
   treasureDice: { f: "treasureDice" },
   exp: { f: "exp" },
   drawGold: { f: "draw", extra: "gold" },
-  drawExpert: { f: "draw", extra: "expert" },
+  drawRecall: { f: "draw", extra: "recall" },
   drawExp: { f: "draw", extra: "exp" },
   drawMorale: { f: "draw", extra: "morale" },
   morale: { f: "morale" },
   moraleRisk: { f: "moraleRisk" },
-  expert: { f: "expert" },
+  recall: { f: "recall", lead: "search" },
+  recallDraw: { f: "recall", lead: "draw" },
   recruitHalf: { f: "recruit", reinforce: false, price: "half" },
   recruitFree: { f: "recruit", reinforce: false, price: "free" },
   reinforceHalf: { f: "recruit", reinforce: true, price: "half" },
@@ -87,22 +103,39 @@ const S = {
   neutral3: { f: "neutral", choices: 3 },
   neutral4: { f: "neutral", choices: 4 },
   stack: { f: "stack" },
+  stackAzure: { f: "stack", azure: true },
   trade: { f: "trade" },
   handLimit: { f: "handLimit" },
   empowered: { f: "empowered" },
+  statistic: { f: "statistic" },
+  vp: { f: "vp", rare: false },
+  vpRare: { f: "vp", rare: true },
 } satisfies Record<string, Shape>;
 
+/** A mine: loot its stock, take it, or take it with more. */
 const mine = (res: Resource, steps: 1 | 2 = 1): Shape => ({ f: "mine", res, steps });
 /** Search sizes are mostly 2 or 3; 4–5 now and then; 6 is rare. */
 const artifacts = (reveal: number, curse = false): Shape => ({ f: "search", deck: "artifact", reveal, curse });
 const spells = (reveal: number): Shape => ({ f: "search", deck: "spell", reveal });
 const abilities = (reveal: number): Shape => ({ f: "search", deck: "ability", reveal });
 const hoard = (reveal: number): Shape => ({ f: "hoard", reveal });
-const unit = (id: string): Shape => ({ f: "unit", unit: id });
+/** Named units, one per tier: bronze, silver, golden (or azure, last). */
+const units = (...ids: string[]): Shape => ({ f: "unit", units: ids });
+/* A creature bank's rewards, one list per tier (1, 2 and 4 Stacked guards). */
+const bankLoot = (...tiers: Reward[][]): Shape => ({ f: "fixed", tiers });
+const gold = (n: number): Reward => ({ kind: "resource", res: "gold", n });
+const bm = (n: number): Reward => ({ kind: "resource", res: "building", n });
+const val = (n: number): Reward => ({ kind: "resource", res: "valuable", n });
+const morale: Reward = { kind: "morale", positive: true, n: 1 };
+const find = (unit: string, stacked = false): Reward => ({ kind: "unit", unit, price: "free", ...(stacked && { stacked }) });
+const search = (deck: SearchDeck, reveal: number, times = 1): Reward => ({ kind: "search", deck, reveal, times });
+const treasureDice = (n: number, keep: number): Reward => ({ kind: "dice", die: "treasure", n, keep });
 
 /* -------------------------------------------------------------------- rows */
 
-/** name, shape, costs, art (a picture in public/locations) */
+/** name, shape, costs, art (a picture in public/locations). Without one,
+ * the card uses its own picture, public/locations/cards/<id>.jpg, made by
+ * scripts/make-card-art.py. */
 type Row = [name: string, shape: Shape, costs: Cost[], art?: string];
 
 interface FamilyRows {
@@ -117,58 +150,62 @@ const DECK: FamilyRows[] = [
     // of it at once, like flagging a mine in the board game.
     family: "mine",
     rows: [
-      ["Gold Mine", mine("gold"), fight("III-N"), "ore_gold_mine"],
-      ["Abandoned Mine", mine("gold"), fight("III-E")],
-      ["Water Wheel", mine("gold"), pow(5), "water_wheel"],
-      ["Gold Vein", mine("gold"), atk(9)],
-      ["Sawmill", mine("building"), fight("II-H"), "sawmill"],
-      ["Ore Pit", mine("building"), atk(8)],
-      ["Lumber Camp", mine("building"), atk3(11)],
-      ["Great Quarry", mine("building", 2), fight("IV-H")],
-      ["Timber Yard", mine("building", 2), pow(7)],
-      ["Crystal Cavern", mine("valuable"), pow(6), "crystal_mine"],
-      ["Gem Pond", mine("valuable"), fight("IV-N")],
-      ["Alchemist's Lab", mine("valuable"), fight("III-H")],
-      ["Sulfur Dune", mine("valuable"), atk3(12)],
+      ["Gold Mine", mine("gold"), tiles("N", 1, 3, 5), "ore_gold_mine"],
+      ["Abandoned Mine", mine("gold"), tiles("E", 1, 3, 5)],
+      ["Water Wheel", mine("gold"), pow(2, 5, 7), "water_wheel"],
+      ["Gold Vein", mine("gold"), atk(4, 9, 11)],
+      ["Sawmill", mine("building"), tiles("H", 1, 2, 4), "sawmill"],
+      ["Ore Pit", mine("building"), atk(4, 8, 10)],
+      ["Lumber Camp", mine("building"), atk3(4, 11, 13)],
+      ["Great Quarry", mine("building", 2), tiles("I", 1, 3, 4)],
+      ["Timber Yard", mine("building", 2), pow(3, 7, 8)],
+      ["Crystal Cavern", mine("valuable"), pow(2, 6, 7), "crystal_mine"],
+      ["Gem Pond", mine("valuable"), tiles("H", 1, 3, 5)],
+      ["Alchemist's Lab", mine("valuable"), tiles("I", 1, 2, 4)],
+      ["Sulfur Dune", mine("valuable"), atk3(4, 12, 14)],
     ],
   },
   {
     family: "handLimit",
     permanent: true,
     rows: [
-      ["Library", S.handLimit, pow(5), "library"],
-      ["Hall of Records", S.handLimit, fight("III-N")],
-      ["Cartographer", S.handLimit, atk(9)],
-      ["Seer's Hut", S.handLimit, pay("valuable", 3)],
-      ["Scriptorium", S.handLimit, disc("artifact", 2)],
+      ["Library", S.handLimit, pow(5, 6, 7), "library"],
+      ["Hall of Records", S.handLimit, tiles("I", 1, 3, 5)],
+      ["Cartographer", S.handLimit, pay("gold", 12, 16, 20)],
+      ["Seer's Hut", S.handLimit, pay("valuable", 2, 3, 4)],
+      ["Scriptorium", S.handLimit, disc("artifact", 2, 3, 4)],
     ],
   },
   {
     family: "empowered",
     rows: [
-      ["Star Axis", S.empowered, pow(5), "star_axis"],
-      ["Arcane Altar", S.empowered, fight("IV-E")],
-      ["Sage's Tower", S.empowered, disc("ability", 3)],
-      ["Ivory Tower", S.empowered, atk3(12)],
-      ["Mentor's Hall", S.empowered, sac("silver")],
+      ["Arcane Altar", S.empowered, tiles("I", 1, 3, 4)],
+      ["Sage's Tower", S.empowered, disc("ability", 3, 4, 5)],
+      ["Ivory Tower", S.empowered, pow(5, 6, 8)],
+      ["Mentor's Hall", S.empowered, pay("gold", 14, 18, 24)],
     ],
+  },
+  {
+    family: "statistic",
+    rows: [["Star Axis", S.statistic, pow(4, 5, 7), "star_axis"]],
   },
   {
     family: "unit",
     rows: [
-      ["Halfling Burrow", unit("halflings"), pow(1, 2, 3)],
-      ["Thieves' Guild", unit("rogues"), disc("any", 1, 2, 3)],
-      ["Dragon Fly Hive", unit("dragonFlies"), F[1], "dragon_fly_hive"],
-      ["Sharpshooters' Lodge", unit("sharpshooters"), atk(4, 7, 8)],
-      ["Nomad Encampment", unit("nomads"), atk3(7, 10, 11)],
-      ["Desert Tomb", unit("mummies"), pow(2, 3, 4)],
-      ["Hall of the Magi", unit("magi"), pay("gold", 3, 8, 12)],
-      ["Genie's Lamp", unit("genies"), disc("spell", 1, 3, 4)],
-      ["Troll Bridge", unit("trolls"), atk(5, 7, 9)],
-      ["Enchanters' Spire", unit("enchanters"), pay("building", 3, 5, 8)],
-      ["Golem Factory", unit("diamondGolems"), F[13]],
-      ["Griffin Conservatory", unit("archangels"), F[6], "griffin_conservatory"],
-      ["Crystal Dragon Lair", unit("crystalDragons"), F[9]],
+      ["Halfling Burrow", units("halflings", "sharpshooters", "trolls"), pow(1, 3, 5)],
+      ["Thieves' Guild", units("rogues", "nomads", "enchanters"), disc("any", 1, 2, 3)],
+      ["Dragon Fly Marsh", units("dragonFlies", "mummies", "diamondGolems"), F[1]],
+      ["Sharpshooters' Lodge", units("halflings", "sharpshooters", "enchanters"), atk(4, 7, 9)],
+      ["Nomad Encampment", units("rogues", "nomads", "trolls"), atk3(4, 9, 11)],
+      ["Desert Tomb", units("rogues", "mummies", "diamondGolems"), pow(2, 3, 4)],
+      ["Hall of the Magi", units("halflings", "magi", "enchanters"), pay("gold", 3, 8, 12)],
+      ["Genie's Lamp", units("dragonFlies", "genies", "archangels"), disc("spell", 1, 3, 4)],
+      ["Troll Bridge", units("dragonFlies", "nomads", "trolls"), F[4]],
+      ["Enchanters' Spire", units("rogues", "genies", "enchanters"), pay("building", 3, 5, 8)],
+      ["Golem Factory", units("dragonFlies", "magi", "diamondGolems"), F[13]],
+      ["Seraph's Haven", units("halflings", "genies", "archangels"), F[6]],
+      // Rare: Far, Near, Centre, and the azure unit only in the last tier.
+      ["Crystal Dragon Lair", units("magi", "diamondGolems", "crystalDragons"), F[9]],
     ],
   },
   {
@@ -189,18 +226,23 @@ const DECK: FamilyRows[] = [
       ["Warrior's Tomb", artifacts(3, true), F[3], "warriors_tomb"],
       ["Grave", artifacts(2, true), pow(2, 3, 4), "grave"],
       ["Sea Chest", artifacts(2), pay("gold", 5, 10, 15), "sea_chest"],
-      ["Derelict Ship", artifacts(3), F[6], "derelict_ship"],
-      ["Shipwreck", artifacts(4), F[11], "shipwreck"],
-      ["Shipwreck Survivor", artifacts(2), atk(5, 8, 10), "shipwreck_survivor"],
+      ["Ghost Ship", artifacts(3), F[6]],
+      ["Coral Wreck", artifacts(4), F[11]],
+      ["Medusa Grotto", artifacts(3), F[2]],
+      ["Hydra Swamp", artifacts(3), F[7]],
+      ["Devil's Gate", artifacts(4), F[15]],
+      ["Efreet Temple", spells(3), F[14]],
+      ["Lich Sepulchre", spells(2), F[12]],
+      ["Shipwreck Survivor", artifacts(2), atk(4, 8, 10), "shipwreck_survivor"],
       ["Black Market", artifacts(5), pay("gold", 6, 12, 18), "black_market"],
-      ["Ruined Keep", artifacts(2), atk(5, 7, 9)],
+      ["Ruined Keep", artifacts(2), atk(3, 6, 9)],
       ["Relic Vault", artifacts(6), pow(4, 6, 8)],
-      ["Buried Cache", artifacts(3), atk3(9, 11, 13)],
+      ["Buried Cache", artifacts(3), atk3(4, 10, 13)],
       ["Shrine of Magic Incantation", spells(2), disc("statistic", 1, 2, 3), "shrine_of_magic_incantation"],
       ["Shrine of Magic Gesture", spells(3), pow(2, 3, 4), "shrine_of_magic_gesture"],
       ["Shrine of Magic Thought", spells(4), pow(3, 5, 7), "shrine_of_magic_thought"],
       ["Spell Scroll", spells(2), pay("gold", 3, 6, 10), "spell_scroll"],
-      ["Pyramid", spells(5), F[14], "pyramid"],
+      ["Ziggurat", spells(5), F[14]],
       ["Mage Guild Ruins", spells(3), F[2]],
       ["Arcane Well", spells(2), atk(4, 6, 8)],
       ["Wizard's Ruin", spells(3), F[12]],
@@ -209,13 +251,13 @@ const DECK: FamilyRows[] = [
       ["Scholar", abilities(2), disc("spell", 1, 2, 3), "scholar"],
       ["Witch Hut", abilities(3), pay("gold", 4, 8, 12), "witch_hut"],
       ["University", abilities(3), pay("valuable", 1, 2, 4), "university"],
-      ["Training Grounds", abilities(2), atk(6, 8, 10)],
+      ["Training Grounds", abilities(2), atk(4, 7, 10)],
       ["Hermit's Cave", abilities(3), F[5]],
-      ["War College", abilities(5), atk3(10, 12, 14)],
+      ["War College", abilities(5), atk3(4, 11, 14)],
       ["Owl Roost", abilities(2), pow(2, 3, 5)],
       ["Mentor's Grove", abilities(3), F[4]],
       ["Veterans' Lodge", abilities(2), sac()],
-      ["Sage's Rest", abilities(6), disc("specialty", 2, 3, 4)],
+      ["Sage's Rest", abilities(4), disc("specialty", 1, 2, 3)],
     ],
   },
   {
@@ -229,23 +271,26 @@ const DECK: FamilyRows[] = [
       ["Abandoned Quarry", S.building, F[13]],
       ["Wagon", S.building, pay("gold", 3, 6, 10)],
       ["Wood Elf Glade", S.building, disc("statistic", 1, 2, 3)],
-      ["Ore Cart", S.building, atk3(7, 9, 11)],
+      ["Ore Cart", S.building, atk3(4, 8, 11)],
       ["Mystical Garden", S.valuable, pow(3, 4, 5), "mystical_garden"],
       ["Gem Cache", S.valuable, F[4]],
-      ["Sulfur Vent", S.valuable, atk(5, 8, 11)],
+      ["Sulfur Vent", S.valuable, atk(4, 8, 11)],
       ["Jeweller's Stall", S.valuable, pay("gold", 5, 10, 15)],
       ["Mercury Spring", S.valuable, sac()],
-      ["Windmill", S.windmill, atk3(7, 10, 13), "windmill"],
-      ["Imp Cache", S.mixed, F[2], "imp_cache"],
-      ["Dwarven Treasury", S.mixed, F[7], "dwarven_treasury"],
-      ["Cyclops Stockpile", S.mixed, atk(6, 8, 10), "cyclops_stockpile"],
-      ["Medusa Stores", S.mixed, F[14], "medusa_stores"],
-      ["Naga Bank", S.mixed, F[8], "naga_bank"],
+      ["Windmill", S.windmill, atk3(4, 9, 13), "windmill"],
+      ["Goblin Cache", S.mixed, F[2]],
+      ["Dwarven Vault", S.mixed, F[7]],
+      ["Ore Stockpile", S.mixed, atk(4, 7, 10)],
+      ["Gorgon Cellars", S.mixed, F[14]],
+      ["Gremlin Workshop", S.building, F[1]],
+      ["Wyvern Cliffs", S.valuable, F[5]],
+      ["Cyclops Camp", S.mixed, F[6]],
+      ["Sunken Vault", S.mixed, F[8]],
       ["Sea Barrel", S.resDice, pay("building", 2, 4, 6), "sea_barrel"],
       ["Abandoned Wagon", S.resDice, disc("any", 1, 3, 5)],
       ["Windswept Ruins", S.resDice, atk(4, 7, 10)],
-      ["Crypt", S.treasureDice, F[5], "crypt"],
-      ["Dragon Utopia", S.treasureDice, F[10], "dragon_utopia"],
+      ["Catacombs", S.treasureDice, F[5]],
+      ["Dragon Graveyard", S.treasureDice, F[10]],
       ["Lost Barrow", S.treasureDice, pow(3, 4, 5)],
     ],
   },
@@ -255,13 +300,13 @@ const DECK: FamilyRows[] = [
       ["Learning Stone", S.exp, F[1], "learning_stone"],
       ["Tree of Knowledge", S.exp, pay("gold", 5, 10, 15), "tree_of_knowledge"],
       ["Monolith", S.exp, atk(3, 5, 7)],
-      ["Duelist's Ring", S.exp, atk(5, 7, 9)],
+      ["Duelist's Ring", S.exp, atk(4, 7, 9)],
       ["Battlefield", S.exp, F[2]],
-      ["Garrison Drill", S.exp, atk3(7, 9, 11)],
+      ["Garrison Drill", S.exp, atk3(4, 8, 11)],
       ["Old Mentor", S.exp, disc("specialty", 1, 2, 3)],
       ["Hero's Statue", S.exp, pay("building", 2, 4, 6)],
       ["Ancient Tome", S.exp, disc("spell", 1, 2, 3)],
-      ["Proving Grounds", S.exp, atk(6, 8, 10)],
+      ["Proving Grounds", S.exp, atk(4, 8, 10)],
       ["Knight's Barrow", S.exp, F[3]],
       ["Orc Warcamp", S.exp, F[13]],
       ["Ogre Fort", S.exp, F[11]],
@@ -269,6 +314,7 @@ const DECK: FamilyRows[] = [
       ["Haunted Battlefield", S.exp, F[7]],
       ["Gnoll Den", S.exp, F[12]],
       ["Wyvern Nest", S.exp, F[14]],
+      ["Bone Fields", S.exp, F[17]],
       ["Lizard Swamp", S.exp, atk(4, 7, 10)],
       ["Hall of Heroes", S.exp, pow(3, 5, 7)],
       ["Battle Memorial", S.exp, sac()],
@@ -281,16 +327,17 @@ const DECK: FamilyRows[] = [
       ["Messenger Post", S.drawGold, pay("building", 1, 3, 5)],
       ["Lookout Tower", S.drawGold, F[1]],
       ["Courier's Inn", S.drawGold, disc("any", 2, 3, 4)],
-      ["Mage's Retreat", S.drawExpert, pow(2, 3, 4)],
-      ["Sanctum", S.drawExpert, F[4]],
-      ["Mirror Lake", S.drawExpert, disc("spell", 1, 2, 3)],
+      ["Mage's Retreat", S.drawRecall, pow(2, 3, 4)],
+      ["Sanctum", S.drawRecall, F[4]],
+      ["Mirror Lake", S.drawRecall, disc("spell", 1, 2, 3)],
       ["Redwood Observatory", S.drawExp, pow(2, 4, 6), "redwood_observatory"],
       ["Signal Fire", S.drawExp, F[2]],
-      ["Strategist's Tent", S.drawExp, atk3(8, 10, 13)],
+      ["Strategist's Tent", S.drawExp, atk3(4, 9, 13)],
       ["Explorer's Lodge", S.drawExp, pay("gold", 3, 6, 10)],
       ["Tavern", S.drawMorale, pay("gold", 4, 8, 12), "tavern"],
       ["Bard's Rest", S.drawMorale, pow(2, 3, 5)],
       ["Festival Grounds", S.drawMorale, F[17]],
+      ["Zombie Mire", S.drawExp, F[3]],
     ],
   },
   {
@@ -302,29 +349,32 @@ const DECK: FamilyRows[] = [
       ["Mermaid", S.morale, atk(3, 5, 7), "mermaid"],
       ["Oasis", S.morale, disc("any", 1, 2, 3)],
       ["Rally Flag", S.morale, F[1]],
-      ["Buoy", S.morale, atk3(7, 9, 11), "buoy"],
+      ["Buoy", S.morale, atk3(4, 8, 11), "buoy"],
       ["Cursed Ground", S.moraleRisk, F[3]],
       ["Dark Altar", S.moraleRisk, disc("statistic", 1, 2, 3)],
-      ["Sirens", S.moraleRisk, atk(5, 7, 9)],
+      ["Sirens", S.moraleRisk, atk(4, 7, 9)],
       ["Black Tower", S.moraleRisk, pow(3, 4, 5)],
       ["Desecrated Shrine", S.moraleRisk, F[6]],
-      ["Bone Pit", S.moraleRisk, atk(6, 9, 12)],
+      ["Bone Pit", S.moraleRisk, atk(4, 8, 12)],
       ["Whirlpool", S.moraleRisk, F[13], "whirlpool"],
+      ["Satyr Glade", S.morale, F[13]],
+      ["Vampire Manor", S.moraleRisk, F[7]],
     ],
   },
   {
-    family: "expert",
+    family: "recall",
     rows: [
-      ["Magic Spring", S.expert, pow(2, 3, 4), "magic_spring"],
-      ["Mana Vortex", S.expert, pow(3, 5, 7)],
-      ["Sanctuary", S.expert, F[2], "sanctuary"],
-      ["Temple of the Sea", S.expert, disc("spell", 1, 2, 3), "temple_of_the_sea"],
-      ["Hermit's Spring", S.expert, atk(4, 6, 8)],
-      ["Mage Tower", S.expert, F[12]],
-      ["Eye of the Magi", S.expert, disc("any", 1, 2, 3)],
-      ["Wellspring", S.expert, pay("building", 2, 4, 6)],
-      ["Crystal Lake", S.expert, atk3(7, 9, 11)],
-      ["Arcane Font", S.expert, F[17]],
+      ["Magic Spring", S.recall, pow(2, 3, 4), "magic_spring"],
+      ["Mana Vortex", S.recallDraw, pow(3, 5, 7)],
+      ["Sanctuary", S.recallDraw, F[2], "sanctuary"],
+      ["Temple of the Sea", S.recall, disc("spell", 1, 2, 3), "temple_of_the_sea"],
+      ["Hermit's Spring", S.recallDraw, atk(4, 6, 8)],
+      ["Mage Tower", S.recall, F[12]],
+      ["Eye of the Magi", S.recallDraw, disc("any", 1, 2, 3)],
+      ["Wellspring", S.recall, pay("building", 2, 4, 6)],
+      ["Crystal Lake", S.recallDraw, atk3(4, 8, 11)],
+      ["Arcane Font", S.recall, F[17]],
+      ["Unicorn Glade", S.recallDraw, F[4]],
     ],
   },
   {
@@ -344,6 +394,7 @@ const DECK: FamilyRows[] = [
       ["War Machine Factory", S.reinforceFree, pay("building", 1, 3, 5), "war_machine_factory"],
       ["Smithy", S.reinforceFree, pay("valuable", 1, 2, 3)],
       ["Training Camp", S.reinforceFree, F[13]],
+      ["Dendroid Thicket", S.recruitHalf, F[13]],
     ],
   },
   {
@@ -351,29 +402,35 @@ const DECK: FamilyRows[] = [
     rows: [
       ["Elemental Conflux", S.neutral3, F[6], "elemental_conflux"],
       ["Wandering Band", S.neutral2, pay("gold", 5, 10, 15)],
-      ["Mercenary Outpost", S.neutral2, atk(5, 7, 9)],
+      ["Mercenary Outpost", S.neutral2, atk(4, 7, 9)],
       ["Creature Den", S.neutral3, F[4]],
-      ["Beast Pens", S.neutral3, atk(6, 8, 10)],
+      ["Beast Pens", S.neutral3, atk(4, 8, 10)],
       ["Mercenary Guild", S.neutral3, pay("building", 2, 4, 6)],
       ["Freelancer's Guild", S.neutral4, pay("gold", 4, 8, 12)],
       ["Summoning Circle", S.neutral4, pow(4, 6, 8)],
+      ["Pegasus Meadow", S.neutral2, F[1]],
+      // Rare: Far, Near, Centre.
+      ["Azure Dragon's Peak", S.neutral4, F[20]],
     ],
   },
   {
     family: "stack",
     rows: [
-      ["Arena", S.stack, atk(5, 7, 9)],
-      ["Mercenary Camp", S.stack, F[11]],
+      ["Arena", S.stack, atk(3, 7, 11)],
+      ["Mercenary Camp", S.stack, F[5]],
       ["Sentinel Tower", S.stack, F[3]],
-      ["Fencing Hall", S.stack, atk(4, 6, 8)],
-      ["Shield Wall", S.stack, disc("statistic", 1, 2, 3)],
-      ["Swiftwind Shrine", S.stack, pow(2, 3, 4)],
-      ["Healer's Hut", S.stack, pay("gold", 3, 6, 10)],
+      ["Fencing Hall", S.stack, atk(4, 8, 12)],
+      ["Shield Wall", S.stack, disc("artifact", 1, 2, 3)],
+      ["Swiftwind Shrine", S.stack, pow(2, 4, 6)],
+      ["Healer's Hut", S.stack, pay("gold", 3, 8, 22)],
       ["Gladiator Pit", S.stack, F[7]],
-      ["Armour Forge", S.stack, pay("building", 2, 4, 6)],
-      ["Battle Standard", S.stack, disc("ability", 1, 2, 3)],
-      ["Giant's Anvil", S.stack, F[8]],
-      ["Dragon's Roost", S.stack, F[9]],
+      ["Armour Forge", S.stack, pay("building", 2, 4, 11)],
+      ["Battle Standard", S.stack, disc("ability", 1, 2, 4)],
+      ["Giant's Anvil", S.stackAzure, F[8]],
+      ["Dragon's Roost", S.stackAzure, F[9]],
+      ["Cerberus Gate", S.stack, F[17]],
+      ["Manticore Lair", S.stack, F[14]],
+      ["Behemoth Crag", S.stack, F[16]],
     ],
   },
   {
@@ -391,9 +448,142 @@ const DECK: FamilyRows[] = [
     family: "hoard",
     rows: [
       ["Dragon Hoard", hoard(3), F[18]],
-      ["Pirate Cove", hoard(2), atk(7, 9, 11)],
+      // Rare: Far, Near, Centre.
+      ["Rust Dragon Den", hoard(3), F[19]],
+      ["Pirate Cove", hoard(2), atk(4, 8, 11)],
       ["Lost Treasury", hoard(4), pow(4, 6, 8)],
-      ["Sunken Galleon", hoard(3), atk3(9, 12, 15)],
+      ["Sunken Galleon", hoard(3), atk3(4, 10, 15)],
+    ],
+  },
+  {
+    // One card per creature bank (see banks.ts): fight the bank's guards
+    // with 1, 2 or 4 of them Stacked; the loot grows with them.
+    family: "bank",
+    rows: [
+      // As the board game's bank cards: a base reward plus more for every
+      // Stacked guard (1, 2 and 4 of them), set by hand and never topped up.
+      ["Imp Cache", bankLoot([gold(11)], [gold(14)], [gold(19)]), bankFights("imp-cache"), "imp_cache"],
+      [
+        "Dragon Fly Hive",
+        bankLoot([find("dragonFlies"), gold(3)], [find("dragonFlies", true), gold(6)], [find("dragonFlies", true), gold(9)]),
+        bankFights("dragon-fly-hive"),
+        "dragon_fly_hive",
+      ],
+      ["Dwarven Treasury", bankLoot([gold(18)], [gold(22)], [gold(29)]), bankFights("dwarven-treasury"), "dwarven_treasury"],
+      [
+        "Crypt",
+        bankLoot([treasureDice(4, 2), gold(8)], [treasureDice(4, 2), gold(10)], [treasureDice(4, 2), gold(14)]),
+        bankFights("crypt"),
+        "crypt",
+      ],
+      [
+        "Medusa Stores",
+        bankLoot([val(2), gold(6)], [val(3), gold(6)], [val(5), gold(6)]),
+        bankFights("medusa-stores"),
+        "medusa_stores",
+      ],
+      [
+        "Shipwreck",
+        bankLoot(
+          [morale, search("artifact", 1), gold(7)],
+          [morale, search("artifact", 2), gold(9)],
+          [morale, search("artifact", 4), gold(13)],
+        ),
+        bankFights("shipwreck"),
+        "shipwreck",
+      ],
+      [
+        "Derelict Ship",
+        bankLoot(
+          [morale, search("spell", 1), gold(9)],
+          [morale, search("spell", 2), gold(11)],
+          [morale, search("spell", 4), gold(15)],
+        ),
+        bankFights("derelict-ship"),
+        "derelict_ship",
+      ],
+      [
+        "Griffin Conservatory",
+        bankLoot([find("griffins"), val(1)], [find("griffins", true), val(2)], [find("griffins", true), val(3)]),
+        bankFights("griffin-conservatory"),
+        "griffin_conservatory",
+      ],
+      [
+        "Pyramid",
+        bankLoot([search("spell", 5, 2)], [search("spell", 5, 3)], [search("spell", 5, 5)]),
+        bankFights("pyramid"),
+        "pyramid",
+      ],
+      [
+        "Cyclops Stockpile",
+        bankLoot([bm(10), val(3)], [bm(12), val(4)], [bm(16), val(6)]),
+        bankFights("cyclops-stockpile"),
+        "cyclops_stockpile",
+      ],
+      [
+        "Naga Bank",
+        bankLoot([val(3), gold(5)], [val(6), gold(5)], [val(9), gold(5)]),
+        bankFights("naga-bank"),
+        "naga_bank",
+      ],
+      [
+        "Dragon Utopia",
+        bankLoot(
+          [gold(40), search("artifact", 3), search("artifact", 5)],
+          [gold(40), search("artifact", 3), search("artifact", 5, 2)],
+          [gold(40), search("artifact", 3), search("artifact", 5, 4)],
+        ),
+        bankFights("dragon-utopia"),
+        "dragon_utopia",
+      ],
+    ],
+  },
+  {
+    // Victory points: 1, 2, 3 by tier on the usual ladders; 2, 3, 4 on the
+    // rare ones a step harder (Far, Near, Centre, or as hard to pay).
+    family: "victory",
+    rows: [
+      ["Obelisk", S.vp, tiles("E", 1, 2, 4), "obelisk"],
+      ["Sphinx", S.vp, tiles("N", 1, 3, 5)],
+      ["Victory Arch", S.vp, tiles("H", 1, 2, 4)],
+      ["Hall of Fame", S.vp, tiles("N", 1, 2, 5)],
+      ["Ancient Monument", S.vp, tiles("E", 1, 3, 4)],
+      ["Border Guard", S.vp, tiles("H", 1, 3, 5)],
+      ["Keymaster's Tent", S.vp, tiles("I", 1, 2, 4)],
+      ["Watchtower", S.vp, tiles("N", 1, 2, 4)],
+      ["Lighthouse", S.vp, tiles("E", 1, 2, 5)],
+      ["Town Gate", S.vp, tiles("I", 1, 3, 4)],
+      ["Champion's Banner", S.vp, atk(3, 6, 9)],
+      ["King's Tournament", S.vp, atk(4, 7, 10)],
+      ["Heroic Deed", S.vp, atk(4, 8, 11)],
+      ["Duel of Champions", S.vp, atk(4, 6, 9)],
+      ["Ancient Standard", S.vp, atk3(4, 9, 12)],
+      ["Jousting Lists", S.vp, atk3(4, 10, 13)],
+      ["Siege Camp", S.vp, atk3(4, 8, 12)],
+      ["Seal of Sunfire", S.vp, pow(1, 3, 5)],
+      ["Pillar of Fire", S.vp, pow(2, 4, 6)],
+      ["Sacred Grove", S.vp, pow(2, 3, 5)],
+      ["Forgotten Temple", S.vp, pow(3, 5, 7)],
+      ["Seer's Riddle", S.vp, pow(1, 2, 4)],
+      ["Royal Charter", S.vp, pay("gold", 5, 10, 15)],
+      ["Patron's Gift", S.vp, pay("gold", 4, 8, 12)],
+      ["Noble's Favour", S.vp, pay("valuable", 1, 2, 3)],
+      ["Imperial Decree", S.vp, pay("building", 2, 4, 6)],
+      ["Founders' Stone", S.vp, pay("building", 3, 5, 8)],
+      ["Song of Glory", S.vp, disc("any", 1, 3, 6)],
+      ["Map of the Ancients", S.vp, disc("artifact", 1, 2, 3)],
+      ["Puzzle Map", S.vp, disc("spell", 1, 2, 4)],
+      ["Herald's Proclamation", S.vp, disc("statistic", 1, 2, 3)],
+      ["Mausoleum", S.vp, sac()],
+      // Rare: a step harder, a point more.
+      ["Tear of Asha", S.vpRare, tiles("N", 3, 5, 7), "grail"],
+      ["Throne of Erathia", S.vpRare, tiles("H", 2, 4, 6)],
+      ["Hall of Legends", S.vpRare, tiles("E", 3, 5, 7)],
+      ["Citadel of Kings", S.vpRare, tiles("I", 2, 4, 6)],
+      ["Colossus", S.vpRare, tiles("H", 3, 4, 7)],
+      ["Eternal Flame", S.vpRare, pow(4, 6, 8)],
+      ["Sanctum of the Ages", S.vpRare, pow(5, 7, 8)],
+      ["Cenotaph", S.vpRare, pay("valuable", 3, 5, 8)],
     ],
   },
 ];
@@ -440,7 +630,7 @@ function build(family: Family, permanent: boolean, [name, shape, costs, art]: Ro
     id,
     name,
     family,
-    art,
+    art: art ?? `cards/${id}`,
     permanent,
     modes: ALL_MODES,
     copies: COPIES[id] ?? 1,

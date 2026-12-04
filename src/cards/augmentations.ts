@@ -11,12 +11,17 @@
 export type AugmentationEffect =
   /** The Table holds `n` more (or fewer) cards. */
   | { kind: "slots"; n: number }
-  /** Treasure of this rate piles up twice as fast: resources per turn, cards per round. */
-  | { kind: "treasure"; per: "turn" | "round" }
-  /** The reward of this tier (0 easiest, 1 medium) of every three-tier card is doubled. */
+  /** Treasure of this kind piles up twice as fast: one resource (per turn),
+   * or cards (per round). */
+  | { kind: "treasure"; of: "gold" | "building" | "valuable" | "cards" }
+  /** The reward of this tier (0 easiest, 1 medium) of every card is doubled. */
   | { kind: "tier"; tier: 0 | 1 }
   /** Every Attack (or Power) strength cost is `n` higher. */
-  | { kind: "strength"; cost: "attack" | "power"; n: 1 | -1 };
+  | { kind: "strength"; cost: "attack" | "power"; n: 1 | -1 }
+  /** Fill each empty slot by drawing 2 cards: place one, discard the other. */
+  | { kind: "chooseCard" }
+  /** Pay 5 gold, 1 valuable or 3 building materials to resolve a second card in a turn. */
+  | { kind: "extraCard" };
 
 export interface Augmentation {
   /** Starts with "rule:", so the deck can hold cards and rules side by side. */
@@ -28,7 +33,30 @@ export interface Augmentation {
   /** The big mark on the card face, with an optional icon. */
   badge: string;
   glyph?: string;
+  /** Its picture in public/locations (scripts/make-card-art.py). */
+  art: string;
 }
+
+/** Each rule card's picture, by its id after "rule:". */
+const ART: Record<string, string> = {
+  "slots+1": "rule_more_1",
+  "slots+2": "rule_more_2",
+  "slots+3": "rule_more_3",
+  "slots-1": "rule_less_1",
+  "slots-2": "rule_less_2",
+  "rich-gold": "rule_gold",
+  "rich-building": "rule_building",
+  "rich-valuable": "rule_valuable",
+  "rich-cards": "rule_cards",
+  "easy-double": "rule_tier_1",
+  "medium-double": "rule_tier_2",
+  "attack+1": "rule_attack_up",
+  "attack-1": "rule_attack_down",
+  "power+1": "rule_power_up",
+  "power-1": "rule_power_down",
+  "choose-card": "rule_choose",
+  "extra-card": "rule_extra",
+};
 
 const A = (
   slug: string,
@@ -37,7 +65,7 @@ const A = (
   text: string,
   badge: string,
   glyph?: string,
-): Augmentation => ({ id: `rule:${slug}`, name, effect, text, badge, glyph });
+): Augmentation => ({ id: `rule:${slug}`, name, effect, text, badge, glyph, art: `cards/${ART[slug]}` });
 
 export const AUGMENTATIONS: Augmentation[] = [
   A("slots+1", "Scouts' Report", { kind: "slots", n: 1 }, "The Table holds 1 more card.", "+1"),
@@ -46,17 +74,33 @@ export const AUGMENTATIONS: Augmentation[] = [
   A("slots-1", "Fog of War", { kind: "slots", n: -1 }, "The Table holds 1 card less.", "−1"),
   A("slots-2", "Mountain Pass", { kind: "slots", n: -2 }, "The Table holds 2 cards less.", "−2"),
   A(
-    "rich-resources",
+    "rich-gold",
     "Gold Rush",
-    { kind: "treasure", per: "turn" },
-    "Resource treasure piles up twice as fast: +2 every turn.",
+    { kind: "treasure", of: "gold" },
+    ":gold: Gold treasure piles up twice as fast: +2 every turn.",
     "×2",
-    "resource",
+    "gold",
+  ),
+  A(
+    "rich-building",
+    "Quarry Boom",
+    { kind: "treasure", of: "building" },
+    ":building: Building material treasure piles up twice as fast: +2 every turn.",
+    "×2",
+    "building",
+  ),
+  A(
+    "rich-valuable",
+    "Gem Fever",
+    { kind: "treasure", of: "valuable" },
+    ":valuable: Valuable treasure piles up twice as fast: +2 every turn.",
+    "×2",
+    "valuable",
   ),
   A(
     "rich-cards",
     "Treasure Trove",
-    { kind: "treasure", per: "round" },
+    { kind: "treasure", of: "cards" },
     "Card treasure piles up twice as fast: +2 every round.",
     "×2",
     "artifact",
@@ -65,14 +109,14 @@ export const AUGMENTATIONS: Augmentation[] = [
     "easy-double",
     "Fortune's Favour",
     { kind: "tier", tier: 0 },
-    "The easiest tier of every three-tier card gives double its reward.",
+    "The easiest tier of every card gives double its reward.",
     "×2 I",
   ),
   A(
     "medium-double",
     "Hero's Blessing",
     { kind: "tier", tier: 1 },
-    "The middle tier of every three-tier card gives double its reward.",
+    "The middle tier of every card gives double its reward.",
     "×2 II",
   ),
   A(
@@ -107,6 +151,20 @@ export const AUGMENTATIONS: Augmentation[] = [
     "−1",
     "empower",
   ),
+  A(
+    "choose-card",
+    "Seer's Choice",
+    { kind: "chooseCard" },
+    "When you fill the Table, draw 2 cards for each empty slot: place one and discard the other.",
+    "2 → 1",
+  ),
+  A(
+    "extra-card",
+    "Forced March",
+    { kind: "extraCard" },
+    "Once per turn, you may pay 5 :gold:, 1 :valuable: or 3 :building: to resolve 1 more card.",
+    "+1",
+  ),
 ];
 
 const BY_ID = new Map(AUGMENTATIONS.map((a) => [a.id, a]));
@@ -128,5 +186,9 @@ export function augmentationKind(a: Augmentation): string {
       return "Blessing";
     case "strength":
       return a.effect.cost === "attack" ? "Attack strength" : "Power strength";
+    case "chooseCard":
+      return "Scouting";
+    case "extraCard":
+      return "Movement";
   }
 }

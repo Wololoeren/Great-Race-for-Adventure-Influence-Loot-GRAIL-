@@ -1363,25 +1363,6 @@ section + section {
   color: var(--gold-2);
 }
 
-/* No location picture yet: the family's icon on a lit stone ground. */
-.gcArt.noArt {
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(circle at 50% 45%, rgba(255, 214, 140, 0.28), transparent 60%),
-    radial-gradient(circle at 50% 120%, #000, transparent 70%),
-    linear-gradient(160deg, #3d3226, #1c150e);
-}
-
-.gcArt.noArt .glyph {
-  width: auto;
-  height: 64px;
-  max-width: 50%;
-  margin: 0;
-  opacity: 0.9;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8));
-}
-
 /* Power costs glow violet, pay costs emerald: the gem and the ribbon. */
 .gameCard.power {
   --glow: rgba(190, 120, 255, 0.55);
@@ -1611,10 +1592,6 @@ section + section {
     font-size: 8px;
   }
 
-  .gcArt.noArt .glyph {
-    height: 42px;
-  }
-
   .acTiers li {
     gap: 4px;
   }
@@ -1711,8 +1688,26 @@ a.btnEpic {
   text-shadow: 0 0 18px rgba(170, 180, 255, 0.8), 0 3px 0 #000;
 }
 
-.ruleCard .gcArt.noArt .ruleBadge .glyph {
-  height: 40px;
+/* The rule's mark sits over its picture. */
+.ruleCard .gcArt {
+  position: relative;
+}
+
+.ruleCard .gcArt .ruleBadge {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  gap: 4px;
+  padding: 4px 10px 3px;
+  border: 1px solid rgba(169, 180, 255, 0.6);
+  border-radius: 999px;
+  font-size: 24px;
+  background: rgba(11, 11, 34, 0.82);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.ruleCard .gcArt .ruleBadge .glyph {
+  height: 22px;
   max-width: none;
 }
 
@@ -1883,6 +1878,153 @@ a.btnEpic {
 
 .tableSlot:focus-visible .gameCard {
   box-shadow: 0 0 0 3px var(--gold-0), 0 0 26px 4px var(--glow);
+}
+
+/* The end-of-game score table. */
+.endScore h2 {
+  margin: 2px 0 6px;
+  font-family: var(--display);
+  color: var(--gold-0);
+}
+
+.endScoreScroll {
+  overflow-x: auto;
+  margin: 10px 0;
+}
+
+.endScore table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.endScore th,
+.endScore td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(230, 190, 110, 0.18);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.endScore tbody th,
+.endScore tfoot th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--gold-0);
+}
+
+.endScore th small {
+  font-weight: 400;
+  font-style: italic;
+  color: rgba(240, 220, 180, 0.6);
+}
+
+.endScore .glyph {
+  height: 18px;
+}
+
+.endScore input {
+  width: 64px;
+  padding: 5px 6px;
+  border: 1px solid rgba(230, 190, 110, 0.4);
+  border-radius: 8px;
+  font: inherit;
+  text-align: center;
+  color: var(--gold-0);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.endScore td.won input {
+  border-color: var(--gold-1);
+  box-shadow: 0 0 10px rgba(255, 200, 90, 0.35);
+}
+
+.endPoint {
+  display: inline-block;
+  width: 26px;
+  margin-left: 4px;
+  font-family: var(--display);
+  color: var(--gold-1);
+}
+
+.endScore tfoot td {
+  font-family: var(--display);
+  font-size: 20px;
+  color: var(--gold-0);
+}
+
+.endScore tfoot td.leader {
+  color: var(--gold-1);
+  text-shadow: 0 0 12px rgba(255, 200, 90, 0.6);
+}
+
+/* A slot whose card was taken this turn: the next player fills it. */
+.emptySlot {
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  width: 236px;
+  aspect-ratio: 63 / 88;
+  padding: 16px;
+  text-align: center;
+  border: 2px dashed rgba(230, 190, 110, 0.35);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.emptySlot span {
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  color: var(--gold-1);
+}
+
+.emptySlot small {
+  font-style: italic;
+  color: rgba(240, 220, 180, 0.6);
+}
+
+/* Forced March: the player may resolve another card or end the turn. */
+.playExtra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 16px;
+  margin: 0 auto 10px;
+  text-align: center;
+}
+
+.playExtra p {
+  margin: 0;
+  color: var(--gold-0);
+}
+
+.playExtra .glyph {
+  height: 18px;
+}
+
+/* Seer's Choice: two cards side by side, one to place. */
+.offerDialog {
+  max-width: 640px;
+}
+
+.offerTitle {
+  margin: 0;
+  font-family: var(--display);
+  color: var(--gold-0);
+}
+
+.offerCards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+}
+
+.offerCard {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
 }
 
 .playOver {

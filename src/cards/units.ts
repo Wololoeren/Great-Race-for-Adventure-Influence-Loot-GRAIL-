@@ -19,6 +19,8 @@ export const NEUTRAL_UNITS: Record<string, NeutralUnit> = {
   halflings: { name: "Halflings", tier: "bronze", cost: 5 },
   rogues: { name: "Rogues", tier: "bronze", cost: 5 },
   dragonFlies: { name: "Dragon Flies", tier: "bronze", cost: 7 },
+  /** The Griffin Conservatory's prize: a bronze unit of the neutral deck. */
+  griffins: { name: "Griffins", tier: "bronze", cost: 7 },
   sharpshooters: { name: "Sharpshooters", tier: "silver", cost: 10 },
   nomads: { name: "Nomads", tier: "silver", cost: 10 },
   mummies: { name: "Mummies", tier: "silver", cost: 8 },

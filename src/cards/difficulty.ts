@@ -40,19 +40,27 @@ export function fightWeight(level: Level, difficulty: Difficulty): number {
 export const ROMAN: Record<Level, string> = { 1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII" };
 
 /**
- * The guide for 3-tier fights: each next tier is one step down (a level
- * harder), one step right (a difficulty harder) or one step diagonally down
- * and right. Never easier, never the same fight twice.
+ * The map tile a field level belongs to in the board game: level I on the
+ * starting tile, II–III on Far tiles, IV–V on Near tiles, VI–VII on the
+ * Centre tile.
  */
-export function isFightStep(
-  from: { level: Level; difficulty: Difficulty },
-  to: { level: Level; difficulty: Difficulty },
-): boolean {
-  const dl = to.level - from.level;
-  const dd = DIFFICULTIES.indexOf(to.difficulty) - DIFFICULTIES.indexOf(from.difficulty);
-  if (dl < 0 || dl > 1 || dd < 0 || dd > 1 || dl + dd === 0) return false;
-  // Easy and Normal are the same fight on levels I and II.
-  const same =
-    fightUnits(from.level, from.difficulty).join() === fightUnits(to.level, to.difficulty).join();
-  return !same;
+export type Tile = "start" | "far" | "near" | "centre";
+
+export function tileOf(level: Level): Tile {
+  if (level === 1) return "start";
+  if (level <= 3) return "far";
+  return level <= 5 ? "near" : "centre";
+}
+
+/**
+ * The rule for 3-tier fights: one difficulty for the whole card, and each
+ * tier one map tile further in. Most cards climb from a level I fight to a
+ * Far tile (II or III) to a Near tile (IV or V), so tier I is doable from
+ * the first turn. A few rare cards climb Far, Near, Centre (VI or VII).
+ */
+export function isTileLadder(fights: { level: Level; difficulty: Difficulty }[]): boolean {
+  if (fights.length !== 3) return false;
+  if (new Set(fights.map((f) => f.difficulty)).size !== 1) return false;
+  const tiles = fights.map((f) => tileOf(f.level)).join();
+  return tiles === "start,far,near" || tiles === "far,near,centre";
 }

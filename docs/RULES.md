@@ -5,8 +5,8 @@
 GRAIL is a fast adventure mode for 2–6 players of Heroes of Might & Magic III:
 The Board Game. There is no map. A phone or tablet in the middle of the table
 runs the adventure deck and lays out the **Table**: a row of face-up cards,
-four as standard. On your turn you take one card, resolve it, and the app flips a new
-card into its place.
+four as standard. On your turn you fill the empty slots the last player
+left, then take one card and resolve it.
 
 GRAIL is a fan variant of the official Adventure Mode from the Battlefield
 expansion, rebuilt for more players and a faster pace. Where these rules are
@@ -48,9 +48,18 @@ You do **not** need the map tiles or the physical Adventure deck.
 7. **Choose the first player:** everybody rolls 2 Resource dice; the highest
    total goes first.
 8. **Start the game in the app.** Enter the players in turn order, choose
-   how many cards lie on the Table (standard 4) and whether to shuffle in
-   the [meta-rule augmentations](#meta-rule-augmentations). The app
-   shuffles the adventure deck and deals the Table.
+   how many cards lie on the Table (standard 4), which fight difficulties
+   to play with (below) and whether to shuffle in the
+   [meta-rule augmentations](#meta-rule-augmentations). The app shuffles
+   the adventure deck and deals the Table.
+
+**Fight difficulties.** Choose any mix of Easy, Normal, Hard and
+Impossible, for example everything but Impossible, or only Easy and Hard.
+Fight cards of the other difficulties stay out of the deck. However many
+you choose, the deck gets 30 fight cards, dealt evenly from the chosen
+difficulties (all of them, if they hold fewer). Choosing more difficulties
+mixes the fights; it does not add more. Creature banks have no difficulty
+and always play.
 
 > **Proposed:** You start with no units, as in the official Adventure Mode,
 > and recruit through your Town. An alternative being tested: start with your
@@ -80,30 +89,36 @@ one turn.
      at once (5 :gold:, 2 :building: or 1 :valuable:).
 2. **Turns.** Starting with the first player, each player takes one turn, in
    the direction the app shows.
-3. **End of round.** The app moves the round tracker. At the end of the last
-   round, the adventure is over and the [ending](#ending-the-game) begins.
+3. **End of round.** Every player regains spent Expert :expert: tokens, up
+   to the number their Hero has, as in the official game. The app moves the
+   round tracker. At the end of the last round, the adventure is over and
+   the [ending](#ending-the-game) begins.
 
 The first player stays the same for the whole game, unless a card changes it.
 
 ## Your turn
 
-1. **Pick a card.** Tap a face-up card on the Table: it comes to the
+1. **Fill the Table.** The app flips a new card into every slot the last
+   player emptied. (Under Seer's Choice, you choose each one; see
+   [Meta-rule augmentations](#meta-rule-augmentations).)
+2. **Pick a card.** Tap a face-up card on the Table: it comes to the
    front, big enough to read. If you change your mind, tap **Decline**: it
    goes back on the Table and you pick again.
-2. **Choose a tier and pay its cost.** Most cards have three tiers: the
+3. **Choose a tier and pay its cost.** Every card has three tiers: the
    harder the cost, the bigger the reward. Pay or attempt one of them (see
    [Costs](#costs)).
-3. **Resolve.** Tap the tier you paid or won, take the treasure piled on
+4. **Resolve.** Tap the tier you paid or won, take the treasure piled on
    the card (see [Treasure](#treasure)) and gain the tier's reward. The card
-   is discarded.
-4. **Act.** At any time during your turn you may build in your Town, recruit
+   is discarded and its slot stays empty until the next player's turn.
+5. **Act.** At any time during your turn you may build in your Town, recruit
    units, play cards from your hand, use Morale cards and resolve level-ups,
    as in a normal game.
-5. **Redraw.** Discard as many cards from your hand as you want, then draw up
+6. **Redraw.** Discard as many cards from your hand as you want, then draw up
    to your Hand limit.
-6. **End your turn.** Tapping Resolve already moved the app on: every card
-   left on the Table has gained its treasure, a new card fills the gap, and
-   the next player's name is shown. Finish your actions, then pass.
+7. **End your turn.** Tapping Resolve already moved the app on: every card
+   left on the Table has gained its treasure and the next player's name is
+   shown. Finish your actions, then pass. (Under Forced March you may
+   resolve a second card first, or tap **End turn**.)
 
 You must resolve a card each turn. If you attempt a tier and fail, tap
 **Failed**: you still take the treasure, but gain no reward, and the card is
@@ -152,7 +167,7 @@ somebody takes it.
 turns. You pay 10 :gold: for its second tier, take 2 :building: and gain
 3 :experience:.*
 
-A [meta-rule augmentation](#meta-rule-augmentations) can make either kind
+A [meta-rule augmentation](#meta-rule-augmentations) can make one kind
 pile up twice as fast.
 
 A card's treasure is never the resource it asks you to pay: a card paid in
@@ -169,17 +184,28 @@ A card's tiers all ask the same kind of cost, at three sizes.
 ### Fight
 
 A real battle against neutral units, set by the rulebook's **Field Difficulty
-Level Table**: each tier names a level (I to VII) and a difficulty (Easy,
-Normal, Hard or Impossible), and the card shows the units you face:
+Level Table**: the card names a difficulty (Easy, Normal, Hard or
+Impossible) and each tier a level (I to VII), and the card shows the units
+you face:
 :bronze: bronze, :silver: silver, :golden: golden and :azure: azure. Fight it
 on the Combat board with the normal combat rules, using your Hero, your units
 and your hand, and tell the app whether you won.
 
-- **Win:** gain the reward.
+- **Win:** gain the reward and **1 :experience:**, whatever the fight's
+  level (instead of the experience the official rules give for a fight).
 - **Lose:** gain nothing.
 
-The three fights on a card climb the table one step at a time: one level
-down, one difficulty right, or both.
+A card's three fights share its difficulty and climb one map tile at a
+time:
+
+| Tier | Most cards | A few rare cards |
+|---|---|---|
+| I | Level I (the starting tile) | Level II or III (a Far tile) |
+| II | Level II or III (a Far tile) | Level IV or V (a Near tile) |
+| III | Level IV or V (a Near tile) | Level VI or VII (the Centre tile) |
+
+So tier I of almost every fight card can be done from your first turn, and
+the higher tiers are worth taking only once your army has grown.
 
 > **Proposed:** Full battles on the Combat board. A quicker auto-resolve
 > version is being considered for faster games.
@@ -194,7 +220,8 @@ units**.
 2. **Roll.** Roll 1 Attack die for each chosen unit. Your Attack strength is
    the Attack :attack: of the chosen units plus all the dice.
 3. **Compare.** If your Attack strength is **equal to or higher** than the
-   tier's number, gain the reward. Otherwise, gain nothing and **stun** one
+   tier's number, gain the reward. Tier I always asks 4 or less, so even 1
+   or 2 units have a fair chance. Otherwise, gain nothing and **stun** one
    of the units that took part: put a Paralysis token on it. The next time
    you choose a stunned unit for a test, its Attack counts as 0; then remove
    the token.
@@ -224,25 +251,44 @@ Artifact or Spell cards, or any cards.
 Remove one of your units of the tier shown from your army. Its Stack tokens
 go with it.
 
+### Creature bank
+
+There is one card for each creature bank of the board game (from the Naval
+Battles expansion): Imp Cache, Dragon Fly Hive, Dwarven Treasury, Crypt,
+Medusa Stores and Shipwreck on Far tiles; Derelict Ship, Griffin
+Conservatory, Pyramid, Cyclops Stockpile, Naga Bank and Dragon Utopia on
+Near tiles. Fight the bank's guards on the Combat board with the board
+game's creature bank rules. The tier says how many guards are **Stacked**:
+put 1, 2 or 4 Stack tokens on them at random, at most one each. The more
+Stacked guards, the richer the loot. Creature banks give no experience, not
+even the 1 :experience: of a won fight.
+
+The loot follows the board game's bank cards: a base reward plus more for
+every Stacked guard, with a few changes for GRAIL (Imp Cache and Dwarven
+Treasury pay less, Naga Bank pays 3, 6 or 9 :valuable:, Crypt resolves 2
+Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
+
 ## Rewards
 
 | Reward | What you gain |
 |---|---|
 | Resources | :gold:, :building: and :valuable: from the bank. |
-| Dice | Roll the Resource :resource: or Treasure :treasure: dice shown, keep the number shown and resolve them. |
+| Dice | Roll the Resource :resource: or Treasure :treasure: dice shown, then resolve the number shown: "Roll 4, resolve 3" means you choose 3 of the 4 dice. |
 | Experience | Move up the experience track; level up as normal. |
 | Search | Search (*n*) the Artifact, Spell or Ability deck: reveal *n* cards, take 1, put the rest at the bottom. Some rewards search more than once. |
 | Card draw | Draw cards from your Might & Magic deck. |
 | Morale | Draw 1 card from the Positive :morale: or Negative :morale_negative: Morale deck. A reward never gives more than 1. |
-| Expert | Regain spent Expert :expert: tokens. |
+| Discard pile | Search (3) your discard pile: look at 3 cards of it, take 1 into your hand and put the others back. Some rewards search more than once. |
 | Recruit | Recruit :recruit: or reinforce :reinforce: one of your faction's units of the tier shown, at half price or for free. |
 | Neutrals | Reveal the neutral units shown and recruit 1 of them at the price shown. |
-| Named unit | Search the neutral deck for the unit named, such as Sharpshooters or Magi, and recruit it at the price shown. Shuffle the deck after. |
-| Stack token | Put a Stack token on one of your units of the tier shown. |
+| Named unit | Search the neutral deck for the unit named, such as Sharpshooters or Magi, and recruit it at the price shown. Shuffle the deck after. A card's tiers name better units as they climb: bronze, silver, golden. Griffins (Griffin Conservatory) are a bronze unit of the neutral deck. *Stacked*: put a Stack token on it. |
+| Stack token | Put a Stack token on a unit of the tier shown in your army. A card's tiers climb: bronze, silver, golden. The hardest cards end with *golden or azure*. |
 | Empowered Ability token | Swap one of your Ability cards for its Empowered version. |
+| Empowered Statistic | Swap 1 or 2 of your Statistic cards for their Empowered versions (Star Axis). |
 | Trading Post | Visit a Trading Post :trade: (below). |
 | Mine | Raise an income track and gain one step of it at once (below). |
 | Hand limit | *Permanent:* +1 :hand: Hand limit. |
+| Victory points | Points for the end of the game (below). Keep the card as a reminder. |
 
 **Mines.** A mine raises one income track on your Town board: one step of
 :gold: (+5 :gold: per Resource round) or :valuable: (+1 :valuable:), or one
@@ -250,17 +296,23 @@ or two steps of :building: (+2 :building: per step). As when you flag a mine
 in the board game, you also gain one step's worth at once: 5 :gold:,
 2 :building: or 1 :valuable:. The mine card is then discarded; your Town
 board keeps the income. Every mine is guarded by a fight or a strength test.
+Tier I loots its stock (resources of its kind), tier II takes the mine, and
+tier III takes the mine with a little more.
+
+**Azure units** are never free. Only the hardest tier of a card can give
+one, at half price, such as the last tier of the Crystal Dragon Lair.
 
 **Hand limit cards** are permanent: keep them in front of you for the rest of
-the game. You may own any number of them.
+the game. You may own any number of them. Every tier gives +1 :hand: Hand
+limit; the harder ones add a little more.
 
 **Stack tokens.** There are four: +1 Attack, +1 Defense, +1 Health and
 +2 Initiative. Choose one when you gain it. A unit keeps its tokens until it
 leaves your army.
 
 **Expert tokens.** You gain an Expert token, and room for one more, at
-certain Hero levels. A spent token does not come back on its own: regain it
-with Expert rewards.
+certain Hero levels. Spent tokens come back at the end of every round, up to
+the number your Hero has; no card gives them back.
 
 **Morale.** Use a Positive Morale card as in a normal game: draw cards, or
 discard cards and draw as many. Negative Morale cards are the price some
@@ -291,8 +343,8 @@ You play with your Might & Magic deck during the whole adventure:
   hand.
 
 **Movement.** You may play a card with a movement effect at the start of
-your turn to **discard one card from the Table**; the app flips a new card
-into its place before you pick.
+your turn to **discard one card from the Table**; flip a new card into its
+place before you pick.
 
 > **Proposed:** In the official Adventure Mode, movement lets you redraw
 > Adventure cards. This is the GRAIL version of the same idea.
@@ -303,6 +355,8 @@ into its place before you pick.
 adventure deck; you can leave them out when you start the game. When the
 app flips one, it takes no slot on the Table: it becomes the **rule in
 play**, shown under the Table, and the app flips another card into the slot.
+Rules are flipped while a player fills the Table, so a new rule takes
+effect from that player's turn.
 
 Only one rule is in play at a time. It lasts until the next rule is
 flipped, which replaces it.
@@ -311,19 +365,24 @@ flipped, which replaces it.
 |---|---|
 | Scouts' Report, Crossroads, Grand Expedition | The Table holds 1, 2 or 3 more cards. |
 | Fog of War, Mountain Pass | The Table holds 1 or 2 cards less. |
-| Gold Rush | Resource treasure piles up twice as fast: +2 every turn. |
+| Gold Rush, Quarry Boom, Gem Fever | :gold: Gold, :building: building material or :valuable: valuable treasure piles up twice as fast: +2 every turn. |
 | Treasure Trove | Card treasure piles up twice as fast: +2 every round. |
-| Fortune's Favour | The easiest tier of every three-tier card gives double its reward. |
-| Hero's Blessing | The middle tier of every three-tier card gives double its reward. |
+| Fortune's Favour | The easiest tier of every card gives double its reward. |
+| Hero's Blessing | The middle tier of every card gives double its reward. |
 | Fortified Garrisons, Battle Cry | Every :attack: Attack strength cost is 1 higher, or 1 lower. |
 | Magic Ward, Ley Lines | Every :empower: Power strength cost is 1 higher, or 1 lower. |
+| Seer's Choice | When you fill the Table, draw 2 cards for each empty slot: place one and discard the other. |
+| Forced March | Once per turn, you may pay 5 :gold:, 1 :valuable: or 3 :building: to resolve 1 more card. |
 
 **Table size.** A bigger Table is filled at once. A smaller one shrinks as
 cards are taken; no card is thrown away. With the standard Table of 4, the
 Table holds between 2 and 7 cards.
 
-**Doubled rewards** apply only to cards with three tiers, and never to the
-hardest tier. The app marks the doubled tier ×2, and shows the changed
+**More than one card a turn.** Whenever a rule lets you resolve more than
+one card, every slot you empty stays empty: the next player fills them all
+at the start of their turn. Per-turn treasure still comes once per turn.
+
+**Doubled rewards** never apply to the hardest tier. The app marks the doubled tier ×2, and shows the changed
 strength costs on the cards themselves.
 
 > **Proposed:** One rule at a time, until the next one is flipped. Later rule
@@ -361,8 +420,9 @@ units, and set up on the Battlefield board.
 
 ### Clash: victory points
 
-No battles. After the last round, the Hero with the most victory points wins.
-The app keeps the score.
+No battles. After the last round, score the adventure (see
+[Victory points](#victory-points)); the Hero with the most victory points
+wins.
 
 ### Coop: shared victory points
 
@@ -381,13 +441,37 @@ neutrals follow the AI rules from the rulebook.
 
 ## Victory points
 
-> **Proposed:** One way to count, to be balanced in playtests:
->
-> - 1 point per Hero level
-> - 1 point per Artifact
-> - 1 point per Town building
-> - 2 points per Fight won
-> - Points printed on some cards, such as Obelisks and Grail cards
+**Victory point cards.** 40 cards in the deck give points instead of loot,
+behind the same costs as every other card: tier I gives 1 point, tier II 2
+and tier III 3. A few rare cards are a step harder, starting on a Far tile
+and ending on the Centre tile (or costs as hard), and give 2, 3 and 4. Only
+those hardest challenges give 4 points.
+
+**End-game scoring.** When the adventure is over, the app shows a score
+table. Fill in each player's numbers; the app adds up the points:
+
+| Category | Points |
+|---|---|
+| Victory point cards | The points on the cards you resolved (the app fills this in). |
+| Hero level | 1 point per level. |
+| Town | 1 point per building in your Town. |
+| Most :gold: earned | 1 point. |
+| Most :building: earned | 1 point. |
+| Most :valuable: earned | 1 point. |
+| Most cards gained from adventure cards | 1 point. |
+| Most :gold: held at the end | 1 point. |
+| Most :building: held at the end | 1 point. |
+| Most :valuable: held at the end | 1 point. |
+
+*Earned* counts what adventure cards gave you during the game: their
+rewards and the treasure piled on them, not your income. Keep a tally as you
+go, for example on paper next to your Town board. *Cards gained from adventure cards* are the Artifact,
+Spell, Ability and Might & Magic cards an adventure card gave you. For a
+*most* row, every tied player scores the point; nobody scores it if nobody
+has any.
+
+> **Proposed:** These categories are a first draft, to be balanced in
+> playtests.
 
 ## Glossary
 
@@ -414,7 +498,7 @@ neutrals follow the AI rules from the rulebook.
 | :azure: | Azure unit | An azure unit: the strongest tier. |
 | :empower: | Empower | A card's Empower value, counted for Power strength. |
 | :spellpower: | Spell power | Your Hero's Spell power. |
-| :expert: | Expert token | Spent for Expert effects; regained by rewards. |
+| :expert: | Expert token | Spent for Expert effects; regained at the end of every round. |
 | :hand: | Hand limit | How many cards you draw up to. |
 | :recruit: | Recruit | Recruit a unit into your army. |
 | :reinforce: | Reinforce | Reinforce a unit in your army. |
@@ -443,3 +527,8 @@ GRAIL is fan-made and not affiliated with Ubisoft or Archon Studio. It builds
 on the official Adventure Mode from the Battlefield expansion, as described in
 the [Homm3BG rulebook rewrite](https://github.com/Heegu-sama/Homm3BG), whose
 art and icons are used under CC BY-NC-SA 4.0.
+
+The card pictures in `public/locations/cards` are built by
+`scripts/make-card-art.py` from that repo's art, spells, skills and map
+locations, and from the unit, hero, ability, artifact and spell pictures of the
+[HoMM3 card creator](https://github.com/Wololoeren/homm3_card_creator).

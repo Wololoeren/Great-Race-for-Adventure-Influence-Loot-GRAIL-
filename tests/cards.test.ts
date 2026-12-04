@@ -2,9 +2,12 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CARDS } from "@/cards/catalogue";
-import { fightUnits, isFightStep } from "@/cards/difficulty";
+import { AUGMENTATIONS } from "@/cards/augmentations";
+import { BANKS } from "@/cards/banks";
+import { fightUnits, isTileLadder } from "@/cards/difficulty";
 import { maxExp } from "@/cards/shape";
-import { costText, rewardsText, treasureText } from "@/cards/text";
+import { NEUTRAL_UNITS } from "@/cards/units";
+import { costText, rewardText, rewardsText, treasureText } from "@/cards/text";
 import { BALANCE_RANGE, costTarget, rewardsValue } from "@/cards/value";
 import { GLYPHS } from "@/lib/glyphs";
 import { locationPath } from "@/lib/locations";
@@ -13,9 +16,11 @@ const tiers = CARDS.flatMap((card) => card.tiers.map((tier, i) => ({ card, tier,
 const label = (name: string, i: number) => `${name} tier ${i + 1}`;
 
 describe("the adventure deck", () => {
-  it("has 200 cards with unique ids", () => {
-    expect(CARDS).toHaveLength(200);
-    expect(new Set(CARDS.map((c) => c.id)).size).toBe(200);
+  it("has 220 cards plus one per creature bank and 40 Victory point cards, with unique ids", () => {
+    expect(CARDS.filter((c) => c.family !== "bank" && c.family !== "victory")).toHaveLength(220);
+    expect(CARDS.filter((c) => c.family === "victory")).toHaveLength(40);
+    expect(CARDS.filter((c) => c.family === "bank").map((c) => c.id)).toEqual(BANKS.map((b) => b.id));
+    expect(new Set(CARDS.map((c) => c.id)).size).toBe(CARDS.length);
   });
 
   it("gives every card its own name, except the Pandora's Boxes", () => {
@@ -29,27 +34,34 @@ describe("the adventure deck", () => {
     expect(new Set(bodies).size).toBe(CARDS.length);
   });
 
-  it("gives every card 1 or 3 tiers of one cost type, getting harder", () => {
+  it("gives every card 3 tiers of one cost type, getting harder", () => {
     for (const c of CARDS) {
-      expect([1, 3], c.name).toContain(c.tiers.length);
+      // Always an easy and a hard choice, so the Table never offers only hard ones.
+      expect(c.tiers, c.name).toHaveLength(3);
       expect(new Set(c.tiers.map((t) => t.cost.kind)).size, c.name).toBe(1);
       const targets = c.tiers.map((t) => costTarget(t.cost));
       for (let i = 1; i < targets.length; i++) expect(targets[i], c.name).toBeGreaterThan(targets[i - 1]);
     }
   });
 
-  it("keeps mines, Hand limit and Empowered tokens single-tier; only Hand limit is permanent", () => {
-    for (const c of CARDS.filter((c) => ["mine", "handLimit", "empowered"].includes(c.family))) {
-      expect(c.tiers, c.name).toHaveLength(1);
-    }
+  it("keeps only Hand limit cards, which give +1 Hand limit on every tier", () => {
     for (const c of CARDS) expect(c.permanent, c.name).toBe(c.family === "handLimit");
+    for (const c of CARDS.filter((c) => c.family === "handLimit")) {
+      expect(c.tiers.every((t) => t.reward[0].kind === "handLimit"), c.name).toBe(true);
+    }
   });
 
   it("guards every mine, which raises income and pays one step at once", () => {
     const now = { gold: 5, building: 2, valuable: 1 };
     for (const c of CARDS.filter((c) => c.family === "mine")) {
       expect(["combat", "attack", "power"], c.name).toContain(c.tiers[0].cost.kind);
-      const [mine, ...rest] = c.tiers[0].reward;
+      // Tier I loots the mine's resources and tier II takes the mine; tier
+      // III takes it with a little more.
+      const res = c.tiers[1].reward[0].kind === "mine" ? c.tiers[1].reward[0].res : null;
+      expect(c.tiers[0].reward.some((r) => r.kind === "mine"), c.name).toBe(false);
+      expect(c.tiers[0].reward[0], c.name).toMatchObject({ kind: "resource", res });
+      expect(c.tiers[2].reward[0], c.name).toEqual(c.tiers[1].reward[0]);
+      const [mine, ...rest] = c.tiers[1].reward;
       expect(mine.kind, c.name).toBe("mine");
       if (mine.kind !== "mine") continue;
       if (mine.res !== "building") expect(mine.steps, c.name).toBe(1);
@@ -63,20 +75,97 @@ describe("the adventure deck", () => {
     }
   });
 
-  it("picks each next fight one step down, right or diagonally", () => {
-    for (const c of CARDS) {
-      const fights = c.tiers.map((t) => t.cost).filter((x) => x.kind === "combat");
-      for (let i = 1; i < fights.length; i++) {
-        const [a, b] = [fights[i - 1], fights[i]];
-        if (a.kind === "combat" && b.kind === "combat") expect(isFightStep(a, b), label(c.name, i)).toBe(true);
+  it("climbs three-tier fights one map tile at a time, at one difficulty", () => {
+    const ladders = CARDS.filter((c) => c.tiers.length === 3 && c.tiers[0].cost.kind === "combat");
+    for (const c of ladders) {
+      const fights = c.tiers.flatMap((t) => (t.cost.kind === "combat" ? [t.cost] : []));
+      expect(isTileLadder(fights), c.name).toBe(true);
+    }
+    // Most start with a level I fight; only a few rare ones start on a Far
+    // tile (Victory point cards are counted on their own).
+    const others = ladders.filter((c) => c.family !== "victory");
+    const rare = others.filter((c) => c.tiers[0].cost.kind === "combat" && c.tiers[0].cost.level > 1);
+    expect(rare.length).toBeLessThanOrEqual(others.length / 8);
+  });
+
+  it("starts every three-tier Attack strength card at 4 or less", () => {
+    for (const c of CARDS.filter((c) => c.tiers.length === 3)) {
+      const first = c.tiers[0].cost;
+      if (first.kind === "attack") expect(first.power, c.name).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("climbs named units in tier, and never gives an azure unit for free or before the last tier", () => {
+    const order = ["bronze", "silver", "golden", "azure"];
+    for (const c of CARDS.filter((c) => c.family === "unit")) {
+      const found = c.tiers.map((t) => t.reward.find((r) => r.kind === "unit"));
+      const tiers = found.map((r) => (r?.kind === "unit" ? order.indexOf(NEUTRAL_UNITS[r.unit].tier) : -1));
+      for (let i = 1; i < tiers.length; i++) expect(tiers[i], label(c.name, i)).toBeGreaterThan(tiers[i - 1]);
+    }
+    for (const { card, tier, i } of tiers) {
+      for (const r of tier.reward) {
+        if (r.kind === "unit" && NEUTRAL_UNITS[r.unit].tier === "azure") {
+          expect(r.price, label(card.name, i)).not.toBe("free");
+          expect(i, label(card.name, i)).toBe(card.tiers.length - 1);
+        }
+        if (r.kind === "neutral" && r.tier === "azure") {
+          expect(r.price, label(card.name, i)).not.toBe("free");
+          expect(i, label(card.name, i)).toBe(2);
+        }
       }
+    }
+  });
+
+  it("climbs Stack tokens bronze, silver, golden, and makes the golden one hard to get", () => {
+    for (const c of CARDS) {
+      const stacks = c.tiers.map((t) => t.reward.find((r) => r.kind === "stack"));
+      if (!stacks.some(Boolean)) continue;
+      expect(c.family, c.name).toBe("stack");
+      expect(stacks.map((r) => (r?.kind === "stack" ? r.tier : null)), c.name).toEqual(["bronze", "silver", "golden"]);
+      // A golden token asks at least a Near-tile fight at Easy, or as hard.
+      expect(costTarget(c.tiers[2].cost), c.name).toBeGreaterThanOrEqual(24);
+      // "Golden or azure" only at the end of a Far, Near, Centre fight ladder.
+      const last = stacks[2];
+      if (last?.kind === "stack" && last.orAzure) {
+        const cost = c.tiers[2].cost;
+        expect(cost.kind === "combat" && cost.level >= 6, c.name).toBe(true);
+      }
+    }
+  });
+
+  it("gives 1, 2, 3 Victory points, or 2, 3, 4 for a step harder", () => {
+    for (const c of CARDS.filter((c) => c.family === "victory")) {
+      const vp = c.tiers.map((t) => t.reward.reduce((n, r) => n + (r.kind === "vp" ? r.n : 0), 0));
+      const targets = c.tiers.map((t) => costTarget(t.cost));
+      const rare = vp[0] === 2;
+      expect(vp, c.name).toEqual(rare ? [2, 3, 4] : [1, 2, 3]);
+      expect(c.tiers.every((t) => t.reward.length === 1), c.name).toBe(true);
+      if (rare) {
+        // Starts on a Far tile or as hard, ends on the Centre tile or as hard.
+        expect(targets[0], c.name).toBeGreaterThanOrEqual(13);
+        expect(targets[2], c.name).toBeGreaterThanOrEqual(39);
+      } else {
+        // Starts with a level I fight or as easy; ends on a Near tile or as easy.
+        expect(targets[0], c.name).toBeLessThanOrEqual(16.5);
+        expect(targets[2], c.name).toBeLessThanOrEqual(55);
+      }
+    }
+  });
+
+  it("fights each creature bank with 1, 2 and 4 Stacked guards", () => {
+    for (const c of CARDS.filter((c) => c.family === "bank")) {
+      expect(c.tiers.map((t) => (t.cost.kind === "bank" ? t.cost.stacked : 0)), c.name).toEqual([1, 2, 4]);
+      expect(c.art, c.name).toBeTruthy();
     }
   });
 });
 
 describe("balance", () => {
   it("pays every tier about what its cost asks", () => {
+    // Victory points are not traded for anything, so they sit outside the
+    // model; creature banks pay what the board game's bank cards pay.
     const off = tiers
+      .filter(({ card }) => card.family !== "victory" && card.family !== "bank")
       .map(({ card, tier, i }) => ({ at: label(card.name, i), r: rewardsValue(tier.reward) / costTarget(tier.cost) }))
       .filter(({ r }) => !(r >= BALANCE_RANGE.min && r <= BALANCE_RANGE.max));
     expect(off).toEqual([]);
@@ -124,7 +213,8 @@ describe("balance", () => {
   });
 
   it("searches mostly 2 or 3 cards, sometimes 4 or 5, rarely 6", () => {
-    const reveals = tiers.flatMap(({ tier }) =>
+    // Creature banks search as their board game cards do, so they are left out.
+    const reveals = tiers.filter(({ card }) => card.family !== "bank").flatMap(({ tier }) =>
       tier.reward.flatMap((r) => (r.kind === "search" && r.reveal > 1 ? [r.reveal] : [])),
     );
     const share = (f: (n: number) => boolean) => reveals.filter(f).length / reveals.length;
@@ -134,9 +224,24 @@ describe("balance", () => {
   });
 
   it("backs every card draw with another reward", () => {
-    for (const { card, tier, i } of tiers.filter(({ tier }) => tier.reward.some((r) => r.kind === "draw"))) {
+    // Discard pile cards may give a plain "Draw 2 cards" in place of a search.
+    const draws = tiers.filter(({ card, tier }) => card.family !== "recall" && tier.reward.some((r) => r.kind === "draw"));
+    for (const { card, tier, i } of draws) {
       expect(tier.reward.length, label(card.name, i)).toBeGreaterThan(1);
     }
+  });
+
+  it("never asks for more than 3 Specialty cards, the most a Hero can have", () => {
+    for (const { card, tier, i } of tiers) {
+      if (tier.cost.kind === "discard" && tier.cost.what === "specialty") {
+        expect(tier.cost.n, label(card.name, i)).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  it("gives back no Expert tokens: they return at the end of every round", () => {
+    const icons = tiers.flatMap(({ tier }) => tier.reward.map((r) => rewardText(r)));
+    expect(icons.filter((t) => t.includes(":expert:"))).toEqual([]);
   });
 
   it("gives every card one treasure: a resource per turn, or a card per round", () => {
@@ -158,9 +263,9 @@ describe("card faces", () => {
     expect([...used].filter((t) => !GLYPHS[t])).toEqual([]);
   });
 
-  it("point at location art that exists", () => {
-    for (const c of CARDS.filter((c) => c.art)) {
-      expect(existsSync(join("public", locationPath(c.art!))), c.name).toBe(true);
+  it("all have a picture that exists", () => {
+    for (const c of [...CARDS, ...AUGMENTATIONS]) {
+      expect(existsSync(join("public", locationPath(c.art))), c.name).toBe(true);
     }
   });
 });

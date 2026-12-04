@@ -3,17 +3,23 @@
 import { useEffect, useState } from "react";
 import AdventureCard from "../AdventureCard";
 import AugmentationCard from "../AugmentationCard";
+import EndScore from "./EndScore";
 import RichText from "../RichText";
 import { TREASURE_GLYPH, treasureKind, type TreasureKind } from "@/cards/text";
 import {
   TIER,
+  allowance,
   asPlayed,
   cardOf,
+  choose,
   doubledTier,
+  endTurn,
+  midTurn,
   resolve,
   rounds,
   ruleOf,
   slotCount,
+  tableCards,
   type GameState,
   type Player,
 } from "@/game/engine";
@@ -36,13 +42,17 @@ const pileText = (n: number, kind: TreasureKind) => `+${n} :${TREASURE_GLYPH[kin
 /** The Table in play: the round, the cards, the rule in play and the players. */
 export default function PlayTable({
   game,
-  onResolve,
+  onPlay,
+  onEdit,
   canUndo,
   onUndo,
   onLeave,
 }: {
   game: GameState;
-  onResolve: (next: GameState) => void;
+  /** A move was made: the game moves on to `next`. */
+  onPlay: (next: GameState) => void;
+  /** Something was written down (the score table): saved, but not a move to undo. */
+  onEdit: (next: GameState) => void;
   canUndo: boolean;
   onUndo: () => void;
   onLeave: () => void;
@@ -50,6 +60,9 @@ export default function PlayTable({
   const [focus, setFocus] = useState<number | null>(null);
   const rule = ruleOf(game);
   const player = game.players[game.turn];
+  const mid = midTurn(game);
+  const cards = tableCards(game).length;
+  const empty = game.table.length - cards;
 
   return (
     <div className="play">
@@ -60,7 +73,8 @@ export default function PlayTable({
           </span>
           {!game.over && (
             <span className="hudChip turn" aria-live="polite">
-              <span className="playerDot" data-seat={game.turn} /> {player.name} to pick
+              <span className="playerDot" data-seat={game.turn} /> {player.name}{" "}
+              {game.offer ? "fills the Table" : mid ? "may pick another" : "to pick"}
             </span>
           )}
           {rule && (
@@ -81,11 +95,19 @@ export default function PlayTable({
         {game.over ? (
           <div className="playOver">
             <h2>The adventure is over</h2>
-            <p>On to the ending: count your victory points, or fight the final battles.</p>
+            <p>Count your victory points below, or fight the final battles.</p>
           </div>
         ) : (
           <div className="tableRow playRow">
             {game.table.map((t, i) => {
+              if (!t) {
+                return (
+                  <div key={`empty-${i}`} className="tableSlot emptySlot" aria-label="Empty slot">
+                    <span>Taken</span>
+                    <small>The next player fills this slot</small>
+                  </div>
+                );
+              }
               const c = cardOf(t.id);
               return (
                 <div
@@ -109,12 +131,29 @@ export default function PlayTable({
           </div>
         )}
 
+        {mid && !game.offer && (
+          <div className="playExtra" role="status">
+            <p>
+              <RichText
+                text={`${player.name} may resolve ${allowance(game) - (game.resolved ?? 0)} more card: pay 5 :gold:, 1 :valuable: or 3 :building: (${rule?.name ?? "the rule in play"}).`}
+              />
+            </p>
+            <button className="btnResolve" onClick={() => onPlay(endTurn(game))}>
+              End turn
+            </button>
+          </div>
+        )}
+
         <p className="boardCaption">
-          {game.table.length} cards on the Table
-          {game.table.length !== slotCount(game) && `, settling to ${slotCount(game)}`} · {game.deck.length} in
-          the deck
+          {cards} cards on the Table
+          {empty > 0
+            ? `, ${empty} empty for the next player to fill`
+            : cards !== slotCount(game) && `, settling to ${slotCount(game)}`}{" "}
+          · {game.deck.length} in the deck
         </p>
       </div>
+
+      {game.over && <EndScore game={game} onEdit={onEdit} />}
 
       {rule && (
         <section className="playRule panel" id="rule-in-play" aria-label="Rule in play">
@@ -147,16 +186,20 @@ export default function PlayTable({
         </ol>
       </details>
 
-      {focus !== null && game.table[focus] && (
+      {focus !== null && game.table[focus] && !game.offer && (
         <Focus
           game={game}
           index={focus}
           onClose={() => setFocus(null)}
           onResolve={(tier) => {
             setFocus(null);
-            onResolve(resolve(game, focus, tier));
+            onPlay(resolve(game, focus, tier));
           }}
         />
+      )}
+
+      {game.offer && (
+        <Offer game={game} onChoose={(id) => onPlay(choose(game, id))} canUndo={canUndo} onUndo={onUndo} />
       )}
     </div>
   );
@@ -174,7 +217,7 @@ function Focus({
   onClose: () => void;
   onResolve: (tier: number | null) => void;
 }) {
-  const t = game.table[index];
+  const t = game.table[index]!;
   const c = cardOf(t.id);
   const kind = treasureKind(c.treasure);
   const player = game.players[game.turn];
@@ -225,8 +268,50 @@ function Focus({
           </div>
         </div>
         <p className="setupHint">
-          Decline puts the card back. Resolve takes the treasure, discards the card and passes the turn.
+          Decline puts the card back. Resolve takes the treasure and discards the card; the next player
+          fills its slot.
         </p>
+      </div>
+    </div>
+  );
+}
+
+/** Seer's Choice: the player filling the Table places one of two cards and
+ * discards the other. */
+function Offer({
+  game,
+  onChoose,
+  canUndo,
+  onUndo,
+}: {
+  game: GameState;
+  onChoose: (id: string) => void;
+  canUndo: boolean;
+  onUndo: () => void;
+}) {
+  const player = game.players[game.turn];
+  const offer = game.offer ?? [];
+  return (
+    <div className="focusBackdrop">
+      <div className="focus offerDialog" role="dialog" aria-modal="true" aria-label={`${player.name} fills the Table`}>
+        <p className="eyebrow">{player.name} fills the Table</p>
+        <h2 className="offerTitle">Place one card, discard the other</h2>
+        <div className="offerCards">
+          {offer.map((id, i) => (
+            <div key={`${id}-${i}`} className="offerCard">
+              <AdventureCard card={asPlayed(game, cardOf(id))} />
+              <button className="btnResolve" onClick={() => onChoose(id)} autoFocus={i === 0}>
+                Place {cardOf(id).name}
+              </button>
+            </div>
+          ))}
+        </div>
+        <p className="setupHint">Seer&apos;s Choice is in play: every empty slot is filled this way.</p>
+        {canUndo && (
+          <button className="chip" onClick={onUndo}>
+            ↶ Undo the last move
+          </button>
+        )}
       </div>
     </div>
   );

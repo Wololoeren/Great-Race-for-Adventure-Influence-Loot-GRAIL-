@@ -1,10 +1,12 @@
+/* eslint-disable @next/next/no-img-element -- static export, no image optimiser */
 import RichText, { Glyph } from "./RichText";
+import { locationImage } from "@/lib/locations";
 import { augmentationKind, type Augmentation } from "@/cards/augmentations";
 
 /**
  * A meta-rule augmentation card: the same frame as an adventure card, in
- * blue and violet, with the rule's mark where the art would be and the rule
- * as its text. It never takes a slot on the Table.
+ * blue and violet, with the rule's mark over its picture and the rule as its
+ * text. It never takes a slot on the Table.
  */
 export default function AugmentationCard({ rule }: { rule: Augmentation }) {
   return (
@@ -14,7 +16,8 @@ export default function AugmentationCard({ rule }: { rule: Augmentation }) {
           <h4>{rule.name}</h4>
           <span className="acFamily">Meta-rule · {augmentationKind(rule)}</span>
         </header>
-        <div className="gcArt noArt">
+        <div className="gcArt">
+          <img src={locationImage(rule.art)} alt="" loading="lazy" />
           <span className="ruleBadge">
             {rule.badge}
             {rule.glyph && <Glyph name={rule.glyph} />}

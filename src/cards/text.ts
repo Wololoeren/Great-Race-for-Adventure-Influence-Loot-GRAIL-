@@ -1,3 +1,4 @@
+import { bank } from "./banks";
 import { ROMAN, fightUnits } from "./difficulty";
 import { NEUTRAL_UNITS } from "./units";
 import type { Card, Cost, Family, HandCard, Resource, Reward, SearchDeck, Treasure, UnitTier } from "./types";
@@ -36,7 +37,9 @@ const times = (n: number) => (n === 1 ? "" : n === 2 ? ", twice" : `, ${n} times
 export function costKind(c: Cost): string {
   switch (c.kind) {
     case "combat":
-      return "Combat";
+      return `Combat · ${DIFFICULTY_NAME[c.difficulty]}`;
+    case "bank":
+      return `${bank(c.bank).guards} · Stacked`;
     case "attack":
       return c.units === 3 ? "Attack · 3 units" : "Attack · 2 units";
     case "power":
@@ -64,6 +67,8 @@ export function costChip(c: Cost): string {
       return `${c.n}`;
     case "sacrifice":
       return UNIT(c.tier);
+    case "bank":
+      return String(c.stacked);
   }
 }
 
@@ -82,6 +87,8 @@ export function costText(c: Cost): string {
       return `Discard ${c.n} ${HAND[c.what][c.n === 1 ? 0 : 1]}`;
     case "sacrifice":
       return `Remove ${an(c.tier)} ${UNIT(c.tier)} unit from your army`;
+    case "bank":
+      return `Fight the ${bank(c.bank).guards}, ${c.stacked} of them Stacked`;
   }
 }
 
@@ -97,7 +104,7 @@ export function rewardText(r: Reward): string {
     case "resource":
       return `${r.n} ${RES[r.res]}`;
     case "dice":
-      return `Roll ${r.n} :${r.die === "treasure" ? "treasure" : "resource"}:, keep ${r.keep}`;
+      return `Roll ${r.n} :${r.die === "treasure" ? "treasure" : "resource"}:, resolve ${r.keep}`;
     case "exp":
       return `${r.n} :experience:`;
     case "search":
@@ -106,8 +113,8 @@ export function rewardText(r: Reward): string {
       return `Draw ${r.n} ${r.n === 1 ? "card" : "cards"}`;
     case "morale":
       return `${r.n} ${r.positive ? ":morale:" : ":morale_negative:"}`;
-    case "expert":
-      return `Regain ${r.n} :expert:`;
+    case "recall":
+      return `Search (3) your discard pile${times(r.n)}`;
     case "recruit": {
       const verb = r.reinforce ? ":reinforce: Reinforce" : ":recruit: Recruit";
       const price = r.price === "free" ? "for free" : "at half price";
@@ -120,20 +127,24 @@ export function rewardText(r: Reward): string {
     case "unit": {
       const u = NEUTRAL_UNITS[r.unit];
       const price = r.price === "free" ? "for free" : "at half price";
-      return `Find ${u.name} ${UNIT(u.tier)}, recruit ${price}`;
+      return `Find ${r.stacked ? "Stacked " : ""}${u.name} ${UNIT(u.tier)}, recruit ${price}`;
     }
     case "stack":
-      return r.n === 1
-        ? `Stack token on ${an(r.tier)} ${UNIT(r.tier)} unit`
-        : `${r.n} Stack tokens on ${an(r.tier)} ${UNIT(r.tier)} unit`;
+      return `Put ${r.n === 1 ? "a Stack token" : `${r.n} Stack tokens`} on ${an(r.tier)} ${UNIT(r.tier)}${
+        r.orAzure ? " or :azure:" : ""
+      } unit in your army`;
     case "empowered":
       return "Empowered Ability token :skill:";
+    case "statistic":
+      return r.n === 1 ? "Empower 1 Statistic card" : `Empower ${r.n} Statistic cards`;
     case "trade":
       return "Visit a Trading Post :trade:";
     case "mine":
       return r.steps === 1 ? `${RES[r.res]} income +1 step` : `${RES[r.res]} income +${r.steps} steps`;
     case "handLimit":
       return "+1 :hand: Hand limit";
+    case "vp":
+      return r.n === 1 ? "1 Victory point" : `${r.n} Victory points`;
   }
 }
 
@@ -184,12 +195,13 @@ export const FAMILY: Record<Family, { name: string; glyph: string }> = {
   mine: { name: "Mines", glyph: "gold" },
   handLimit: { name: "Hand limit", glyph: "hand" },
   empowered: { name: "Empowered", glyph: "skill" },
+  statistic: { name: "Statistics", glyph: "spellpower" },
   search: { name: "Search", glyph: "artifact" },
   resources: { name: "Resources", glyph: "resource" },
   experience: { name: "Experience", glyph: "experience" },
   draw: { name: "Card draw", glyph: "hand" },
   morale: { name: "Morale", glyph: "morale" },
-  expert: { name: "Expert", glyph: "expert" },
+  recall: { name: "Discard pile", glyph: "hand" },
   recruit: { name: "Recruit", glyph: "recruit" },
   neutral: { name: "Neutrals", glyph: "azure" },
   unit: { name: "Named units", glyph: "recruit" },
@@ -197,6 +209,8 @@ export const FAMILY: Record<Family, { name: string; glyph: string }> = {
   stack: { name: "Stack tokens", glyph: "attack" },
   trade: { name: "Trade", glyph: "trade" },
   hoard: { name: "Hoards", glyph: "treasure" },
+  bank: { name: "Creature banks", glyph: "might" },
+  victory: { name: "Victory points", glyph: "golden" },
 };
 
 /** The card as plain text, for search and for screen readers. */

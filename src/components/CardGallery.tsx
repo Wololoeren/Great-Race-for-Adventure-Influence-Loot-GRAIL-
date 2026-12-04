@@ -16,6 +16,7 @@ const COSTS: { kind: CostKind; label: string }[] = [
   { kind: "pay", label: "Pay" },
   { kind: "discard", label: "Discard" },
   { kind: "sacrifice", label: "Sacrifice" },
+  { kind: "bank", label: "Creature bank" },
 ];
 
 const SEARCHABLE = new Map(CARDS.map((c) => [c.id, cardText(c).replace(/:[a-z_]+:/g, " ").toLowerCase()]));

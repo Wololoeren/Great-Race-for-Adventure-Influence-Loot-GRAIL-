@@ -32,6 +32,7 @@ const TONE: Record<string, string> = {
   pay: "event pay",
   discard: "event",
   sacrifice: "combat",
+  bank: "combat",
 };
 
 export default function AdventureCard({
@@ -50,9 +51,6 @@ export default function AdventureCard({
   const first = card.tiers[0].cost;
   const family = FAMILY[card.family];
   const what = discardWhat(first);
-  // A mine without a picture shows the resource it produces.
-  const mined = card.tiers[0].reward.find((r) => r.kind === "mine");
-  const placeholder = mined?.kind === "mine" ? mined.res : family.glyph;
   const per = card.treasure.per;
   return (
     <article
@@ -68,12 +66,8 @@ export default function AdventureCard({
             {card.permanent && " · Permanent"}
           </span>
         </header>
-        <div className={card.art ? "gcArt" : "gcArt noArt"}>
-          {card.art ? (
-            <img src={locationImage(card.art)} alt="" loading="lazy" />
-          ) : (
-            <Glyph name={placeholder} />
-          )}
+        <div className="gcArt">
+          <img src={locationImage(card.art)} alt="" loading="lazy" />
           <span className="gcType">{what ? `Discard ${what}` : costKind(first)}</span>
         </div>
         <div className="gcBody">

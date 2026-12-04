@@ -52,7 +52,8 @@ export default function Game() {
   return (
     <PlayTable
       game={game}
-      onResolve={(next) => play(next)}
+      onPlay={(next) => play(next)}
+      onEdit={(next) => setGame(next)}
       canUndo={history.length > 0}
       onUndo={() => {
         setGame(history[history.length - 1]);

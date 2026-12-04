@@ -1,7 +1,7 @@
 /**
  * The GRAIL card model.
  *
- * A card has 1 or 3 tiers. Each tier is a **cost** (what you must do) and the
+ * A card has 3 tiers. Each tier is a **cost** (what you must do) and the
  * **reward** you gain for it. The card also has one **treasure**: what it
  * gains for every turn (or round) it waits on the Table. Whoever picks the
  * card takes the treasure.
@@ -33,11 +33,14 @@ export type Cost =
   /** Discard cards of a kind from your hand. */
   | { kind: "discard"; what: HandCard; n: number }
   /** Remove one of your units of this tier from your army. */
-  | { kind: "sacrifice"; tier: Exclude<UnitTier, "azure"> };
+  | { kind: "sacrifice"; tier: Exclude<UnitTier, "azure"> }
+  /** Fight a creature bank's guards (see banks.ts), `stacked` of them
+   * carrying a Stack token. */
+  | { kind: "bank"; bank: string; stacked: 1 | 2 | 4 };
 
 export type Reward =
   | { kind: "resource"; res: Resource; n: number }
-  /** Roll `n` dice and resolve `keep` of them. */
+  /** Roll `n` dice and resolve `keep` of them (you choose which). */
   | { kind: "dice"; die: "resource" | "treasure"; n: number; keep: number }
   | { kind: "exp"; n: number }
   /** Search (`reveal`) the deck, `times` times. Reveal 1 is a plain draw. */
@@ -46,25 +49,33 @@ export type Reward =
   | { kind: "draw"; n: number }
   /** Draw Morale cards: positive is a boon, negative a price. */
   | { kind: "morale"; positive: boolean; n: number }
-  /** Regain spent Expert tokens. */
-  | { kind: "expert"; n: number }
+  /** Search (3) your discard pile, `n` times: look at 3 cards of it and take
+   * one into your hand. */
+  | { kind: "recall"; n: number }
   /** Recruit (or reinforce) one of your faction's units of this tier. */
   | { kind: "recruit"; tier: Exclude<UnitTier, "azure">; price: "free" | "half"; reinforce: boolean }
   /** Recruit one neutral unit of this tier, from `choices` revealed. */
   | { kind: "neutral"; tier: UnitTier; choices: number; price: "full" | "half" | "free" }
-  /** Search the neutral deck for one named unit and recruit it. */
-  | { kind: "unit"; unit: string; price: "half" | "free" }
+  /** Search the neutral deck for one named unit and recruit it, with a
+   * Stack token on it if `stacked`. */
+  | { kind: "unit"; unit: string; price: "half" | "free"; stacked?: boolean }
   /** Put Stack tokens on one of your units of this tier. */
-  | { kind: "stack"; tier: UnitTier; n: number }
+  /** Stack tokens on a unit of this tier in your army; `orAzure`: a golden
+   * or an azure unit. */
+  | { kind: "stack"; tier: UnitTier; n: number; orAzure?: boolean }
   /** An Empowered Ability token: swap an Ability card for its Empowered version. */
   | { kind: "empowered" }
+  /** Swap `n` of your Statistic cards for their Empowered versions. */
+  | { kind: "statistic"; n: 1 | 2 }
   /** Visit a trading post: trade at the Trade Table, send resources, sell hand cards. */
   | { kind: "trade" }
   /** Raise an income track `steps` steps (1 step: 5 gold, 2 building
    * materials or 1 valuable per Resource round). */
   | { kind: "mine"; res: Resource; steps: 1 | 2 }
   /** Permanent: +1 Hand limit. */
-  | { kind: "handLimit" };
+  | { kind: "handLimit" }
+  /** Victory points, counted at the end of the game. */
+  | { kind: "vp"; n: number };
 
 export interface CardTier {
   cost: Cost;
@@ -82,27 +93,31 @@ export type Family =
   | "mine"
   | "handLimit"
   | "empowered"
+  | "statistic"
   | "search"
   | "resources"
   | "experience"
   | "draw"
   | "morale"
-  | "expert"
+  | "recall"
   | "recruit"
   | "neutral"
   | "unit"
   | "pandora"
   | "stack"
   | "trade"
-  | "hoard";
+  | "hoard"
+  | "bank"
+  | "victory";
 
 export interface Card {
   id: string;
   name: string;
   family: Family;
-  /** A location picture in public/locations, if there is one yet. */
-  art?: string;
-  /** 1 or 3 tiers, easiest first. */
+  /** Its picture in public/locations: a location from the rulebook, or
+   * cards/<id> for art made for the card (scripts/make-card-art.py). */
+  art: string;
+  /** 3 tiers, easiest first. */
   tiers: CardTier[];
   /** Gained while the card waits on the Table. */
   treasure: Treasure;

@@ -1,6 +1,7 @@
+import { STACKED_WEIGHT, bank } from "./banks";
 import { fightWeight } from "./difficulty";
 import { NEUTRAL_UNITS, UNIT_WORTH } from "./units";
-import type { Cost, HandCard, Resource, Reward, SearchDeck } from "./types";
+import type { Cost, HandCard, Resource, Reward, SearchDeck, UnitTier } from "./types";
 
 /**
  * The balance model, in gold-equivalents ("gp").
@@ -29,6 +30,10 @@ const SEARCH: Record<SearchDeck, Record<number, number>> = {
 export const searchValue = (deck: SearchDeck, reveal: number) => SEARCH[deck][reveal] ?? NaN;
 
 const REINFORCE = { bronze: 3, silver: 6, golden: 10 } as const;
+/** A Stack token: about the unit's worth, but a golden unit's token is a big
+ * prize, so it asks for a hard cost. "Golden or azure" adds a little. */
+const STACK: Record<UnitTier, number> = { bronze: 5, silver: 13, golden: 30, azure: 45 };
+const STACK_OR_AZURE = 40;
 const PRICE = { full: 0.15, half: 0.5, free: 1 } as const;
 /** An income step, counted as about three Resource rounds of income. */
 const INCOME_STEP: Record<Resource, number> = { gold: 15, building: 12, valuable: 18 };
@@ -51,24 +56,33 @@ export function rewardValue(r: Reward): number {
       return 2.5 * r.n;
     case "morale":
       return (r.positive ? 4 : -4) * r.n;
-    case "expert":
+    case "recall":
       return 4 * r.n;
     case "recruit":
       return (r.reinforce ? REINFORCE[r.tier] : UNIT_WORTH[r.tier]) * PRICE[r.price];
     case "neutral":
       return UNIT_WORTH[r.tier] * PRICE[r.price] * (1 + 0.08 * (r.choices - 2));
     case "unit":
-      return NEUTRAL_UNITS[r.unit].cost * PRICE[r.price] * NAMED_BONUS;
+      return (
+        NEUTRAL_UNITS[r.unit].cost * PRICE[r.price] * NAMED_BONUS +
+        (r.stacked ? UNIT_WORTH[NEUTRAL_UNITS[r.unit].tier] : 0)
+      );
     case "stack":
-      return UNIT_WORTH[r.tier] * r.n;
+      return (r.orAzure ? STACK_OR_AZURE : STACK[r.tier]) * r.n;
     case "empowered":
       return 20;
+    case "statistic":
+      return 15 * r.n;
     case "trade":
       return 4;
     case "mine":
       return INCOME_STEP[r.res] * r.steps;
     case "handLimit":
       return 20;
+    case "vp":
+      // Not traded for anything else, so outside the balance model: a
+      // rough figure for reports only.
+      return 12 * r.n;
   }
 }
 
@@ -101,8 +115,10 @@ export function costTarget(c: Cost): number {
     case "combat":
       return 6 + 3.5 * fightWeight(c.level, c.difficulty);
     case "attack": {
-      // A third unit adds its Attack and a die: about 3 more strength.
-      const t = c.units === 3 ? c.power - 3 : c.power;
+      // A third unit adds its Attack and a die: about 3 more strength. But
+      // early on you may only have 2 units, so a 3-unit test is never worth
+      // less than a 2-unit test of 4.
+      const t = c.units === 3 ? Math.max(c.power - 3, Math.min(c.power, 4)) : c.power;
       return ATTACK2[t] ?? NaN;
     }
     case "power":
@@ -113,6 +129,8 @@ export function costTarget(c: Cost): number {
       return premium(HAND_CARD[c.what] * c.n);
     case "sacrifice":
       return premium(UNIT_WORTH[c.tier]);
+    case "bank":
+      return 6 + 3.5 * (bank(c.bank).weight + STACKED_WEIGHT * c.stacked);
   }
 }
 
