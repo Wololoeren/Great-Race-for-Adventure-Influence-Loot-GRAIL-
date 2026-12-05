@@ -3,30 +3,32 @@
 /* eslint-disable @next/next/no-img-element -- static export, no image optimiser */
 import { useEffect, useState } from "react";
 import RichText from "../RichText";
+import { ROMAN } from "@/cards/difficulty";
 import type { Resource } from "@/cards/types";
 import { vpFromCards } from "@/game/scoring";
 import { locationImage } from "@/lib/locations";
-import type { GameState } from "@/game/engine";
+import { cardOf, type GameState } from "@/game/engine";
+import { GOLDEN_BASE, golden, type GoldenId } from "@/game/golden";
 import {
   HORDE_FIGHTS,
-  RENOWN_BASE,
-  buyRenown,
   fightHorde,
+  goldenInPlay,
+  goldenPrice,
   hardest,
   hordeDrawn,
   hordeFights,
   hordeResult,
   hordeStack,
+  hordeReady,
   hordeUnlocked,
   goldenReady,
   partyVp,
-  renownPrice,
   stackCounts,
+  payGolden,
   vpGoal,
 } from "@/game/coop";
 
 const RES: Resource[] = ["gold", "building", "valuable"];
-const ROMAN = { 6: "VI", 7: "VII" } as const;
 const DIFF = { easy: "Easy", normal: "Normal", hard: "Hard", impossible: "Impossible" } as const;
 
 const stackText = (state: GameState) =>
@@ -34,34 +36,48 @@ const stackText = (state: GameState) =>
     .map(([t, n]) => `${n} :${t}:`)
     .join(" ");
 
-/** The Altar of Renown: 1 victory point for gold, building materials or a
- * valuable; each price rises every time it is used. */
-function RenownCard({ game }: { game: GameState }) {
+/** What each golden card's dialog says it does. */
+const HINT: Record<GoldenId, string> = {
+  renown: "Pay and gain 1 victory point for the party.",
+  maelstrom:
+    "Pick a card on the Table and pay: it goes to the discard pile with its treasure, and the top card of the deck takes its slot.",
+  bazaar: "Pay and visit a Trading Post: trade at the Trade Table, send resources or sell cards from your hand.",
+  artifacts: "Pay and Search (2) the Artifact deck: look at 2 cards and take 1.",
+  spells: "Pay and Search (3) the Spell deck: look at 3 cards and take 1.",
+};
+
+/** A golden card bought with gold, building materials or a valuable (the
+ * Altar of Renown and the others chosen at setup); each price rises every
+ * time it is paid. */
+function PricedCard({ game, id }: { game: GameState; id: GoldenId }) {
+  const g = golden(id);
   return (
-    <article className="gameCard adventureCard goldenCard" aria-label="Altar of Renown">
+    <article className="gameCard adventureCard goldenCard" aria-label={g.name}>
       <div className="gameCardInner">
         <header className="gcHeader">
-          <h4>Altar of Renown</h4>
+          <h4>{g.name}</h4>
           <span className="acFamily">Golden card · Coop</span>
         </header>
         <div className="gcArt">
-          <img src={locationImage("grail")} alt="" loading="lazy" />
-          <span className="gcType">Buy victory points</span>
+          <img src={locationImage(g.art)} alt="" loading="lazy" />
+          <span className="gcType">{g.type}</span>
         </div>
         <div className="gcBody">
           <ol className="acTiers">
             {RES.map((res) => (
               <li key={res}>
                 <span className="acCost">
-                  <RichText text={`${renownPrice(game, res)} :${res}:`} />
+                  <RichText text={`${goldenPrice(game, id, res)} :${res}:`} />
                 </span>
-                <span>1 Victory point</span>
+                <span>
+                  <RichText text={g.text} />
+                </span>
               </li>
             ))}
           </ol>
           <p className="acTreasure">
             <RichText
-              text={`Each use raises that price by ${RES.map((r) => `${RENOWN_BASE[r]} :${r}:`).join(", ")}`}
+              text={`Each use raises that price by ${RES.map((r) => `${GOLDEN_BASE[r]} :${r}:`).join(", ")}`}
             />
           </p>
         </div>
@@ -71,16 +87,17 @@ function RenownCard({ game }: { game: GameState }) {
   );
 }
 
-/** The Neutral Horde: the final battle, a stack of neutral units. */
+/** The final battle: the Neutral Horde, a stack of neutral units. Not a
+ * golden card: fighting it is the player's pick for the turn. */
 function HordeCard({ game }: { game: GameState }) {
   const open = hordeUnlocked(game);
   const fights = hordeFights(game);
   return (
-    <article className={`gameCard adventureCard goldenCard${open ? "" : " locked"}`} aria-label="Neutral Horde">
+    <article className={`gameCard adventureCard finalBattle${open ? "" : " locked"}`} aria-label="Neutral Horde">
       <div className="gameCardInner">
         <header className="gcHeader">
           <h4>Neutral Horde</h4>
-          <span className="acFamily">Golden card · Final battle</span>
+          <span className="acFamily">Final battle · Coop</span>
         </header>
         <div className="gcArt">
           <img src={locationImage("cards/azure-dragons-peak")} alt="" loading="lazy" />
@@ -102,7 +119,7 @@ function HordeCard({ game }: { game: GameState }) {
               <RichText text={`Stack: ${stackText(game)}`} />
             ) : (
               `Unlocks at ${vpGoal(game)} victory points · ${fights.length} fights of ${DIFF[hardest(game)]} ${fights
-                .map((f) => ROMAN[f.level as 6 | 7])
+                .map((f) => ROMAN[f.level])
                 .join(", ")}`
             )}
           </p>
@@ -113,7 +130,10 @@ function HordeCard({ game }: { game: GameState }) {
   );
 }
 
-/** The golden cards beside the Table (Coop), and the dialog to use them. */
+type Focus = GoldenId | "horde";
+
+/** The golden cards and the final battle beside the Table (Coop), and the
+ * dialog to use them. */
 export function GoldenCards({
   game,
   onPlay,
@@ -123,23 +143,32 @@ export function GoldenCards({
   onPlay: (next: GameState) => void;
   disabled: boolean;
 }) {
-  const [focus, setFocus] = useState<"renown" | "horde" | null>(null);
+  const [focus, setFocus] = useState<Focus | null>(null);
+  // The Maelstrom: the Table slot of the card to sweep away.
+  const [target, setTarget] = useState<number | null>(null);
   const open = hordeUnlocked(game);
   const player = game.players[game.turn];
+  // The final battle takes the turn's pick; golden cards are once a turn.
+  const canFight = !disabled && hordeReady(game);
   // Once a turn: a player who used a golden card goes on to pick from the Table.
   disabled ||= !goldenReady(game);
-  const slot = (which: "renown" | "horde", label: string, enabled: boolean, card: React.ReactNode) => (
+  const show = (which: Focus | null) => {
+    setTarget(null);
+    setFocus(which);
+  };
+  const slot = (which: Focus, label: string, enabled: boolean, card: React.ReactNode) => (
     <div
+      key={which}
       className={`tableSlot goldenSlot${enabled ? "" : " inert"}`}
       role="button"
       tabIndex={enabled ? 0 : -1}
       aria-disabled={!enabled}
       aria-label={label}
-      onClick={() => enabled && setFocus(which)}
+      onClick={() => enabled && show(which)}
       onKeyDown={(e) => {
         if (enabled && (e.key === "Enter" || e.key === " ")) {
           e.preventDefault();
-          setFocus(which);
+          show(which);
         }
       }}
     >
@@ -154,13 +183,22 @@ export function GoldenCards({
     return () => window.removeEventListener("keydown", onKey);
   }, [focus]);
 
+  const pay = (id: GoldenId, res: Resource) => {
+    setFocus(null);
+    onPlay(payGolden(game, id, res, target ?? undefined));
+  };
+  const name = focus === null ? "" : focus === "horde" ? "Neutral Horde" : golden(focus).name;
+  const sweeping = focus === "maelstrom";
+
   return (
     <>
-      {slot("renown", "Use the Altar of Renown", !disabled, <RenownCard game={game} />)}
+      {goldenInPlay(game).map((id) =>
+        slot(id, `Use the ${golden(id).name}`, !disabled, <PricedCard game={game} id={id} />),
+      )}
       {slot(
         "horde",
         open ? "Fight the Neutral Horde" : "Neutral Horde, locked",
-        open && !disabled,
+        canFight,
         <HordeCard game={game} />,
       )}
       {focus && (
@@ -169,31 +207,41 @@ export function GoldenCards({
             className="focus"
             role="dialog"
             aria-modal="true"
-            aria-label={`${player.name} uses the ${focus === "renown" ? "Altar of Renown" : "Neutral Horde"}`}
+            aria-label={`${player.name} uses the ${name}`}
             onClick={(e) => e.stopPropagation()}
           >
             <p className="eyebrow">{player.name} picks</p>
-            <div className="focusCard">{focus === "renown" ? <RenownCard game={game} /> : <HordeCard game={game} />}</div>
+            <div className="focusCard">
+              {focus === "horde" ? <HordeCard game={game} /> : <PricedCard game={game} id={focus} />}
+            </div>
+            {sweeping && (
+              <div className="stealPick" role="group" aria-label="Card to sweep away">
+                <span>Sweep which card off the Table?</span>
+                <div className="filterRow">
+                  {game.table.map((t, i) =>
+                    t ? (
+                      <button
+                        key={i}
+                        type="button"
+                        className="chip"
+                        aria-pressed={target === i}
+                        onClick={() => setTarget(i)}
+                      >
+                        {cardOf(t.id).name}
+                      </button>
+                    ) : null,
+                  )}
+                </div>
+              </div>
+            )}
             <div className="focusActions">
               <button className="btnGhost" onClick={() => setFocus(null)} autoFocus>
                 Decline
               </button>
-              <div className="focusResolve" role="group" aria-label={focus === "renown" ? "Pay" : "Fight"}>
-                <span>{focus === "renown" ? "Pay" : "Fight"}</span>
-                {focus === "renown"
-                  ? RES.map((res) => (
-                      <button
-                        key={res}
-                        className="btnResolve"
-                        onClick={() => {
-                          setFocus(null);
-                          onPlay(buyRenown(game, res));
-                        }}
-                      >
-                        <RichText text={`${renownPrice(game, res)} :${res}:`} />
-                      </button>
-                    ))
-                  : HORDE_FIGHTS.map((f, i) => (
+              <div className="focusResolve" role="group" aria-label={focus === "horde" ? "Fight" : "Pay"}>
+                <span>{focus === "horde" ? "Fight" : "Pay"}</span>
+                {focus === "horde"
+                  ? HORDE_FIGHTS.map((f, i) => (
                       <button
                         key={i}
                         className="btnResolve"
@@ -204,13 +252,23 @@ export function GoldenCards({
                       >
                         <RichText text={`${f.valuables} :valuable: → ${f.units} units`} />
                       </button>
+                    ))
+                  : RES.map((res) => (
+                      <button
+                        key={res}
+                        className="btnResolve"
+                        disabled={sweeping && target === null}
+                        onClick={() => pay(focus, res)}
+                      >
+                        <RichText text={`${goldenPrice(game, focus, res)} :${res}:`} />
+                      </button>
                     ))}
               </div>
             </div>
             <p className="setupHint">
-              {focus === "renown"
-                ? "Pay and gain 1 victory point for the party. Once a turn, as well as your card from the Table; the Altar stays."
-                : "Pay, then fight the units drawn from the top of the stack on the Battlefield. Once a turn, as well as your card from the Table."}
+              {focus === "horde"
+                ? "Pay, then fight the units drawn from the top of the stack on the Battlefield. The fight is your pick for the turn, instead of a card from the Table; you may still use a golden card first."
+                : `${HINT[focus]} Once a turn, as well as your card from the Table; the card stays.`}
             </p>
           </div>
         </div>
@@ -243,6 +301,7 @@ export function HordeBattle({
         </p>
         <p className="setupHint">
           Fight them on the Battlefield. Won: they leave the stack. Lost: they go back and the stack is shuffled.
+          Either way, the fight was your pick for the turn.
         </p>
         <div className="focusActions">
           <button className="btnResolve" onClick={() => onPlay(hordeResult(game, true))} autoFocus>

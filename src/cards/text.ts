@@ -154,6 +154,8 @@ export function rewardText(r: Reward): string {
       return r.from === 1 ? `Steal ${r.n} ${RES[r.res]} from a player` : `Steal ${r.n} ${RES[r.res]} from each of 2 players`;
     case "stealIncome":
       return `Steal 1 ${RES[r.res]} income step from a player`;
+    case "again":
+      return "Pick another card from the Table";
   }
 }
 

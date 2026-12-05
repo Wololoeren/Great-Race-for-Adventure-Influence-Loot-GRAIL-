@@ -1,28 +1,32 @@
 import { DIFFICULTIES, fightUnits } from "@/cards/difficulty";
 import type { Difficulty, Level, Resource, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
-import { LENGTHS, modeOf, type CoopState, type GameState, type Length } from "./engine";
+import { LENGTHS, afterResolve, cardOf, modeOf, sweep, type CoopState, type GameState, type Length } from "./engine";
+import { GOLDEN, GOLDEN_BASE, golden, type GoldenId } from "./golden";
 import { vpFromCards } from "./scoring";
 
 /**
  * Coop: the party gathers victory points together, from Victory point cards
- * and from the Altar of Renown, a golden card that is always beside the
- * Table. At the party's goal (`vpGoal`) the Neutral Horde, a second
- * golden card, unlocks: a stack of neutral units the party must empty before
- * the last round ends. A player may use one golden card a turn, on top of
- * the card they pick from the Table. Golden cards take no slot on the Table.
+ * and from the Altar of Renown, one of the golden cards chosen at setup to
+ * lie beside the Table (golden.ts). A player may use one golden card a
+ * turn, on top of the card they pick from the Table. At the party's goal
+ * (`vpGoal`) the final battle unlocks: the Neutral Horde, a stack of neutral
+ * units the party must empty before the last round ends. Fighting it is the
+ * player's pick for the turn, instead of a card from the Table. Neither
+ * takes a slot on the Table.
  */
 
 /** The party's goal to unlock the Neutral Horde: the rounds less 3, times
- * the players, halved (rounded up). A Short game (9 rounds) of 2 players
- * asks for 6, leaving rounds to beat the Horde. */
+ * the players, halved (rounded up). A Short game (10 rounds) of 2 players
+ * asks for 7, leaving rounds to beat the Horde. */
 export function goalFor(length: Length, players: number): number {
   return Math.ceil(((LENGTHS[length] - 3) * players) / 2);
 }
 
 /** What 1 victory point costs at the Altar the first time; each purchase
- * of a kind raises that kind's price by this much again. */
-export const RENOWN_BASE: Record<Resource, number> = { gold: 5, building: 3, valuable: 1 };
+ * of a kind raises that kind's price by this much again. Every golden card
+ * has these prices. */
+export const RENOWN_BASE = GOLDEN_BASE;
 
 /** Fighting the Horde: pay 1, 2 or 3 valuables to fight 5, 4 or 3 units off
  * the top of its stack. */
@@ -38,9 +42,26 @@ function coopOf(state: GameState): CoopState {
   return state.coop ?? { bought: { gold: 0, building: 0, valuable: 0 }, fights: 0 };
 }
 
+/** The golden cards chosen at setup, in card order (not the Horde). */
+export function goldenInPlay(state: GameState): GoldenId[] {
+  const chosen = state.settings.golden ?? ["renown"];
+  return GOLDEN.filter((g) => chosen.includes(g.id)).map((g) => g.id);
+}
+
+/** How often a golden card was paid for in this resource. */
+function uses(state: GameState, id: GoldenId, res: Resource): number {
+  const coop = coopOf(state);
+  return id === "renown" ? coop.bought[res] : (coop.used?.[id]?.[res] ?? 0);
+}
+
+/** What a golden card costs now, in this resource. */
+export function goldenPrice(state: GameState, id: GoldenId, res: Resource): number {
+  return GOLDEN_BASE[res] * (uses(state, id, res) + 1);
+}
+
 /** What 1 victory point costs at the Altar now, in this resource. */
 export function renownPrice(state: GameState, res: Resource): number {
-  return RENOWN_BASE[res] * (coopOf(state).bought[res] + 1);
+  return goldenPrice(state, "renown", res);
 }
 
 /** The party's victory points: Victory point cards and the Altar. */
@@ -64,12 +85,17 @@ export function hardest(state: GameState): Difficulty {
   return chosen.at(-1) ?? "normal";
 }
 
-/** The fights the Horde is built from: a level VII fight of the hardest
- * difficulty for the first player, a level VI for the second, VII for the
- * third, and so on. */
+/** The Horde's two fight levels by game length, the higher first: a
+ * shorter game leaves less time to grow an army for it. */
+export const HORDE_LEVELS: Record<Length, [Level, Level]> = { short: [5, 4], medium: [6, 5], long: [7, 6] };
+
+/** The fights the Horde is built from, of the hardest difficulty: the
+ * length's higher level for the first player, the lower for the second, the
+ * higher for the third, and so on (VII, VI, VII... in a Long game). */
 export function hordeFights(state: GameState): { level: Level; difficulty: Difficulty }[] {
   const difficulty = hardest(state);
-  return state.players.map((_, i) => ({ level: i % 2 === 0 ? 7 : 6, difficulty }));
+  const [high, low] = HORDE_LEVELS[state.settings.length];
+  return state.players.map((_, i) => ({ level: i % 2 === 0 ? high : low, difficulty }));
 }
 
 /** The Horde's stack, top first: as built and shuffled, or as it is now. */
@@ -93,35 +119,69 @@ export function goldenReady(state: GameState): boolean {
   return !busy(state) && !state.coop?.usedThisTurn;
 }
 
+/** The player whose turn it is may fight the Horde: it is unlocked and
+ * they have a pick left (a fight takes it, like a card from the Table). */
+export function hordeReady(state: GameState): boolean {
+  return !busy(state) && hordeUnlocked(state);
+}
+
+const GLYPH: Record<Resource, string> = { gold: ":gold:", building: ":building:", valuable: ":valuable:" };
+
+/**
+ * The player whose turn it is pays for a golden card in `res`, and that
+ * card's price in `res` goes up for the next use. The Maelstrom needs the
+ * Table slot of the card it sweeps away (`index`).
+ */
+export function payGolden(prev: GameState, id: GoldenId, res: Resource, index?: number): GameState {
+  if (!goldenReady(prev) || !goldenInPlay(prev).includes(id)) return prev;
+  if (id === "maelstrom" && (index === undefined || !prev.table[index])) return prev;
+  const state: GameState = structuredClone(prev);
+  const price = goldenPrice(state, id, res);
+  const coop = (state.coop ??= coopOf(prev));
+  coop.usedThisTurn = true;
+  const player = state.players[state.turn];
+  const paid = `${player.name} paid ${price} ${GLYPH[res]} at the ${golden(id).name}`;
+  if (id === "renown") {
+    coop.bought[res] += 1;
+    player.renown = (player.renown ?? 0) + 1;
+    state.log.unshift({
+      round: state.round,
+      text: `${paid} for 1 victory point (${partyVp(state)} of ${vpGoal(state)}).`,
+    });
+    return state;
+  }
+  const used = ((coop.used ??= {})[id] ??= { gold: 0, building: 0, valuable: 0 });
+  used[res] += 1;
+  player.golden = { ...player.golden, [id]: (player.golden?.[id] ?? 0) + 1 };
+  if (id === "maelstrom") {
+    const old = state.table[index!]!.id;
+    const fresh = sweep(state, index!);
+    state.log.unshift({
+      round: state.round,
+      text: `${paid} to sweep ${cardOf(old).name} off the Table${fresh ? `; ${cardOf(fresh).name} takes its place` : ""}.`,
+      cards: fresh ? [old, fresh] : [old],
+    });
+    return state;
+  }
+  state.log.unshift({ round: state.round, text: `${paid}: ${golden(id).text}.` });
+  return state;
+}
+
 /** The player whose turn it is buys 1 victory point at the Altar, paying
  * in `res`; that price goes up for the next purchase. */
 export function buyRenown(prev: GameState, res: Resource): GameState {
-  if (!goldenReady(prev)) return prev;
-  const state: GameState = structuredClone(prev);
-  const price = renownPrice(state, res);
-  const coop = (state.coop ??= coopOf(prev));
-  coop.bought[res] += 1;
-  coop.usedThisTurn = true;
-  const player = state.players[state.turn];
-  player.renown = (player.renown ?? 0) + 1;
-  const glyph = { gold: ":gold:", building: ":building:", valuable: ":valuable:" }[res];
-  state.log.unshift({
-    round: state.round,
-    text: `${player.name} paid ${price} ${glyph} at the Altar of Renown for 1 victory point (${partyVp(state)} of ${vpGoal(state)}).`,
-  });
-  return state;
+  return payGolden(prev, "renown", res);
 }
 
 /** The player whose turn it is pays to fight the Horde: the top units of
  * its stack are drawn, and the battle is fought (see `hordeResult`). */
 export function fightHorde(prev: GameState, option: number): GameState {
   const fight = HORDE_FIGHTS[option];
-  if (!goldenReady(prev) || !fight || !hordeUnlocked(prev)) return prev;
+  if (!fight || !hordeReady(prev)) return prev;
   const state: GameState = structuredClone(prev);
   const coop = (state.coop ??= coopOf(prev));
   coop.stack = hordeStack(prev);
   coop.drawn = Math.min(fight.units, coop.stack.length);
-  coop.usedThisTurn = true;
   const player = state.players[state.turn];
   state.log.unshift({
     round: state.round,
@@ -132,7 +192,8 @@ export function fightHorde(prev: GameState, option: number): GameState {
 
 /** The battle against the Horde ended. Won: the drawn units leave the
  * stack, and an empty stack wins the game. Lost: they go back and the stack
- * is shuffled. Either way the player goes on to pick a card from the Table. */
+ * is shuffled. Either way the fight was the player's pick: the turn ends,
+ * unless they have another pick (Forced March, an extra pick). */
 export function hordeResult(prev: GameState, won: boolean): GameState {
   if (!prev.coop?.drawn || prev.over) return prev;
   const state: GameState = structuredClone(prev);
@@ -160,6 +221,7 @@ export function hordeResult(prev: GameState, won: boolean): GameState {
       text: `${player.name} lost to the Neutral Horde: the units go back and the stack is shuffled.`,
     });
   }
+  afterResolve(state);
   return state;
 }
 

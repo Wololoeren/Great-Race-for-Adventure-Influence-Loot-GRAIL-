@@ -50,7 +50,8 @@ coin, a die or a note.
 7. **Choose the first player:** everybody rolls 2 Resource dice; the highest
    total goes first.
 8. **Start the game in the app.** Enter the players in turn order, choose
-   how many cards lie on the Table (standard 4), which fight difficulties
+   how many cards lie on the Table (standard 4 in Clash; the players plus 2
+   in Coop), which fight difficulties
    to play with (below), how many
    [meta-rule augmentations](#meta-rule-augmentations) are in play each
    round (none, or 1 to 4) and, in Clash, whether to add the
@@ -76,12 +77,13 @@ one turn.
 
 | Length | Rounds |
 |---|---|
-| Short | 9 |
+| Short | 10 |
 | Medium | 13 |
 | Long | 16 |
 
-> **Proposed:** The same round counts as the official Adventure Mode. With
-> more players a round takes longer, so 5–6 players may prefer Short.
+> **Proposed:** Medium and Long match the official Adventure Mode; Short
+> has one round more. With more players a round takes longer, so 5–6
+> players may prefer Short.
 
 ## A round
 
@@ -116,8 +118,10 @@ The app shows whose turn it is.
    harder the cost, the bigger the reward. Pay or attempt one of them (see
    [Costs](#costs)).
 4. **Resolve.** Tap the tier you paid or won, take the treasure piled on
-   the card (see [Treasure](#treasure)) and gain the tier's reward. The card
-   is discarded and its slot stays empty until the next player's turn.
+   the card (see [Treasure](#treasure)) and gain the tier's reward, and
+   **1 :experience:** for resolving a card. The card is discarded and its
+   slot stays empty until the next player's turn. A failed card gives the
+   treasure but no reward and no experience.
 5. **Act.** At any time during your turn you may build in your Town, recruit
    units, play cards from your hand, use Morale cards and resolve level-ups,
    as in a normal game.
@@ -125,8 +129,9 @@ The app shows whose turn it is.
    to your Hand limit.
 7. **End your turn.** Tapping Resolve already moved the app on: every card
    left on the Table has gained its treasure and the next player's name is
-   shown. Finish your actions, then pass. (Under Forced March you may
-   resolve a second card first, or tap **End turn**.)
+   shown. Finish your actions, then pass. (After a *Pick another card*
+   reward, or under Forced March, you may resolve another card first, or
+   tap **End turn**.)
 
 You must resolve a card each turn. If you attempt a tier and fail, tap
 **Failed**: you still take the treasure, but gain no reward, and the card is
@@ -141,19 +146,26 @@ discarded.
 
 ## The Table
 
-The Table holds **4 face-up cards** as standard, whatever the number of
-players. Each card shows its name, art, the type of cost it asks, one row
-per tier (the cost and the reward), and the card's treasure. A gold coin on
-a card shows the treasure piled up on it.
+The Table holds **4 face-up cards** as standard in Clash, whatever the
+number of players. In Coop the app suggests **the players plus 2** (5 cards
+for 3 players), so the party has more to choose from. Each card shows its
+name, art, the type of cost it asks, one row per tier (the cost and the
+reward), and the card's treasure. A gold coin on a card shows the treasure
+piled up on it.
 
-You can choose 2 to 8 cards when you start the game. Every card left on the
-Table gathers treasure, so a bigger Table puts more treasure into the game.
-That is why the Table does not grow with the number of players. Some
-[meta-rule augmentations](#meta-rule-augmentations) change its size while
-they are in play.
+You can choose 2 to 10 cards when you start the game, whatever the mode.
+Every card left on the Table gathers treasure, so a bigger Table puts more
+treasure into the game. Some [meta-rule augmentations](#meta-rule-augmentations)
+change its size while they are in play.
 
-> **Proposed:** 4 cards for any number of players. Try 3 for a lean game, or
-> 5 or 6 for a rich one.
+**Clash: the first round ramps up.** A Table of more than 3 cards starts
+with 3. Each player after the first fills it up to one card more: in the
+first round of a 6-card game, the first player picks from 3, the second
+from 4, the third from 5, and from then on everybody sees 6. The first
+players can't skim the best of a full Table before the others get a turn.
+
+> **Proposed:** 4 cards in Clash for any number of players. Try 3 for a lean
+> game, or 5 or 6 for a rich one.
 
 ## Treasure
 
@@ -176,7 +188,7 @@ somebody takes it.
 
 *Example: Tree of Knowledge (treasure +1 :building: / turn) has waited 2
 turns. You pay 10 :gold: for its second tier, take 2 :building: and gain
-2 :experience:.*
+2 :experience:, and 1 :experience: more for resolving it.*
 
 A [meta-rule augmentation](#meta-rule-augmentations) can make one kind
 pile up twice as fast.
@@ -202,8 +214,9 @@ you face:
 on the Combat board with the normal combat rules, using your Hero, your units
 and your hand, and tell the app whether you won.
 
-- **Win:** gain the reward and **1 :experience:**, whatever the fight's
-  level (instead of the experience the official rules give for a fight).
+- **Win:** gain the reward and the **1 :experience:** of every card
+  resolved, whatever the fight's level (instead of the experience the
+  official rules give for a fight).
 - **Lose:** gain nothing.
 
 A card's three fights share its difficulty and climb one map tile at a
@@ -283,8 +296,8 @@ Conservatory, Pyramid, Cyclops Stockpile, Naga Bank and Dragon Utopia on
 Near tiles. Fight the bank's guards on the Combat board with the board
 game's creature bank rules. The tier says how many guards are **Stacked**:
 put 1, 2 or 4 Stack tokens on them at random, at most one each. The more
-Stacked guards, the richer the loot. Creature banks give no experience, not
-even the 1 :experience: of a won fight.
+Stacked guards, the richer the loot. Like any card resolved, a won bank
+gives 1 :experience:, and no more.
 
 The loot follows the board game's bank cards: a base reward plus more for
 every Stacked guard, with a few changes for GRAIL (Imp Cache and Dwarven
@@ -302,6 +315,7 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | Card draw | Draw cards from your Might & Magic deck. |
 | Morale | Draw 1 card from the Positive :morale: or Negative :morale_negative: Morale deck. A reward never gives more than 1. |
 | Discard pile | Search (3) your discard pile: look at 3 cards of it, take 1 into your hand and put the others back. Some rewards search more than once. |
+| Pick another card | Pick and resolve another card from the Table this turn, paying its cost as usual. Every tier whose only reward is cards from your deck (draws, searches of your discard pile) gives it, so you can play the cards you drew before your hand is redrawn. |
 | Recruit | Recruit :recruit: or reinforce :reinforce: one of your faction's units of the tier shown, at half price or for free. |
 | Neutrals | Reveal the neutral units shown and recruit 1 of them at the price shown. |
 | Named unit | Search the neutral deck for the unit named, such as Sharpshooters or Magi, and recruit it at the price shown. Shuffle the deck after. A card's tiers name better units as they climb: bronze, silver, golden. Griffins (Griffin Conservatory) are a bronze unit of the neutral deck. *Stacked*: put a Stack token on it. |
@@ -313,6 +327,12 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | Hand limit | *Permanent:* +1 :hand: Hand limit. |
 | Victory points | Points for the end of the game (below). Keep the card as a reminder. |
 | Steal | *Clash, if chosen:* take resources or an income step from other players (below). |
+
+**Recruiting from a reward needs no dwelling.** When a reward lets you
+recruit or reinforce a unit at half price or for free, you don't need the
+unit's dwelling in your Town: take the unit even if you haven't built it.
+This holds for your faction's units (Recruit) and for neutral units
+(Neutrals, Named unit).
 
 **Mines.** A mine raises one income track on your Town board: one step of
 :gold: (+5 :gold: per Resource round) or :valuable: (+1 :valuable:), or one
@@ -488,28 +508,53 @@ army as it was.
 
 ### Coop: gather renown, then beat the Neutral Horde
 
-The party wins together by beating the **Neutral Horde** before the last
-round ends. Two **golden cards** lie beside the Table in Coop. They take no
-slot and never leave. **Once a turn**, you may use one golden card as well
-as the card you pick from the Table: use it first, then pick your card.
+The party wins together by beating the **final battle**, the Neutral
+Horde, before the last round ends. Beside the Table in Coop lie the final
+battle and the **golden cards** chosen at setup (any of the five below, or
+none). They take no slot and never leave.
 
-**The Altar of Renown.** Pay **5 :gold:, 3 :building: or 1 :valuable:** for
-**1 victory point** for the party. Each time a price is paid, that price
-rises by its base amount: after buying with valuables once, the next point
-costs 2 :valuable:, then 3, then 4, and so on. The other two prices only
-rise when they are used.
+**Golden cards.** **Once a turn**, you may use one golden card as well as
+the card you pick from the Table: use it first, then pick your card. Every
+golden card costs **5 :gold:, 3 :building: or 1 :valuable:**. Each time a price is paid, that price rises by its base
+amount, on that card only: after paying a valuable at the Altar once, the
+next point costs 2 :valuable:, then 3, then 4, and so on. The other prices
+only rise when they are used.
+
+| Golden card | Each use |
+|---|---|
+| Altar of Renown | 1 victory point for the party |
+| Maelstrom | Sweep a card off the Table: it goes to the discard pile with its treasure, and the top card of the deck takes its slot at once |
+| Grand Bazaar | Visit a Trading Post :trade: |
+| Artifact Merchant | Search (2) the Artifact deck |
+| Mage Guild | Search (3) the Spell deck |
 
 **The goal: the rounds less 3, times the players, halved** (rounded up).
-2 players in a Short game (9 rounds) need 6; 3 players in a Medium game
+2 players in a Short game (10 rounds) need 7; 3 players in a Medium game
 (13 rounds) need 15. The last rounds are left for beating the Horde. The
 party's victory points come from
 Victory point cards and the Altar. When they reach the goal, the
 **Neutral Horde** unlocks. The app shows the count at the top of the Table.
+Without the Altar, the party's victory points come from Victory point cards
+alone.
 
-**The Neutral Horde** is a stack of neutral units, built from the hardest
-fight difficulty chosen at setup: a level VII fight for the first player, a
-level VI fight for the second, VII for the third, VI for the fourth, and so
-on. Make the stack from the neutral unit deck as the app shows it, and
+**The final battle: the Neutral Horde.** It is not a golden card: **fighting
+it is your pick for the turn**, instead of a card from the Table. You may
+still use a golden card first. (If a rule or a reward lets you pick more
+than one card this turn, the fight takes one of those picks.)
+
+The Horde is a stack of neutral units, built from the hardest
+fight difficulty chosen at setup, and two fight levels that grow with the
+game's length:
+
+| Length | Levels |
+|---|---|
+| Short | V and IV |
+| Medium | VI and V |
+| Long | VII and VI |
+
+The higher level is the first player's fight, the lower the second's, the
+higher the third's, and so on: in a Long game, VII, VI, VII, VI.
+Make the stack from the neutral unit deck as the app shows it, and
 shuffle it. To fight it, pay:
 
 | Pay | Fight |
@@ -519,10 +564,11 @@ shuffle it. To fight it, pay:
 | 3 :valuable: | 3 units |
 
 Fight them on the Battlefield. **Won:** those units leave the stack. **Lost:**
-they go back and the stack is shuffled. **Empty the stack and the party
-wins** at once. If the last round ends first, the party loses.
+they go back and the stack is shuffled. Either way your turn's pick is
+spent. **Empty the stack and the party wins** at once. If the last round
+ends first, the party loses.
 
-> **Proposed:** the goal per player, the Altar prices and the
+> **Proposed:** the goal per player, the golden card prices and the
 > Horde's size are a first draft, to be balanced in playtests.
 
 ## Victory points

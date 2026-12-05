@@ -1,11 +1,12 @@
 import type { TreasureKind } from "@/cards/text";
 import type { Resource, Reward } from "@/cards/types";
 import { cardOf, type Loss, type Player } from "./engine";
+import { golden, type GoldenId } from "./golden";
 
 /**
  * What a player has gained over the game: every reward of every tier they
  * resolved, added up by kind (doubled when a rule in play doubled the tier),
- * and the treasure piles they took. Dice count the dice resolved, not what
+ * 1 experience for every card resolved, and the treasure piles they took. Dice count the dice resolved, not what
  * they rolled.
  */
 
@@ -20,6 +21,9 @@ const RES_GLYPH: Record<Resource, string> = { gold: ":gold:", building: ":buildi
 const DECK_GLYPH = { artifact: ":artifact:", spell: ":magic:", ability: ":skill:" } as const;
 const DECK_NAME = { artifact: "Artifact", spell: "Spell", ability: "Ability" } as const;
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+/** Experience for every card resolved, whatever its rewards. */
+export const RESOLVED_EXP = 1;
 
 /** How a reward is counted: the line it adds to, how much, and that line's text. */
 function line(r: Reward): { key: string; n: number; text: (n: number) => string } {
@@ -75,6 +79,8 @@ function line(r: Reward): { key: string; n: number; text: (n: number) => string 
       return line({ kind: "resource", res: r.res, n: r.n * r.from });
     case "stealIncome":
       return line({ kind: "mine", res: r.res, steps: 1 });
+    case "again":
+      return { key: "again", n: 1, text: (n) => `${n} extra ${plural(n, "pick", "picks")} from the Table` };
   }
 }
 
@@ -104,6 +110,7 @@ const ORDER = [
   "statistic",
   "handLimit",
   "trade",
+  "again",
   "lost-gold",
   "lost-building",
   "lost-valuable",
@@ -132,10 +139,17 @@ export function rewardTally(player: Player): TallyLine[] {
   for (const pick of player.picks) {
     if (pick.tier === null) continue;
     for (const r of cardOf(pick.cardId).tiers[pick.tier].reward) add(r, pick.doubled ? 2 : 1);
+    // Every card resolved gives 1 experience, never doubled.
+    add({ kind: "exp", n: RESOLVED_EXP });
   }
   for (const pick of player.picks) if (pick.treasure > 0) add(treasureReward(pick.kind, pick.treasure));
   // Coop: victory points bought at the Altar of Renown.
   if (player.renown) add({ kind: "vp", n: player.renown });
+  // Coop: the other golden cards (the Maelstrom gives nothing to count).
+  for (const [id, n] of Object.entries(player.golden ?? {}) as [GoldenId, number][]) {
+    const r = golden(id).reward;
+    if (r && n) add(r, n);
+  }
   // Clash: what other players stole.
   for (const [what, n] of Object.entries(player.lost ?? {}) as [Loss, number][]) {
     if (!n) continue;

@@ -5,6 +5,9 @@ import type { Difficulty } from "@/cards/types";
 import {
   COMBAT_CARDS,
   DEFAULT_SLOTS,
+  MAX_SLOTS,
+  RAMP_START,
+  coopSlots,
   DIFFICULTIES,
   LENGTHS,
   MAX_RULES,
@@ -16,6 +19,7 @@ import {
   difficultyOf,
   doubledTiers,
   endTurn,
+  freePicks,
   newGame,
   parseSave,
   resolve,
@@ -83,16 +87,35 @@ describe("setting up", () => {
     expect(combatCount(["impossible"])).toBe(fights(["impossible"]).length);
   });
 
-  it("deals the baseline Table, the same for the same seed", () => {
-    const a = newGame(settings({ rules: 0 }));
+  it("deals the baseline Table (in Coop), the same for the same seed", () => {
+    const a = newGame(settings({ rules: 0, mode: "coop" }));
     expect(a.table).toHaveLength(DEFAULT_SLOTS);
     expect(a.table.every((t) => t?.pile === 0)).toBe(true);
-    expect(newGame(settings({ rules: 0 })).table).toEqual(a.table);
-    expect(newGame(settings({ rules: 0, seed: "OTHER" })).table).not.toEqual(a.table);
+    expect(newGame(settings({ rules: 0, mode: "coop" })).table).toEqual(a.table);
+    expect(newGame(settings({ rules: 0, mode: "coop", seed: "OTHER" })).table).not.toEqual(a.table);
   });
 
   it("lets you choose the Table size", () => {
-    expect(newGame(settings({ slots: 6, rules: 0 })).table).toHaveLength(6);
+    expect(newGame(settings({ slots: 6, rules: 0, mode: "coop" })).table).toHaveLength(6);
+  });
+
+  it("suggests the players plus 2 cards for Coop, at most MAX_SLOTS", () => {
+    expect(coopSlots(3)).toBe(5);
+    expect(coopSlots(8)).toBe(MAX_SLOTS);
+  });
+
+  it("Clash: ramps the Table up over the first round, from RAMP_START cards", () => {
+    let g = newGame(settings({ slots: 6, rules: 0 }));
+    const sizes = [g.table.length];
+    for (let i = 0; i < 3; i++) {
+      g = resolve(g, 0, null);
+      sizes.push(g.table.length);
+    }
+    // Ann sees 3, Bo 4, Cy 5; the second round starts at the full 6.
+    expect(sizes).toEqual([RAMP_START, 4, 5, 6]);
+    expect(g.round).toBe(2);
+    // A Table no bigger than RAMP_START is full from the start.
+    expect(newGame(settings({ slots: 2, rules: 0 })).table).toHaveLength(2);
   });
 });
 
@@ -138,7 +161,8 @@ describe("a turn", () => {
 
   it("ends the game after the last round", () => {
     let g = newGame(settings({ rules: 0 }));
-    for (let i = 0; i < LENGTHS.short * 3; i++) g = resolve(g, 0, 0);
+    // Failing a card ends the turn (no reward, so no extra pick).
+    for (let i = 0; i < LENGTHS.short * 3; i++) g = resolve(g, 0, null);
     expect(g.over).toBe(true);
     expect(g.round).toBe(LENGTHS.short);
     expect(g.players.every((p) => p.picks.length === LENGTHS.short)).toBe(true);
@@ -185,7 +209,8 @@ describe("meta-rule augmentations", () => {
   });
 
   it("grow the Table at once, and shrink it as cards are taken", () => {
-    let g = rigged(perTurn.slice(0, 4), perTurn.slice(4, 20), { rules: ["rule:slots+3"] });
+    // Round 2: past the Clash ramp of the first round.
+    let g = rigged(perTurn.slice(0, 4), perTurn.slice(4, 20), { rules: ["rule:slots+3"], round: 2 });
     g = resolve(g, 0, 0);
     expect(slotCount(g)).toBe(7);
     expect(g.table).toHaveLength(7);
@@ -225,7 +250,7 @@ describe("meta-rule augmentations", () => {
 
   it("add up: two rules in play both apply", () => {
     const [a, b, c, d, x, y, z] = perTurn;
-    const g = rigged([a, b, c, d], [x, y, z], { rules: ["rule:slots+2", "rule:extra-card"] });
+    const g = rigged([a, b, c, d], [x, y, z], { rules: ["rule:slots+2", "rule:extra-card"], round: 2 });
     expect(slotCount(g)).toBe(6);
     const next = resolve(g, 0, 0);
     expect(next.turn).toBe(0);
@@ -329,5 +354,34 @@ describe("saves", () => {
     expect(parseSave("{")).toBeNull();
     expect(parseSave(JSON.stringify({ ...g, v: 2 }))).toBeNull();
     expect(parseSave(JSON.stringify({ ...g, deck: ["no-such-card"] }))).toBeNull();
+  });
+});
+
+describe("card draw rewards", () => {
+  it("let a player whose tier only gives cards pick another card from the Table", () => {
+    const retreat = CARDS.find((c) => c.id === "mages-retreat")!;
+    expect(retreat.tiers.every((t) => t.reward.some((r) => r.kind === "again"))).toBe(true);
+    // A tier with resources besides the cards gives no extra pick.
+    const camp = CARDS.find((c) => c.id === "scouts-camp")!;
+    expect(camp.tiers.some((t) => t.reward.some((r) => r.kind === "again"))).toBe(false);
+
+    let g = newGame(settings({ rules: 0 }));
+    g.table[0] = { id: "mages-retreat", pile: 0 };
+    g = resolve(g, 0, 1);
+    expect(g.turn).toBe(0);
+    expect(freePicks(g)).toBe(1);
+    expect(g.log[0].text).toContain("may pick another card");
+    // The second card ends the turn; the next player starts with no extra pick.
+    g = resolve(g, g.table.findIndex((t) => t !== null), null);
+    expect(g.turn).toBe(1);
+    expect(g.extra).toBe(0);
+    expect(freePicks(g)).toBe(0);
+  });
+
+  it("can be declined by ending the turn", () => {
+    let g = newGame(settings({ rules: 0 }));
+    g.table[0] = { id: "mages-retreat", pile: 0 };
+    g = endTurn(resolve(g, 0, 0));
+    expect(g.turn).toBe(1);
   });
 });

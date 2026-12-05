@@ -5,6 +5,7 @@ import { AUGMENTATIONS } from "@/cards/augmentations";
 import { CARDS } from "@/cards/catalogue";
 import type { Difficulty, Mode } from "@/cards/types";
 import { goalFor } from "@/game/coop";
+import { GOLDEN, GOLDEN_IDS, type GoldenId } from "@/game/golden";
 import {
   COMBAT_CARDS,
   DEFAULT_SLOTS,
@@ -15,8 +16,10 @@ import {
   MIN_PLAYERS,
   MAX_SLOTS,
   MIN_SLOTS,
+  RAMP_START,
   STEAL_CARDS,
   combatCount,
+  coopSlots,
   difficultyOf,
   rounds,
   type GameState,
@@ -48,11 +51,17 @@ export default function Setup({
   onStart: (s: Settings) => void;
 }) {
   const [names, setNames] = useState(["", "", "", ""]);
-  const [slots, setSlots] = useState(DEFAULT_SLOTS);
+  // The Table size chosen, or null for the one recommended for the mode.
+  const [chosenSlots, setSlots] = useState<number | null>(null);
   const [length, setLength] = useState<Length>("medium");
   const [rules, setRules] = useState(1);
   const [mode, setMode] = useState<Mode>("clash");
+  const recommended = mode === "coop" ? coopSlots(names.length) : DEFAULT_SLOTS;
+  const slots = chosenSlots ?? recommended;
   const [steal, setSteal] = useState(false);
+  const [golden, setGolden] = useState<GoldenId[]>([...GOLDEN_IDS]);
+  const toggleGolden = (id: GoldenId) =>
+    setGolden((old) => (old.includes(id) ? old.filter((x) => x !== id) : [...old, id]));
   const [difficulties, setDifficulties] = useState<Difficulty[]>([...DIFFICULTIES]);
   const toggle = (d: Difficulty) =>
     setDifficulties((old) => (old.includes(d) ? old.filter((x) => x !== d) : [...old, d]));
@@ -97,6 +106,7 @@ export default function Setup({
             difficulties,
             seed: makeSeed(),
             ...(mode === "clash" && steal && { steal: true }),
+            ...(mode === "coop" && { golden }),
           });
         }}
       >
@@ -156,8 +166,13 @@ export default function Setup({
             </button>
           </div>
           <p className="setupHint">
-            Standard is {DEFAULT_SLOTS}, whatever the number of players. Every card left on the Table
-            gathers treasure, so more cards means more treasure in the game.
+            {mode === "coop"
+              ? `Recommended for Coop: the players plus 2 (${recommended}). `
+              : `Standard is ${DEFAULT_SLOTS}, whatever the number of players. `}
+            {mode === "clash" &&
+              slots > RAMP_START &&
+              `In the first round the Table ramps up: ${RAMP_START} cards for the first player, one more for each player after, up to ${slots}. `}
+            Every card left on the Table gathers treasure, so more cards means more treasure in the game.
           </p>
         </fieldset>
 
@@ -165,7 +180,16 @@ export default function Setup({
           <legend>Mode</legend>
           <div className="filterRow" role="group" aria-label="Mode">
             {(["clash", "coop"] as const).map((m) => (
-              <button key={m} type="button" className="chip" aria-pressed={mode === m} onClick={() => setMode(m)}>
+              <button
+                key={m}
+                type="button"
+                className="chip"
+                aria-pressed={mode === m}
+                onClick={() => {
+                  setMode(m);
+                  setSlots(null);
+                }}
+              >
                 {m === "clash" ? "Clash" : "Coop"}
               </button>
             ))}
@@ -173,8 +197,31 @@ export default function Setup({
           <p className="setupHint">
             {mode === "clash"
               ? "Every Hero for themselves. After the last round, a tournament of final battles; the most victory points wins."
-              : `The party together. Gather ${goalFor(length, names.length)} victory points as a party (the rounds less 3, times the players, halved) to unlock the Neutral Horde, then empty its stack before the last round ends. Once a turn, a player may use a golden card as well as their card.`}
+              : `The party together. Gather ${goalFor(length, names.length)} victory points as a party (the rounds less 3, times the players, halved) to unlock the final battle, the Neutral Horde, then empty its stack before the last round ends. Fighting it takes a player's turn, instead of a card from the Table. Once a turn, a player may also use a golden card.`}
           </p>
+          {mode === "coop" && (
+            <>
+              <div className="filterRow" role="group" aria-label="Golden cards">
+                {GOLDEN.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    className="chip"
+                    aria-pressed={golden.includes(g.id)}
+                    onClick={() => toggleGolden(g.id)}
+                  >
+                    {g.name}
+                    <small>{g.type}</small>
+                  </button>
+                ))}
+              </div>
+              <p className="setupHint">
+                {golden.length === 0
+                  ? "No golden cards: victory points come from Victory point cards alone."
+                  : `${golden.length} golden ${golden.length === 1 ? "card" : "cards"} beside the Table, and the final battle. Each golden card costs 5 gold, 3 building materials or 1 valuable, and that price rises every time it is paid.`}
+              </p>
+            </>
+          )}
           {mode === "clash" && (
             <>
               <div className="filterRow" role="group" aria-label="Steal cards">

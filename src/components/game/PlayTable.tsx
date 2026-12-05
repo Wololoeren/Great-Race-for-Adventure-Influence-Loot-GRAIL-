@@ -18,7 +18,9 @@ import {
   choose,
   doubledTiers,
   endTurn,
+  freePicks,
   midTurn,
+  playedThisRound,
   resolve,
   rounds,
   rulesOf,
@@ -54,6 +56,8 @@ export default function PlayTable({
   const mid = midTurn(game);
   const cards = tableCards(game).length;
   const empty = game.table.length - cards;
+  const seats = game.players.length;
+  const played = playedThisRound(game);
 
   return (
     <div className="play">
@@ -66,6 +70,11 @@ export default function PlayTable({
             <span className="hudChip turn" aria-live="polite">
               <span className="playerDot" data-seat={game.turn} /> {player.name}{" "}
               {game.offer ? "fills the Table" : mid ? "may pick another" : "to pick"}
+            </span>
+          )}
+          {!game.over && (
+            <span className="hudChip" aria-label={`${played} of ${seats} players have taken their turn this round`}>
+              {played} of {seats} played this round
             </span>
           )}
           {isCoop(game) && (
@@ -138,7 +147,13 @@ export default function PlayTable({
           <div className="playExtra" role="status">
             <p>
               <RichText
-                text={`${player.name} may resolve ${allowance(game) - (game.resolved ?? 0)} more card: pay 5 :gold:, 1 :valuable: or 3 :building: (Forced March).`}
+                text={
+                  freePicks(game) > 0
+                    ? `${player.name} may pick another card from the Table, for the card draw reward${
+                        allowance(game) - (game.resolved ?? 0) > freePicks(game) ? ", and one more by paying 5 :gold:, 1 :valuable: or 3 :building: (Forced March)" : ""
+                      }.`
+                    : `${player.name} may resolve ${allowance(game) - (game.resolved ?? 0)} more card: pay 5 :gold:, 1 :valuable: or 3 :building: (Forced March).`
+                }
               />
             </p>
             <button className="btnResolve" onClick={() => onPlay(endTurn(game))}>
@@ -331,7 +346,7 @@ function Focus({
         )}
         <p className="setupHint">
           Decline puts the card back. Resolve takes the treasure and discards the card; the next player
-          fills its slot.
+          fills its slot. Every card resolved also gives you 1 experience.
         </p>
       </div>
     </div>

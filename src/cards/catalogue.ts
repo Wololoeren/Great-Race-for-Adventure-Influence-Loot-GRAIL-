@@ -714,6 +714,14 @@ export function cardId(name: string): string {
 
 const ALL_MODES: Mode[] = ["clash", "coop"];
 
+/** Cards drawn from your deck are only worth something if you can play
+ * them: a tier whose only reward is cards from your deck (draws, searches
+ * of your discard pile) also lets you pick another card from the Table. */
+function withAgain(reward: Reward[]): Reward[] {
+  const onlyCards = reward.length > 0 && reward.every((r) => r.kind === "draw" || r.kind === "recall");
+  return onlyCards ? [...reward, { kind: "again" }] : reward;
+}
+
 function build(family: Family, permanent: boolean, [name, shape, costs, art]: Row, id: string): Card {
   return {
     id,
@@ -724,7 +732,7 @@ function build(family: Family, permanent: boolean, [name, shape, costs, art]: Ro
     modes: family === "steal" ? ["clash"] : ALL_MODES,
     copies: COPIES[id] ?? 1,
     treasure: treasureFor(shape, family, costs),
-    tiers: costs.map((cost, i) => ({ cost, reward: shapeRewards(shape, cost, i) })),
+    tiers: costs.map((cost, i) => ({ cost, reward: withAgain(shapeRewards(shape, cost, i)) })),
   };
 }
 

@@ -70,7 +70,10 @@ describe("steal cards", () => {
     expect(next.players[2].lost).toEqual({ gold: 2 });
     expect(next.players[0].picks[0].targets).toEqual([1, 2]);
     expect(next.log.find((e) => e.text.includes("stole"))?.text).toContain("stole 2 :gold: from Bo, and 2 :gold: from Cy");
-    expect(rewardTally(next.players[0])).toEqual([{ key: "res-gold", n: 4, text: "4 :gold:" }]);
+    expect(rewardTally(next.players[0])).toEqual([
+      { key: "exp", n: 1, text: "1 :experience:" },
+      { key: "res-gold", n: 4, text: "4 :gold:" },
+    ]);
     expect(rewardTally(next.players[1])).toEqual([{ key: "lost-gold", n: 2, text: "−2 :gold: stolen" }]);
     // A failed steal takes nothing and asks for nobody.
     expect(resolve(g, 0, null).players[1].lost).toBeUndefined();
@@ -87,7 +90,11 @@ describe("steal cards", () => {
     const g = withCard("corsairs");
     const next = resolve(g, 0, 2, [2]);
     expect(next.players[2].lost).toEqual({ "income-gold": 1, gold: 6 });
-    expect(rewardTally(next.players[0]).map((t) => t.text)).toEqual(["6 :gold:", "+1 :gold: income step"]);
+    expect(rewardTally(next.players[0]).map((t) => t.text)).toEqual([
+      "1 :experience:",
+      "6 :gold:",
+      "+1 :gold: income step",
+    ]);
     expect(rewardTally(next.players[2]).map((t) => t.text)).toEqual(["−6 :gold: stolen", "−1 :gold: income step (stolen)"]);
   });
 });

@@ -9,6 +9,7 @@ import { CARDS, card as cardById } from "@/cards/catalogue";
 import { treasureKind, type TreasureKind } from "@/cards/text";
 import type { Card, Cost, Difficulty, Mode, Resource, Reward, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
+import type { GoldenId } from "./golden";
 
 /**
  * The GRAIL game: a pure state machine. Every action takes a state and
@@ -28,7 +29,7 @@ import { rngFor, shuffle } from "@/lib/rng";
  * (`resolved` counts them).
  */
 
-export const LENGTHS = { short: 9, medium: 13, long: 16 } as const;
+export const LENGTHS = { short: 10, medium: 13, long: 16 } as const;
 export type Length = keyof typeof LENGTHS;
 
 /** Tier numerals, easiest first. */
@@ -36,7 +37,10 @@ export const TIER = ["I", "II", "III"] as const;
 
 export const DEFAULT_SLOTS = 4;
 export const MIN_SLOTS = 2;
-export const MAX_SLOTS = 8;
+export const MAX_SLOTS = 10;
+/** Clash: the Table's size in the first turn of the game; it grows by one
+ * card each turn of the first round, up to its full size. */
+export const RAMP_START = 3;
 
 export const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard", "impossible"];
 
@@ -73,6 +77,9 @@ export interface Settings {
   seed: string;
   /** Clash: the steal cards are shuffled in (off unless chosen). */
   steal?: boolean;
+  /** Coop: the golden cards beside the Table (golden.ts). Saves from
+   * before the choice have the Altar of Renown. */
+  golden?: GoldenId[];
 }
 
 export interface TableCard {
@@ -106,6 +113,8 @@ export interface Player {
   picks: Pick[];
   /** Coop: victory points bought at the Altar of Renown. */
   renown?: number;
+  /** Coop: how often the player used each of the other golden cards. */
+  golden?: Partial<Record<GoldenId, number>>;
   /** Clash: what steal cards took from this player. */
   lost?: Partial<Record<Loss, number>>;
 }
@@ -134,6 +143,9 @@ export interface GameState {
   offer?: string[];
   /** Cards the player whose turn it is has resolved so far. */
   resolved?: number;
+  /** Extra cards the player whose turn it is may pick this turn, earned
+   * from rewards ("Pick another card from the Table"). */
+  extra?: number;
   /** Coop: the Altar of Renown and the Neutral Horde (coop.ts). */
   coop?: CoopState;
   /** The winner of each Clash tournament battle, by battle (tournament.ts). */
@@ -160,6 +172,8 @@ export interface GameState {
 export interface CoopState {
   /** Victory points bought at the Altar of Renown, by what was paid. */
   bought: Record<Resource, number>;
+  /** The other golden cards' uses, by card and by what was paid. */
+  used?: Partial<Record<GoldenId, Record<Resource, number>>>;
   /** The Neutral Horde's stack, top first, once the party has fought it. */
   stack?: UnitTier[];
   /** Cards drawn from the top of the stack for the battle being fought. */
@@ -202,9 +216,16 @@ export function tableCards(state: GameState): TableCard[] {
   return state.table.filter((t): t is TableCard => t !== null);
 }
 
-/** How many cards a player may resolve this turn: 1, or 2 under Forced March. */
+/** How many cards a player may resolve this turn: 1, or 2 under Forced
+ * March, and one more for every "Pick another card" reward this turn. */
 export function allowance(state: GameState): number {
-  return effects(state).some((e) => e.kind === "extraCard") ? 2 : 1;
+  return (effects(state).some((e) => e.kind === "extraCard") ? 2 : 1) + (state.extra ?? 0);
+}
+
+/** Free picks the player whose turn it is has left, earned from rewards
+ * (Forced March picks are paid for). */
+export function freePicks(state: GameState): number {
+  return Math.max(0, Math.min(state.extra ?? 0, allowance(state) - (state.resolved ?? 0)));
 }
 
 /** The player whose turn it is has resolved a card and may resolve another
@@ -213,10 +234,27 @@ export function midTurn(state: GameState): boolean {
   return !state.over && (state.resolved ?? 0) > 0;
 }
 
-/** How many cards the Table holds now: the baseline, changed by the rules in play. */
+/** How many players have taken their turn this round. */
+export function playedThisRound(state: GameState): number {
+  const seats = state.players.length;
+  return (state.turn - state.first + seats) % seats;
+}
+
+/** Coop: the Table size the setup suggests, the players plus 2. */
+export function coopSlots(players: number): number {
+  return Math.min(MAX_SLOTS, players + 2);
+}
+
+/** How many cards the Table holds now: the baseline, changed by the rules
+ * in play. In the first round of a Clash game it ramps up: RAMP_START cards
+ * for the first player, one more for each player after. */
 export function slotCount(state: GameState): number {
-  const n = effects(state).reduce((sum, e) => sum + (e.kind === "slots" ? e.n : 0), state.settings.slots);
-  return Math.max(1, n);
+  const n = Math.max(
+    1,
+    effects(state).reduce((sum, e) => sum + (e.kind === "slots" ? e.n : 0), state.settings.slots),
+  );
+  if (modeOf(state) !== "clash" || state.round !== 1) return n;
+  return Math.min(n, RAMP_START + playedThisRound(state));
 }
 
 /** How much treasure a card gains each time its rate comes round: 2 when
@@ -396,6 +434,21 @@ function place(state: GameState, id: string) {
 }
 
 /**
+ * The card at `index` of the Table goes to the discard pile, with the
+ * treasure on it, and the top card of the deck takes its slot (the Maelstrom,
+ * coop.ts). Returns the new card, if the deck had one.
+ */
+export function sweep(state: GameState, index: number): string | null {
+  const t = state.table[index];
+  if (!t) return null;
+  state.discard.push(t.id);
+  state.table[index] = null;
+  const id = drawCard(state);
+  if (id !== null) state.table[index] = { id, pile: 0 };
+  return id;
+}
+
+/**
  * The player whose turn it is fills the Table: one card per empty slot, and
  * new slots when a rule made the Table bigger. A Table over its size (a
  * rule took slots away) drops its empty slots instead, so it shrinks as cards
@@ -530,6 +583,9 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
   state.table[index] = null;
   state.discard.push(c.id);
   const stolen = tier !== null && need > 0 ? takeFrom(state, c, tier, targets, doubled ? 2 : 1) : [];
+  // "Pick another card from the Table": never doubled.
+  const again = tier === null ? 0 : c.tiers[tier].reward.filter((r) => r.kind === "again").length;
+  if (again > 0) state.extra = (state.extra ?? 0) + again;
   state.log.unshift({
     round: state.round,
     text:
@@ -537,7 +593,7 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
         ? `${player.name} failed ${c.name}.`
         : `${player.name} resolved ${c.name}${c.tiers.length > 1 ? `, tier ${TIER[tier]}` : ""}${doubled ? ", reward doubled" : ""}${
             stolen.length ? `: stole ${stolen.join(", and ")}` : ""
-          }.`,
+          }${again > 0 ? ", and may pick another card" : ""}.`,
     cards: [c.id],
   });
   afterResolve(state);
@@ -545,7 +601,7 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
 }
 
 /**
- * A card (or a golden card) was resolved: the turn ends, unless the rule in
+ * A card (or the final battle) was resolved: the turn ends, unless the rule in
  * play lets the player resolve another card (Forced March).
  */
 export function afterResolve(state: GameState) {
@@ -573,6 +629,7 @@ function passTurn(state: GameState) {
     if (c.treasure.per === "turn") t.pile += gain(state, c);
   }
   state.resolved = 0;
+  state.extra = 0;
   if (state.coop) state.coop.usedThisTurn = false;
   state.turn = (state.turn + 1) % state.players.length;
   if (state.turn === state.first) endRound(state);

@@ -85,6 +85,10 @@ export function rewardValue(r: Reward): number {
       return RES[r.res] * r.n * r.from * STEAL_SWING;
     case "stealIncome":
       return INCOME_STEP[r.res] * STEAL_SWING;
+    case "again":
+      // It makes the cards drawn playable, which the draw's value already
+      // assumes; the second card is paid for as usual.
+      return 0;
     case "vp":
       // Not traded for anything else, so outside the balance model: a
       // rough figure for reports only.

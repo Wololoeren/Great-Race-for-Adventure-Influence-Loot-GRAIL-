@@ -40,11 +40,12 @@ describe("the reward tally", () => {
       pick("obelisk", 1),
     ];
     const tally = rewardTally(g.players[0]);
+    // Experience: 3, then 1 doubled, and 1 for each of the 3 cards resolved.
     expect(tally.map((t) => [t.key, t.n])).toEqual([
       ["vp", 2],
-      ["exp", 3 + 2],
+      ["exp", 3 + 2 + 3],
     ]);
-    expect(tally[1].text).toBe("5 :experience:");
+    expect(tally[1].text).toBe("8 :experience:");
     expect(rewardTally(g.players[1])).toEqual([]);
   });
 
@@ -56,6 +57,7 @@ describe("the reward tally", () => {
       { round: 2, cardId: "signal-fire", tier: null, treasure: 2, kind: "card", doubled: false },
     ];
     expect(rewardTally(g.players[0]).map((t) => [t.key, t.n])).toEqual([
+      ["exp", 1],
       ["res-gold", 11 + 4],
       ["draw", 2],
       ["search-artifact", 1],

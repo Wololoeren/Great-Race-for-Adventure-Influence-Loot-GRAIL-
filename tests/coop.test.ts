@@ -11,8 +11,12 @@ import {
   renownPrice,
   goldenReady,
   goalFor,
+  goldenInPlay,
+  goldenPrice,
+  payGolden,
   vpGoal,
 } from "@/game/coop";
+import { GOLDEN_IDS } from "@/game/golden";
 import { DEFAULT_SLOTS, DIFFICULTIES, newGame, resolve, type GameState } from "@/game/engine";
 import { rewardTally } from "@/game/tally";
 
@@ -74,33 +78,42 @@ describe("the Altar of Renown", () => {
   });
 });
 
-describe("the Neutral Horde", () => {
+describe("the final battle: the Neutral Horde", () => {
   it("unlocks at the rounds less 3, times the players, halved", () => {
-    // Short: 9 rounds. 2 players: 6 points; 4 players: 12.
-    expect(goalFor("short", 2)).toBe(6);
+    // Short: 10 rounds. 2 players: 7 points; 4 players: 14.
+    expect(goalFor("short", 2)).toBe(7);
     expect(goalFor("medium", 3)).toBe(15);
     // Rounded up: (16 - 3) x 3 / 2 = 19.5.
     expect(goalFor("long", 3)).toBe(20);
     const g = coop(4);
-    expect(vpGoal(g)).toBe(12);
+    expect(vpGoal(g)).toBe(14);
     expect(hordeUnlocked(g)).toBe(false);
-    g.players[1].renown = 11;
+    g.players[1].renown = 13;
     expect(hordeUnlocked(g)).toBe(false);
     g.players[2].renown = 1;
     expect(hordeUnlocked(g)).toBe(true);
   });
 
-  it("stacks a level VII fight, then VI, then VII... of the hardest difficulty chosen", () => {
+  it("stacks the length's higher fight level, then the lower, then the higher... of the hardest difficulty", () => {
+    // Short: levels V and IV.
     const g = unlocked(3, ["easy", "hard"]);
     expect(hordeFights(g)).toEqual([
-      { level: 7, difficulty: "hard" },
-      { level: 6, difficulty: "hard" },
-      { level: 7, difficulty: "hard" },
+      { level: 5, difficulty: "hard" },
+      { level: 4, difficulty: "hard" },
+      { level: 5, difficulty: "hard" },
     ]);
-    // Hard VII: golden, azure, azure; Hard VI: silver, silver, 3 golden.
+    // Hard V: 2 silver, 2 golden; Hard IV: 3 silver.
     const stack = hordeStack(g);
-    expect(stack).toHaveLength(3 + 5 + 3);
-    expect(stack.filter((t) => t === "azure")).toHaveLength(4);
+    expect(stack).toHaveLength(4 + 3 + 4);
+    expect(stack.filter((t) => t === "golden")).toHaveLength(4);
+    // Medium: VI and V; Long: VII and VI.
+    for (const [length, levels] of [
+      ["medium", [6, 5, 6]],
+      ["long", [7, 6, 7]],
+    ] as const) {
+      const h: GameState = { ...g, settings: { ...g.settings, length } };
+      expect(hordeFights(h).map((f) => f.level)).toEqual(levels);
+    }
   });
 
   it("draws 5, 4 or 3 units for 1, 2 or 3 valuables; a win removes them, a loss shuffles them back", () => {
@@ -113,22 +126,81 @@ describe("the Neutral Horde", () => {
     expect(buyRenown(g, "gold")).toBe(g);
     g = hordeResult(g, false);
     expect(hordeStack(g)).toHaveLength(size);
-    // The fight was the player's golden card: they still pick from the Table.
-    expect(g.turn).toBe(0);
-    expect(fightHorde(g, 0)).toBe(g);
-    g = hordeResult(fightHorde(pass(g), 2), true);
-    expect(hordeStack(g)).toHaveLength(size - 3);
+    // The fight was the player's pick for the turn: the turn passes.
     expect(g.turn).toBe(1);
+    // A golden card first, then the fight, in one turn.
+    g = buyRenown(g, "gold");
+    g = hordeResult(fightHorde(g, 2), true);
+    expect(hordeStack(g)).toHaveLength(size - 3);
+    expect(g.turn).toBe(2);
   });
 
   it("is beaten when its stack is empty: the party wins at once", () => {
     let g = unlocked(2, ["easy"]);
-    // Easy VII (1 azure) and Easy VI (5 units): 6 units.
-    expect(hordeStack(g)).toHaveLength(6);
+    // Easy V (4 units) and Easy IV (3 units): 7 units.
+    expect(hordeStack(g)).toHaveLength(7);
     g = hordeResult(fightHorde(g, 0), true);
     expect(g.over).toBe(false);
     g = hordeResult(fightHorde(pass(g), 0), true);
     expect(g.coop!.won).toBe(true);
     expect(g.over).toBe(true);
+  });
+});
+
+describe("the golden cards chosen at setup", () => {
+  const all = (): GameState => {
+    const g = coop();
+    g.settings.golden = [...GOLDEN_IDS];
+    return g;
+  };
+
+  it("are the ones chosen, the Altar alone in older saves", () => {
+    expect(goldenInPlay(coop())).toEqual(["renown"]);
+    expect(goldenInPlay(all())).toEqual(["renown", "maelstrom", "bazaar", "artifacts", "spells"]);
+    const g = coop();
+    g.settings.golden = ["spells"];
+    expect(payGolden(g, "renown", "gold")).toBe(g);
+    expect(payGolden(g, "spells", "gold")).not.toBe(g);
+  });
+
+  it("each keep their own prices, rising like the Altar's", () => {
+    let g = payGolden(all(), "bazaar", "gold");
+    expect(goldenPrice(g, "bazaar", "gold")).toBe(10);
+    expect(goldenPrice(g, "artifacts", "gold")).toBe(5);
+    expect(goldenPrice(g, "renown", "gold")).toBe(5);
+    g = payGolden(pass(g), "artifacts", "building");
+    expect(goldenPrice(g, "artifacts", "building")).toBe(6);
+    expect(g.log[0].text).toBe("P2 paid 3 :building: at the Artifact Merchant: Search (2) :artifact: Artifacts.");
+  });
+
+  it("share the once-a-turn rule with the Altar and the Horde", () => {
+    const g = payGolden(all(), "spells", "valuable");
+    expect(goldenReady(g)).toBe(false);
+    expect(payGolden(g, "renown", "gold")).toBe(g);
+    expect(g.turn).toBe(0);
+  });
+
+  it("count their rewards in the player's tally", () => {
+    let g = payGolden(all(), "bazaar", "gold");
+    do g = pass(g);
+    while (g.turn !== 0);
+    g = payGolden(g, "spells", "gold");
+    expect(rewardTally(g.players[0]).map((l) => l.text)).toEqual(
+      expect.arrayContaining(["1 :magic: Spell card", "1 :trade: Trading Post visit"]),
+    );
+  });
+
+  it("the Maelstrom sweeps a Table card to the discard pile and refills its slot", () => {
+    const g = all();
+    g.table[1]!.pile = 3;
+    const gone = g.table[1]!.id;
+    expect(payGolden(g, "maelstrom", "gold")).toBe(g);
+    const next = payGolden(g, "maelstrom", "gold", 1);
+    expect(next.discard).toContain(gone);
+    expect(next.table[1]).toEqual({ id: g.deck[0], pile: 0 });
+    expect(next.table.filter((t) => t !== null)).toHaveLength(g.table.length);
+    expect(next.turn).toBe(0);
+    expect(next.log[0].cards).toEqual([gone, g.deck[0]]);
+    expect(rewardTally(next.players[0])).toEqual([]);
   });
 });

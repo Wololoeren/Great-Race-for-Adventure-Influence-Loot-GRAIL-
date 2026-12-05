@@ -84,7 +84,11 @@ export type Reward =
   | { kind: "steal"; res: Resource; n: number; from: 1 | 2 }
   /** Clash: lower another player's income track of a resource 1 step, and
    * raise yours 1 step. */
-  | { kind: "stealIncome"; res: Resource };
+  | { kind: "stealIncome"; res: Resource }
+  /** Pick another card from the Table this turn, so the cards just drawn
+   * can be played. Given to every tier whose only reward is cards from your
+   * own deck. */
+  | { kind: "again" };
 
 export interface CardTier {
   cost: Cost;

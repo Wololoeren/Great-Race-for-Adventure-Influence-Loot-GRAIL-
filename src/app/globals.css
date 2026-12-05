@@ -2235,8 +2235,19 @@ a.btnEpic {
   cursor: default;
 }
 
-.goldenCard.locked {
+.goldenCard.locked,
+.finalBattle.locked {
   filter: grayscale(0.75) brightness(0.7);
+}
+
+/* The final battle (the Neutral Horde): not a golden card, a crimson frame. */
+.finalBattle {
+  background: linear-gradient(160deg, #ffd6cc 0%, #c4473c 22%, #4a1410 50%, #c4473c 72%, #f2a291 100%);
+  box-shadow: 0 0 0 2px #e0605a, 0 0 24px 4px rgba(220, 70, 60, 0.45);
+}
+
+.finalBattle .gcHeader h4 {
+  color: #ffc9c2;
 }
 
 .hordeDrawn {
