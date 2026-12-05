@@ -120,7 +120,8 @@ export function costTarget(c: Cost): number {
   switch (c.kind) {
     case "combat":
       return 6 + 3.5 * fightWeight(c.level, c.difficulty);
-    case "attack": {
+    case "attack":
+    case "defense": {
       // A third unit adds its Attack and a die: about 3 more strength. But
       // early on you may only have 2 units, so a 3-unit test is never worth
       // less than a 2-unit test of 4.

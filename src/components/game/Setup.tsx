@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AUGMENTATIONS } from "@/cards/augmentations";
 import { CARDS } from "@/cards/catalogue";
 import type { Difficulty, Mode } from "@/cards/types";
-import { vpPerPlayer } from "@/game/coop";
+import { goalFor } from "@/game/coop";
 import {
   COMBAT_CARDS,
   DEFAULT_SLOTS,
@@ -173,7 +173,7 @@ export default function Setup({
           <p className="setupHint">
             {mode === "clash"
               ? "Every Hero for themselves. After the last round, a tournament of final battles; the most victory points wins."
-              : `The party together. Gather ${vpPerPlayer(length)} victory points per player (the rounds less one) to unlock the Neutral Horde, then empty its stack before the last round ends.`}
+              : `The party together. Gather ${goalFor(length, names.length)} victory points as a party (the rounds less 3, times the players, halved) to unlock the Neutral Horde, then empty its stack before the last round ends. Once a turn, a player may use a golden card as well as their card.`}
           </p>
           {mode === "clash" && (
             <>

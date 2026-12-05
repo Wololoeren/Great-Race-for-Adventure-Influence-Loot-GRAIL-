@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- static export, no image optimiser */
-import type { CSSProperties } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import RichText, { Glyph } from "./RichText";
 import { locationImage } from "@/lib/locations";
 import {
@@ -29,6 +29,7 @@ import type { Card } from "@/cards/types";
 const TONE: Record<string, string> = {
   combat: "combat",
   attack: "combat",
+  defense: "combat",
   power: "event power",
   pay: "event pay",
   discard: "event",
@@ -41,6 +42,8 @@ export default function AdventureCard({
   pile,
   doubled,
   tilt = 0,
+  onTier,
+  picked,
 }: {
   card: Card;
   /** Treasure piled up on the card while it waited: shown on the coin. */
@@ -48,6 +51,10 @@ export default function AdventureCard({
   /** Tiers whose reward a rule in play doubles (three-tier cards only). */
   doubled?: number[];
   tilt?: number;
+  /** Makes the tier rows tappable: resolves (or picks) that tier. */
+  onTier?: (tier: number) => void;
+  /** The tier picked so far, highlighted. */
+  picked?: number | null;
 }) {
   const first = card.tiers[0].cost;
   const family = FAMILY[card.family];
@@ -74,7 +81,26 @@ export default function AdventureCard({
         <div className="gcBody">
           <ol className="acTiers">
             {card.tiers.map((t, i) => (
-              <li key={i} className={doubled?.includes(i) ? "acDoubled" : undefined}>
+              <li
+                key={i}
+                className={
+                  [doubled?.includes(i) && "acDoubled", onTier && "acPick", picked === i && "acPicked"]
+                    .filter(Boolean)
+                    .join(" ") || undefined
+                }
+                {...(onTier && {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-label": `Resolve tier ${["I", "II", "III"][i] ?? i + 1}`,
+                  onClick: () => onTier(i),
+                  onKeyDown: (e: KeyboardEvent) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onTier(i);
+                    }
+                  },
+                })}
+              >
                 <span className="acCost" title={costText(t.cost).replace(/:[a-z_]+:/g, "").trim()}>
                   <RichText text={costChip(t.cost)} />
                 </span>

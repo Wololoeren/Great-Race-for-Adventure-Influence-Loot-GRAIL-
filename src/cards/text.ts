@@ -42,6 +42,8 @@ export function costKind(c: Cost): string {
       return `${bank(c.bank).guards} · Stacked`;
     case "attack":
       return c.units === 3 ? "Attack · 3 units" : "Attack · 2 units";
+    case "defense":
+      return c.units === 3 ? "Defense · 3 units" : "Defense · 2 units";
     case "power":
       return "Power";
     case "pay":
@@ -59,6 +61,7 @@ export function costChip(c: Cost): string {
     case "combat":
       return fightUnits(c.level, c.difficulty).map(UNIT).join("");
     case "attack":
+    case "defense":
     case "power":
       return String(c.power);
     case "pay":
@@ -79,6 +82,8 @@ export function costText(c: Cost): string {
       return `Fight ${ROMAN[c.level]} ${DIFFICULTY_NAME[c.difficulty]}: ${costChip(c)}`;
     case "attack":
       return `:attack: Attack strength ${c.power} with ${c.units} units`;
+    case "defense":
+      return `Defense strength ${c.power} with ${c.units} units`;
     case "power":
       return `:empower: Power strength ${c.power}`;
     case "pay":

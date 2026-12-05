@@ -36,6 +36,9 @@ export function fight(...cells: string[]): Cost[] {
 }
 const atk = (...p: number[]): Cost[] => p.map((power) => ({ kind: "attack", units: 2, power }));
 const atk3 = (...p: number[]): Cost[] => p.map((power) => ({ kind: "attack", units: 3, power }));
+/* Defense strength: like Attack strength, with the units' Defense. */
+const def = (...p: number[]): Cost[] => p.map((power) => ({ kind: "defense", units: 2, power }));
+const def3 = (...p: number[]): Cost[] => p.map((power) => ({ kind: "defense", units: 3, power }));
 const pow = (...p: number[]): Cost[] => p.map((power) => ({ kind: "power", power }));
 const pay = (res: Resource, ...n: number[]): Cost[] => n.map((k) => ({ kind: "pay", res, n: k }));
 const disc = (what: HandCard, ...n: number[]): Cost[] => n.map((k) => ({ kind: "discard", what, n: k }));
@@ -128,6 +131,8 @@ const fixed = bankLoot;
 const xp = (n: number): Reward => ({ kind: "exp", n });
 type Metal = "bronze" | "silver" | "golden";
 const reinforce = (tier: Metal): Reward => ({ kind: "recruit", tier, price: "free", reinforce: true });
+/* Reveal `choices` neutral units of a tier, recruit 1 at half price. */
+const neutralHalf = (tier: Metal, choices: number): Reward => ({ kind: "neutral", tier, choices, price: "half" });
 const recruitHalf = (tier: Metal): Reward => ({ kind: "recruit", tier, price: "half", reinforce: false });
 /* A unit of each tier, nothing more: a free reinforcement, or a recruit at half price. */
 const REINFORCE_LADDER = fixed([reinforce("bronze")], [reinforce("silver")], [reinforce("golden")]);
@@ -251,7 +256,7 @@ const DECK: FamilyRows[] = [
       ["Lich Sepulchre", spells(2), F[12]],
       ["Shipwreck Survivor", artifacts(2), atk(4, 8, 10), "shipwreck_survivor"],
       ["Black Market", artifacts(5), pay("gold", 6, 12, 18), "black_market"],
-      ["Ruined Keep", artifacts(2), atk(3, 6, 9)],
+      ["Ruined Keep", artifacts(2), def(3, 6, 9)],
       ["Relic Vault", artifacts(6), pow(4, 6, 8)],
       ["Buried Cache", artifacts(3), atk3(4, 10, 13)],
       ["Shrine of Magic Incantation", spells(2), disc("statistic", 1, 2, 3), "shrine_of_magic_incantation"],
@@ -287,7 +292,7 @@ const DECK: FamilyRows[] = [
       ["Abandoned Quarry", S.building, F[13]],
       ["Wagon", S.building, pay("gold", 3, 6, 10)],
       ["Wood Elf Glade", S.building, disc("statistic", 1, 2, 3)],
-      ["Ore Cart", S.building, atk3(4, 8, 11)],
+      ["Ore Cart", S.building, def3(4, 8, 11)],
       ["Mystical Garden", S.valuable, pow(3, 4, 5), "mystical_garden"],
       ["Gem Cache", S.valuable, F[4]],
       ["Sulfur Vent", S.valuable, atk(4, 8, 11)],
@@ -296,7 +301,7 @@ const DECK: FamilyRows[] = [
       ["Windmill", S.windmill, atk3(4, 9, 13), "windmill"],
       ["Goblin Cache", S.mixed, F[2]],
       ["Dwarven Vault", S.mixed, F[7]],
-      ["Ore Stockpile", S.mixed, atk(4, 7, 10)],
+      ["Ore Stockpile", S.mixed, def(4, 7, 10)],
       ["Gorgon Cellars", S.mixed, F[14]],
       ["Gremlin Workshop", S.building, F[1]],
       ["Wyvern Cliffs", fixed([gold(4)], [val(2), gold(2)], [val(4), gold(2)]), F[5]],
@@ -304,7 +309,7 @@ const DECK: FamilyRows[] = [
       ["Sunken Vault", S.mixed, F[8]],
       ["Sea Barrel", S.resDice, pay("building", 2, 4, 6), "sea_barrel"],
       ["Abandoned Wagon", S.resDice, disc("any", 1, 3, 5)],
-      ["Windswept Ruins", S.resDice, atk(4, 7, 10)],
+      ["Windswept Ruins", S.resDice, def(4, 7, 10)],
       ["Catacombs", S.treasureDice, F[5]],
       ["Dragon Graveyard", S.treasureDice, F[10]],
       ["Lost Barrow", S.treasureDice, pow(3, 4, 5)],
@@ -319,7 +324,7 @@ const DECK: FamilyRows[] = [
       ["Monolith", S.exp, atk(3, 5, 7)],
       ["Duelist's Ring", S.exp, atk(4, 7, 9)],
       ["Battlefield", S.exp, F[2]],
-      ["Garrison Drill", S.exp, atk3(4, 8, 11)],
+      ["Garrison Drill", S.exp, def3(4, 8, 11)],
       ["Old Mentor", S.exp, disc("specialty", 1, 2, 3)],
       ["Hero's Statue", S.exp, pay("building", 2, 4, 6)],
       ["Ancient Tome", S.exp, disc("spell", 1, 2, 3)],
@@ -332,7 +337,7 @@ const DECK: FamilyRows[] = [
       ["Gnoll Den", { f: "exp", levels: [1, 2, 3] }, F[12]],
       ["Wyvern Nest", S.exp, F[14]],
       ["Bone Fields", S.exp, F[17]],
-      ["Lizard Swamp", S.exp, atk(4, 7, 10)],
+      ["Lizard Swamp", S.exp, def(4, 7, 10)],
       ["Hall of Heroes", S.exp, pow(3, 5, 7)],
       ["Battle Memorial", S.exp, sac()],
     ],
@@ -349,7 +354,7 @@ const DECK: FamilyRows[] = [
       ["Mirror Lake", S.drawRecall, disc("spell", 1, 2, 3)],
       ["Redwood Observatory", S.drawExp, pow(2, 4, 6), "redwood_observatory"],
       ["Signal Fire", S.drawExp, F[2]],
-      ["Strategist's Tent", S.drawExp, atk3(4, 9, 13)],
+      ["Strategist's Tent", S.drawExp, def3(4, 9, 13)],
       ["Explorer's Lodge", S.drawExp, pay("gold", 3, 6, 10)],
       ["Tavern", S.drawMorale, pay("gold", 4, 8, 12), "tavern"],
       ["Bard's Rest", S.drawMorale, pow(2, 3, 5)],
@@ -398,7 +403,7 @@ const DECK: FamilyRows[] = [
     family: "recruit",
     rows: [
       ["Refugee Camp", S.recruitHalf, pay("gold", 4, 8, 12)],
-      ["Barracks", S.recruitHalf, atk(4, 6, 8)],
+      ["Barracks", S.recruitHalf, def(4, 6, 8)],
       ["Militia Muster", S.recruitHalf, disc("any", 2, 3, 4)],
       ["Recruiting Tent", S.recruitHalf, pow(2, 4, 6)],
       ["Garrison", S.recruitFree, F[2]],
@@ -419,13 +424,13 @@ const DECK: FamilyRows[] = [
     rows: [
       ["Elemental Conflux", S.neutral3, F[6], "elemental_conflux"],
       ["Wandering Band", S.neutral2, pay("gold", 5, 10, 15)],
-      ["Mercenary Outpost", S.neutral2, atk(4, 7, 9)],
+      ["Mercenary Outpost", S.neutral2, def(4, 7, 9)],
       ["Creature Den", S.neutral3, F[4]],
       ["Beast Pens", S.neutral3, atk(4, 8, 10)],
       ["Mercenary Guild", S.neutral3, pay("building", 2, 4, 6)],
       ["Freelancer's Guild", S.neutral4, pay("gold", 4, 8, 12)],
       ["Summoning Circle", S.neutral4, pow(4, 6, 8)],
-      ["Pegasus Meadow", S.neutral2, F[1]],
+      ["Pegasus Meadow", fixed([neutralHalf("bronze", 2)], [neutralHalf("bronze", 3)], [neutralHalf("silver", 2)]), F[1]],
       // Rare: Far, Near, Centre.
       ["Azure Dragon's Peak", S.neutral4, F[20]],
     ],
@@ -437,7 +442,7 @@ const DECK: FamilyRows[] = [
       ["Mercenary Camp", S.stack, F[5]],
       ["Sentinel Tower", S.stack, F[3]],
       ["Fencing Hall", S.stack, atk(4, 8, 12)],
-      ["Shield Wall", S.stack, disc("artifact", 1, 2, 3)],
+      ["Shield Wall", S.stack, def(4, 7, 11)],
       ["Swiftwind Shrine", S.stack, pow(2, 4, 6)],
       ["Healer's Hut", S.stack, pay("gold", 3, 8, 22)],
       ["Gladiator Pit", S.stack, F[7]],

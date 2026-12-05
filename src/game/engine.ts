@@ -168,6 +168,8 @@ export interface CoopState {
   fights: number;
   /** The party emptied the stack. */
   won?: boolean;
+  /** The player whose turn it is used a golden card (once a turn). */
+  usedThisTurn?: boolean;
 }
 
 /* --------------------------------------------------------------- lookups */
@@ -571,6 +573,7 @@ function passTurn(state: GameState) {
     if (c.treasure.per === "turn") t.pile += gain(state, c);
   }
   state.resolved = 0;
+  if (state.coop) state.coop.usedThisTurn = false;
   state.turn = (state.turn + 1) % state.players.length;
   if (state.turn === state.first) endRound(state);
   if (state.over) return;

@@ -201,7 +201,7 @@ Every card has `modes: ["clash", "coop"]`, and the app filters by it.
 | Mode | Endgame | What the app does |
 |---|---|---|
 | Clash | **Tournament, then victory points** | Seeds at random; a knockout for 4 or 8 players, a ring (everybody fights twice) for the rest; records winners, 2 VP per battle won, then the score table. Most VP wins. |
-| Coop | **Victory points** | The party gathers VP equal to the rounds less one, per player (cards + the Altar of Renown golden card) to unlock the final battle. |
+| Coop | **Victory points** | The party gathers (rounds − 3) × players ÷ 2 VP (cards + the Altar of Renown golden card) to unlock the final battle. |
 | Coop | **Final battle: the Neutral Horde** | A golden card: a stack of neutral units (VII/VI fights of the hardest difficulty, alternating per player). Pay 1/2/3 :valuable: to fight 5/4/3 of them; empty the stack to win. |
 
 ---

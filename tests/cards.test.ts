@@ -23,6 +23,7 @@ const SET_BY_HAND = [
   "hill-fort",
   "war-machine-factory",
   "smithy",
+  "pegasus-meadow",
 ];
 const tiers = CARDS.flatMap((card) => card.tiers.map((tier, i) => ({ card, tier, i })));
 const label = (name: string, i: number) => `${name} tier ${i + 1}`;
@@ -102,11 +103,19 @@ describe("the adventure deck", () => {
     expect(rare.length).toBeLessThanOrEqual(others.length / 8);
   });
 
-  it("starts every three-tier Attack strength card at 4 or less", () => {
+  it("starts every three-tier Attack or Defense strength card at 4 or less", () => {
     for (const c of CARDS.filter((c) => c.tiers.length === 3)) {
       const first = c.tiers[0].cost;
-      if (first.kind === "attack") expect(first.power, c.name).toBeLessThanOrEqual(4);
+      if (first.kind === "attack" || first.kind === "defense") expect(first.power, c.name).toBeLessThanOrEqual(4);
     }
+  });
+
+  it("has Defense strength cards, priced as Attack strength", () => {
+    const defense = CARDS.filter((c) => c.tiers[0].cost.kind === "defense");
+    expect(defense).toHaveLength(10);
+    const atk = { kind: "attack", units: 2, power: 7 } as const;
+    expect(costTarget({ ...atk, kind: "defense" })).toBe(costTarget(atk));
+    expect(costText({ kind: "defense", units: 3, power: 8 })).toBe("Defense strength 8 with 3 units");
   });
 
   it("climbs named units in tier, and never gives an azure unit for free or before the last tier", () => {

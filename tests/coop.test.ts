@@ -9,6 +9,8 @@ import {
   hordeUnlocked,
   partyVp,
   renownPrice,
+  goldenReady,
+  goalFor,
   vpGoal,
 } from "@/game/coop";
 import { DEFAULT_SLOTS, DIFFICULTIES, newGame, resolve, type GameState } from "@/game/engine";
@@ -25,6 +27,9 @@ const coop = (players = 3, difficulties: Difficulty[] = [...DIFFICULTIES]): Game
     seed: "PARTY",
   });
 
+/** The player whose turn it is fails the first card on the Table: the turn passes. */
+const pass = (g: GameState) => resolve(g, g.table.findIndex((t) => t !== null), null);
+
 /** A Coop game whose party has reached its goal. */
 const unlocked = (players = 3, difficulties?: Difficulty[]): GameState => {
   const g = coop(players, difficulties);
@@ -39,8 +44,8 @@ describe("the Altar of Renown", () => {
     g = buyRenown(g, "valuable");
     expect(renownPrice(g, "valuable")).toBe(2);
     expect(renownPrice(g, "gold")).toBe(5);
-    g = buyRenown(g, "valuable");
-    g = buyRenown(g, "gold");
+    g = buyRenown(pass(g), "valuable");
+    g = buyRenown(pass(g), "gold");
     expect(renownPrice(g, "valuable")).toBe(3);
     expect(renownPrice(g, "gold")).toBe(10);
     expect(partyVp(g)).toBe(3);
@@ -48,11 +53,18 @@ describe("the Altar of Renown", () => {
     expect(rewardTally(g.players[0])).toEqual([{ key: "vp", n: 1, text: "1 Victory point" }]);
   });
 
-  it("is the player's card for the turn, and takes no slot on the Table", () => {
+  it("is used once a turn, on top of the card picked from the Table, and takes no slot", () => {
     const g = coop();
     const next = buyRenown(g, "gold");
-    expect(next.turn).toBe(1);
-    expect(next.table).toEqual(g.table.map((t) => (t ? { ...t, pile: t.pile + 1 } : t)));
+    // Still the same player's turn, the Table untouched: they go on to pick a card.
+    expect(next.turn).toBe(0);
+    expect(next.table).toEqual(g.table);
+    expect(goldenReady(next)).toBe(false);
+    expect(buyRenown(next, "valuable")).toBe(next);
+    // The card from the Table ends the turn as usual; the next player may use one again.
+    const after = pass(next);
+    expect(after.turn).toBe(1);
+    expect(goldenReady(after)).toBe(true);
   });
 
   it("is not in Clash", () => {
@@ -63,14 +75,16 @@ describe("the Altar of Renown", () => {
 });
 
 describe("the Neutral Horde", () => {
-  it("unlocks at the rounds less one, in victory points per player", () => {
-    // Short: 9 rounds, so 8 points per player.
+  it("unlocks at the rounds less 3, times the players, halved", () => {
+    // Short: 9 rounds. 2 players: 6 points; 4 players: 12.
+    expect(goalFor("short", 2)).toBe(6);
+    expect(goalFor("medium", 3)).toBe(15);
+    // Rounded up: (16 - 3) x 3 / 2 = 19.5.
+    expect(goalFor("long", 3)).toBe(20);
     const g = coop(4);
-    expect(vpGoal(g)).toBe(32);
-    expect(vpGoal(newGame({ ...g.settings, players: ["A", "B", "C"] }))).toBe(24);
-    expect(vpGoal(newGame({ ...g.settings, length: "long" }))).toBe(60);
+    expect(vpGoal(g)).toBe(12);
     expect(hordeUnlocked(g)).toBe(false);
-    g.players[1].renown = 31;
+    g.players[1].renown = 11;
     expect(hordeUnlocked(g)).toBe(false);
     g.players[2].renown = 1;
     expect(hordeUnlocked(g)).toBe(true);
@@ -99,10 +113,12 @@ describe("the Neutral Horde", () => {
     expect(buyRenown(g, "gold")).toBe(g);
     g = hordeResult(g, false);
     expect(hordeStack(g)).toHaveLength(size);
-    expect(g.turn).toBe(1);
-    g = hordeResult(fightHorde(g, 2), true);
+    // The fight was the player's golden card: they still pick from the Table.
+    expect(g.turn).toBe(0);
+    expect(fightHorde(g, 0)).toBe(g);
+    g = hordeResult(fightHorde(pass(g), 2), true);
     expect(hordeStack(g)).toHaveLength(size - 3);
-    expect(g.turn).toBe(2);
+    expect(g.turn).toBe(1);
   });
 
   it("is beaten when its stack is empty: the party wins at once", () => {
@@ -111,7 +127,7 @@ describe("the Neutral Horde", () => {
     expect(hordeStack(g)).toHaveLength(6);
     g = hordeResult(fightHorde(g, 0), true);
     expect(g.over).toBe(false);
-    g = hordeResult(fightHorde(g, 0), true);
+    g = hordeResult(fightHorde(pass(g), 0), true);
     expect(g.coop!.won).toBe(true);
     expect(g.over).toBe(true);
   });

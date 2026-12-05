@@ -26,6 +26,8 @@ export type Cost =
   | { kind: "combat"; level: Level; difficulty: Difficulty }
   /** Attack strength: 2 or 3 units' Attack + 1 Attack die each, at least `power`. */
   | { kind: "attack"; units: 2 | 3; power: number }
+  /** Defense strength: 2 or 3 units' Defense + 1 Attack die each, at least `power`. */
+  | { kind: "defense"; units: 2 | 3; power: number }
   /** Power strength: Empower from cards discarded from hand + 1 Attack die. */
   | { kind: "power"; power: number }
   /** Pay resources. */

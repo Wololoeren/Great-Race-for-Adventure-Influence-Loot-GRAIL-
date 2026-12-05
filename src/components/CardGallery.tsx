@@ -12,6 +12,7 @@ type CostKind = Cost["kind"];
 const COSTS: { kind: CostKind; label: string }[] = [
   { kind: "combat", label: "Combat" },
   { kind: "attack", label: "Attack" },
+  { kind: "defense", label: "Defense" },
   { kind: "power", label: "Power" },
   { kind: "pay", label: "Pay" },
   { kind: "discard", label: "Discard" },

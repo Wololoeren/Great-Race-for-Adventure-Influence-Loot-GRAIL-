@@ -267,7 +267,13 @@ function Focus({
       >
         <p className="eyebrow">{player.name} picks</p>
         <div className="focusCard">
-          <AdventureCard card={asPlayed(game, c)} pile={t.pile} doubled={doubledTiers(game, c)} />
+          <AdventureCard
+            card={asPlayed(game, c)}
+            pile={t.pile}
+            doubled={doubledTiers(game, c)}
+            onTier={pickTier}
+            picked={stealing}
+          />
         </div>
         <p className="focusTake">
           {t.pile > 0 ? (

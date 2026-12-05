@@ -18,6 +18,7 @@ import {
   hordeResult,
   hordeStack,
   hordeUnlocked,
+  goldenReady,
   partyVp,
   renownPrice,
   stackCounts,
@@ -125,6 +126,8 @@ export function GoldenCards({
   const [focus, setFocus] = useState<"renown" | "horde" | null>(null);
   const open = hordeUnlocked(game);
   const player = game.players[game.turn];
+  // Once a turn: a player who used a golden card goes on to pick from the Table.
+  disabled ||= !goldenReady(game);
   const slot = (which: "renown" | "horde", label: string, enabled: boolean, card: React.ReactNode) => (
     <div
       className={`tableSlot goldenSlot${enabled ? "" : " inert"}`}
@@ -206,8 +209,8 @@ export function GoldenCards({
             </div>
             <p className="setupHint">
               {focus === "renown"
-                ? "Pay and gain 1 victory point for the party. This is your card for the turn; the Altar stays."
-                : "Pay, then fight the units drawn from the top of the stack on the Battlefield. This is your card for the turn."}
+                ? "Pay and gain 1 victory point for the party. Once a turn, as well as your card from the Table; the Altar stays."
+                : "Pay, then fight the units drawn from the top of the stack on the Battlefield. Once a turn, as well as your card from the Table."}
             </p>
           </div>
         </div>

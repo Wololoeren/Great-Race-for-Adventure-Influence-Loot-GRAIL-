@@ -237,6 +237,18 @@ units**.
    you choose a stunned unit for a test, its Attack counts as 0; then remove
    the token.
 
+### Defense strength
+
+Like Attack strength, but your units hold the line: pick 2 units (or 3, as
+the ribbon says), roll 1 Attack die for each, and add the dice to the
+chosen units' **Defense**. If the total is equal to or higher than the
+tier's number, gain the reward. Tier I always asks 4 or less. If you fail,
+stun one of the units that took part, as for Attack strength (a stunned
+unit's Defense counts as 0 in its next test).
+
+> **Proposed:** Defense strength asks the same numbers as Attack strength.
+> If units' Defense runs lower than their Attack, its numbers come down.
+
 ### Power strength
 
 Like Attack strength, with magic. Discard any cards from your hand and add up
@@ -478,8 +490,8 @@ army as it was.
 
 The party wins together by beating the **Neutral Horde** before the last
 round ends. Two **golden cards** lie beside the Table in Coop. They take no
-slot, never leave, and using one is your card for the turn (as resolving a
-Table card would be).
+slot and never leave. **Once a turn**, you may use one golden card as well
+as the card you pick from the Table: use it first, then pick your card.
 
 **The Altar of Renown.** Pay **5 :gold:, 3 :building: or 1 :valuable:** for
 **1 victory point** for the party. Each time a price is paid, that price
@@ -487,9 +499,10 @@ rises by its base amount: after buying with valuables once, the next point
 costs 2 :valuable:, then 3, then 4, and so on. The other two prices only
 rise when they are used.
 
-**The goal: the rounds less one, in victory points per player.** A Short game
-(9 rounds) asks for 8 per player, Medium (13) for 12 and Long (16) for 15:
-3 players in a Short game need 24. The party's victory points come from
+**The goal: the rounds less 3, times the players, halved** (rounded up).
+2 players in a Short game (9 rounds) need 6; 3 players in a Medium game
+(13 rounds) need 15. The last rounds are left for beating the Horde. The
+party's victory points come from
 Victory point cards and the Altar. When they reach the goal, the
 **Neutral Horde** unlocks. The app shows the count at the top of the Table.
 
@@ -589,6 +602,7 @@ has any.
 | Tier | One of the three cost-and-reward rows on a card. |
 | Treasure | What a card gathers while it waits on the Table; whoever picks the card takes it. |
 | Attack strength | Your units' Attack plus your Attack dice. |
+| Defense strength | Your units' Defense plus your Attack dice. |
 | Power strength | The Empower of the cards you discard, plus an Attack die. |
 | Permanent | A card you keep for the rest of the game, such as +1 Hand limit. |
 | Stunned | A unit with a Paralysis token: its Attack counts as 0 in your next test. |
