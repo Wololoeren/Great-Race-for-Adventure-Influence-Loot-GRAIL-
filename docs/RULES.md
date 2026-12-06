@@ -330,7 +330,7 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | Resources | :gold:, :building: and :valuable: from the bank. |
 | Dice | Roll the Resource :resource: or Treasure :treasure: dice shown, then resolve the number shown: "Roll 4, resolve 3" means you choose 3 of the 4 dice. There are only 3 Treasure dice, so a Treasure roll is at most "Roll 3, resolve 2". |
 | Experience | Move up the experience track; level up as normal. |
-| Search | Search (*n*) the Artifact, Spell or Ability deck: draw *n* cards, take 1 into your hand and put the rest on that deck's discard pile, in any order you like. Some rewards search more than once. |
+| Search | Search (*n*) the Artifact, Spell or Ability deck: draw *n* cards, take 1 into your hand and put the rest on that deck's discard pile, in any order you like. A count in front repeats only that Search: "2× Search (5)" is two Searches of 5, not the whole tier twice. |
 | Card draw | Draw cards from your Might & Magic deck. |
 | Morale | Draw 1 card from the Positive :morale: or Negative :morale_negative: Morale deck. A reward never gives more than 1. |
 | Discard pile | Search (3) your discard pile: look at 3 cards of it, take 1 into your hand and put the others back. Some rewards search more than once. |
@@ -342,6 +342,7 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | Empowered Ability token | Swap one of your Ability cards for its Empowered version. |
 | Empowered Statistic | Swap 1 or 2 of your Statistic cards for their Empowered versions (Star Axis). |
 | Trading Post | Visit a Trading Post :trade: (below). |
+| War Machine Factory | Visit a War Machine Factory (below). |
 | Mine | Raise an income track and gain one step of it at once (below). |
 | Hand limit | *Permanent:* +1 :hand: Hand limit. |
 | Victory points | Points for the end of the game (below). Keep the card as a reminder. |
@@ -363,7 +364,8 @@ Tier I loots its stock (resources of its kind), tier II takes the mine, and
 tier III takes the mine with a little more.
 
 **Azure units** are never free. Only the hardest tier of a card can give
-one, at half price, such as the last tier of the Crystal Dragon Lair.
+one, at half price, such as the last tier of the Crystal Dragon Lair, or at
+full price, such as the last tier of the Creature Den.
 
 **Hand limit cards** are permanent: keep them in front of you for the rest of
 the game. You may own any number of them. Every tier gives +1 :hand: Hand
@@ -390,7 +392,13 @@ cancels a Negative one. That is why a reward gives at most 1 Morale card.
   1 :building: for 1 :gold:, 3 :building: for 1 :valuable:;
 - send any resources to other players;
 - sell cards from your hand for 1 :gold: each. Sold cards are removed from
-  the game.
+  the game;
+- buy a war machine at its higher price, as in the standard rules.
+
+**War Machine Factory.** Buy 1 war machine at its lower price. Nothing else
+is for sale there. Four cards send you there, one of each cost type, each
+with other rewards beside it: the War Machine Factory (pay), the Gremlin
+Workshop (fight), the Barracks (Defense) and the Commander's Tent (Power).
 
 ### Steal cards
 
@@ -534,9 +542,10 @@ Beside the Table in Coop lie the final battle and the **golden cards** chosen at
 leave.
 
 **Choosing the golden cards.** At setup, choose how many golden cards to
-play with (0 to 28), then whether they are **random** (the app draws that
-many from the 28 when the game starts) or **specific** (you pick exactly
-that many).
+play with (0 to 36), then whether they are **random** (the app draws that
+many from the 36 when the game starts) or **specific** (you pick exactly
+that many). The picker shows the card you last pointed at or tapped, so
+you can read it before you choose.
 
 **Golden cards.** **Once a turn**, you may use one golden card as well as
 the card you pick from the Table, **before or after** it, or only one of
@@ -545,11 +554,14 @@ grays them all out until the next player's turn; once you resolve your card
 from the Table, its slot shows empty and the rest of the Table grays out.
 The app waits until you have done both, or tap **End turn**.
 
-There are seven golden rewards, and each comes in **four costs**: Pay,
+There are nine golden rewards, and each comes in **four costs**: Pay,
 Attack, Defense and Power. They look like the Table's cards: the cost of
-each tier in a medallion, the cost type on the ribbon under the art. Every
-tier of a golden card gives the same reward: the tiers are three ways to
-pay for it.
+each tier in a medallion, the cost type on the ribbon under the art. Most
+golden cards give the same reward on every tier: the tiers are three ways
+to pay for it. The Imperial Treasury and the Pillar of Prowess give a
+reward **per tier**: the tier you win, or the resource you pay (gold for
+the first, building materials for the second, valuables for the third),
+picks which.
 
 | Golden card | Each use |
 |---|---|
@@ -560,6 +572,8 @@ pay for it.
 | Mage Guild | Search (3) the Spell deck |
 | War Academy | Search (2) the Ability deck |
 | Library of Lore | 1 :experience: |
+| Imperial Treasury | Raise an income track 1 step, with nothing paid at once: tier I :gold:, tier II :building:, tier III :valuable: |
+| Pillar of Prowess | Tier I: gain a Statistic card. Tier II: remove a Statistic card in your hand from the game, then gain the same Statistic card Empowered. Tier III: gain an Empowered Statistic card |
 
 **Pay.** The tiers are **5 :gold:, 3 :building: or 1 :valuable:**. Each
 time a price is paid, that price rises by its base amount, on that card
@@ -621,8 +635,9 @@ they go back and the stack is shuffled. Either way your turn's pick is
 spent. **Empty the stack and the party wins** at once. If the last round
 ends first, the party loses.
 
-**Choosing the final battle.** At setup, mark the factions you own, and which of them the players are
-using. The factions you own and nobody plays are **available**. With 3 or
+**Choosing the final battle.** At setup, mark the factions you own (all
+are marked to start with: untick the ones you lack), and which of them the
+players are using. The factions you own and nobody plays are **available**. With 3 or
 more available, the final battle is the Faction Alliance: the app draws 3
 of them at random when the game starts. With fewer, it is the Neutral Horde.
 

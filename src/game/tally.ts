@@ -1,7 +1,7 @@
 import type { TreasureKind } from "@/cards/text";
 import type { Resource, Reward } from "@/cards/types";
 import { cardOf, type Loss, type Player } from "./engine";
-import { golden, type GoldenId } from "./golden";
+import { golden, goldenReward, type GoldenId } from "./golden";
 
 /**
  * What a player has gained over the game: every reward of every tier they
@@ -70,6 +70,16 @@ function line(r: Reward): { key: string; n: number; text: (n: number) => string 
       return { key: "statistic", n: r.n, text: (n) => `${n} Statistic ${plural(n, "card", "cards")} empowered` };
     case "trade":
       return { key: "trade", n: 1, text: (n) => `${n} :trade: Trading Post ${plural(n, "visit", "visits")}` };
+    case "statCard":
+      return r.how === "gain"
+        ? { key: "statGain", n: 1, text: (n) => `${n} Statistic ${plural(n, "card", "cards")} gained` }
+        : r.how === "empower"
+          ? line({ kind: "statistic", n: 1 })
+          : { key: "statEmpowered", n: 1, text: (n) => `${n} Empowered Statistic ${plural(n, "card", "cards")} gained` };
+    case "warMachine":
+      return { key: "warMachine", n: 1, text: (n) => `${n} War Machine Factory ${plural(n, "visit", "visits")}` };
+    case "income":
+      return line({ kind: "mine", res: r.res, steps: 1 });
     case "mine":
       return { key: `mine-${r.res}`, n: r.steps, text: (n) => `+${n} ${RES_GLYPH[r.res]} income ${plural(n, "step", "steps")}` };
     case "handLimit":
@@ -107,9 +117,12 @@ const ORDER = [
   "reinforce",
   "stack",
   "empowered",
+  "statGain",
   "statistic",
+  "statEmpowered",
   "handLimit",
   "trade",
+  "warMachine",
   "again",
   "lost-gold",
   "lost-building",
@@ -149,6 +162,13 @@ export function rewardTally(player: Player): TallyLine[] {
   for (const [id, n] of Object.entries(player.golden ?? {}) as [GoldenId, number][]) {
     const r = golden(id).reward;
     if (r && n) add(r, n);
+  }
+  // Coop: golden cards with a reward per tier.
+  for (const [id, ns] of Object.entries(player.goldenTiers ?? {}) as [GoldenId, number[]][]) {
+    ns.forEach((n, tier) => {
+      const r = goldenReward(id, tier);
+      if (r && n) add(r, n);
+    });
   }
   // Clash: what other players stole.
   for (const [what, n] of Object.entries(player.lost ?? {}) as [Loss, number][]) {

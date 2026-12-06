@@ -9,8 +9,10 @@ import { vpFromCards } from "@/game/scoring";
 import { locationImage } from "@/lib/locations";
 import { TIER, cardOf, type GameState } from "@/game/engine";
 import {
+  RESOURCES,
   STRENGTH_UNITS,
   golden,
+  goldenText,
   type GoldenCost,
   type GoldenId,
   type GoldenKind,
@@ -60,11 +62,16 @@ const HINT: Record<GoldenKind, string> = {
   renown: "gain 1 victory point for the party.",
   maelstrom:
     "pick 2 cards on the Table: they go to the discard pile with their treasure, and new cards from the deck take their slots.",
-  bazaar: "visit a Trading Post: trade at the Trade Table, send resources or sell cards from your hand.",
+  bazaar:
+    "visit a Trading Post: trade at the Trade Table, send resources, sell cards from your hand or buy a war machine at its higher price.",
   artifacts: "Search (2) the Artifact deck: draw 2 cards, take 1 and put the other on the discard pile.",
   spells: "Search (3) the Spell deck: draw 3 cards, take 1 and put the others on the discard pile.",
   abilities: "Search (2) the Ability deck: draw 2 cards, take 1 and put the other on the discard pile.",
   experience: "gain 1 experience.",
+  income:
+    "raise an income track 1 step, with nothing paid at once: gold on the first, building materials on the second, valuables on the third.",
+  statistics:
+    "gain a Statistic card on the first, empower one from your hand on the second (remove it, gain it back Empowered), or gain an Empowered one on the third.",
 };
 
 /** How a golden card is paid for, in its dialog. */
@@ -399,6 +406,7 @@ export function GoldenCards({
                         onClick={() => test(focus, i)}
                       >
                         Tier {TIER[i]}
+                        {golden(focus).tiers && <RichText text={` → ${goldenText(focus, i)}`} />}
                       </button>
                     ))}
                     <button className="btnResolve failed" onClick={() => test(focus, null)}>
@@ -425,7 +433,9 @@ export function GoldenCards({
                         disabled={sweeping && targets.length !== need}
                         onClick={() => pay(focus, res)}
                       >
-                        <RichText text={`${goldenPrice(game, focus, res)} :${res}:`} />
+                        <RichText
+                          text={`${goldenPrice(game, focus, res)} :${res}:${golden(focus).tiers ? ` → ${goldenText(focus, RESOURCES.indexOf(res))}` : ""}`}
+                        />
                       </button>
                     ))}
               </div>

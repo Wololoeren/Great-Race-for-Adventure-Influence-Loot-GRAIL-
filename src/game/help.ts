@@ -12,7 +12,7 @@ import {
   tableCards,
   type GameState,
 } from "./engine";
-import { golden, type GoldenId } from "./golden";
+import { RESOURCES, golden, type GoldenId } from "./golden";
 import { RESOLVED_EXP } from "./tally";
 
 /**
@@ -92,8 +92,20 @@ export function rewardSteps(r: Reward): string[] {
       return [`Swap ${plural(r.n, "one of your Statistic cards", `${r.n} of your Statistic cards`)} for the Empowered version.`];
     case "trade":
       return [
-        "Visit a Trading Post :trade:: for the rest of your turn, trade with the bank at the Trade Table, send resources to other players, or sell cards from your hand for 1 :gold: each.",
+        "Visit a Trading Post :trade:: for the rest of your turn, trade with the bank at the Trade Table, send resources to other players, sell cards from your hand for 1 :gold: each, or buy a war machine at its higher price.",
       ];
+    case "statCard":
+      return [
+        r.how === "gain"
+          ? "Gain a Statistic card, as when you level up, and put it into your hand."
+          : r.how === "empower"
+            ? "Remove a Statistic card in your hand from the game, then gain the same Statistic card as its Empowered version, into your hand."
+            : "Gain an Empowered Statistic card, as when you level up but Empowered, and put it into your hand.",
+      ];
+    case "warMachine":
+      return ["Visit a War Machine Factory: you may buy 1 war machine at its lower price. Nothing else is for sale there."];
+    case "income":
+      return [`Raise your ${RES[r.res]} income track 1 step on your Town board. Nothing is paid at once.`];
     case "mine":
       return [
         `Raise your ${RES[r.res]} income track ${plural(r.steps, "1 step", `${r.steps} steps`)} on your Town board, and take one step's worth from the bank at once: ${incomeStep(r.res)}.`,
@@ -185,9 +197,17 @@ export function resolveSteps(state: GameState, index: number, tier: number | nul
  * at a tier or failed. */
 export type GoldenUse = { res: Resource } | { tier: number | null };
 
-/** A golden card's reward, as steps at the table. */
-export function goldenRewardSteps(id: GoldenId): string[] {
+/** A golden card's reward, as steps at the table: at `tier` (for a paid
+ * card, the tier of the resource paid), or, for a card with a reward per
+ * tier, every tier's. */
+export function goldenRewardSteps(id: GoldenId, tier?: number): string[] {
   const g = golden(id);
+  if (g.tiers) {
+    if (tier !== undefined) return rewardSteps(g.tiers[tier]);
+    return g.tiers.flatMap((r, i) =>
+      rewardSteps(r).map((s) => `${g.cost === "pay" ? `Paid in ${RES[RESOURCES[i]]}` : `Tier ${TIER[i]}`}: ${s}`),
+    );
+  }
   if (g.kind === "renown") return ["The party gains 1 victory point. The app counts it."];
   if (g.kind === "maelstrom") {
     return ["The app put the cards you chose in the discard pile and dealt new ones in their slots: nothing to take."];
@@ -201,14 +221,14 @@ export function goldenSteps(state: GameState, id: GoldenId, use: GoldenUse): str
   if ("res" in use) {
     return [
       `Pay ${goldenPrice(state, id, use.res)} ${RES[use.res]} ${RES_NAME[use.res]} to the bank.`,
-      ...goldenRewardSteps(id),
+      ...goldenRewardSteps(id, RESOURCES.indexOf(use.res)),
     ];
   }
   if (use.tier === null) {
     const fail = g.cost === "pay" ? null : failStep(g.cost);
     return [...(fail ? [fail] : []), "No reward."];
   }
-  return goldenRewardSteps(id);
+  return goldenRewardSteps(id, use.tier);
 }
 
 /** What the player whose turn it was may do next, after a move. */
@@ -282,14 +302,14 @@ export function pileHelp(state: GameState, index: number): string | null {
 }
 
 /** A strength golden card's tiers now, for the help: each a test, each
- * giving the card's reward. */
+ * giving the card's reward (or its own). */
 export function goldenTierHelp(state: GameState, id: GoldenId): TierHelp[] {
   const g = golden(id);
   if (g.cost === "pay") return [];
   return goldenCard(state, id).tiers.map((tier, i) => ({
     label: `Tier ${TIER[i]}`,
     cost: costLine(tier.cost),
-    steps: goldenRewardSteps(id),
+    steps: goldenRewardSteps(id, i),
     doubled: false,
   }));
 }

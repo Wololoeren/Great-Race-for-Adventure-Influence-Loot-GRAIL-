@@ -1400,6 +1400,26 @@ section + section {
     radial-gradient(circle at 60% 60%, #7fe6b0, #1e7a4c 55%, #0d3320);
 }
 
+/* Defense tests are swamp green, Fortress's colour: the most defensive
+   faction of the base game. Darker and muddier than the pay emerald. */
+.gameCard.defense {
+  --glow: rgba(160, 180, 80, 0.5);
+}
+
+.defense .gcArt {
+  border-color: #3b4a1c;
+}
+
+.defense .gcType {
+  background: linear-gradient(180deg, #5c6e2a, #1c260c);
+}
+
+.defense .gcGem {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 60% 60%, #b9c879, #4e6122 55%, #1c260c);
+}
+
 .adventureCard .gcType {
   white-space: nowrap;
 }
@@ -2758,6 +2778,60 @@ a.btnEpic {
 @media (max-width: 520px) {
   .goldenPickRow {
     grid-template-columns: 1fr;
+  }
+}
+
+/* The specific picker, with the card last hovered or tapped beside it. */
+.goldenPickWrap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 18px;
+}
+
+.goldenPreview {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.goldenPreview .gameCard {
+  cursor: default;
+}
+
+.goldenPreview .gameCard:hover {
+  transform: none;
+}
+
+.goldenPreview figcaption {
+  font-family: var(--display);
+  color: var(--gold-1);
+  font-size: 13px;
+  text-align: center;
+  max-width: 212px;
+}
+
+.goldenPreview.inline {
+  display: none;
+  position: static;
+  grid-column: 1 / -1;
+}
+
+/* Narrow screens: the card under the row you tapped, not beside the picker. */
+@media (max-width: 760px) {
+  .goldenPickWrap {
+    grid-template-columns: 1fr;
+  }
+
+  .goldenPreview.side {
+    display: none;
+  }
+
+  .goldenPreview.inline {
+    display: grid;
   }
 }
 

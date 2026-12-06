@@ -1,3 +1,4 @@
+import { rewardText } from "@/cards/text";
 import type { Card, Cost, Resource, Reward } from "@/cards/types";
 import { rngFor, sample } from "@/lib/rng";
 
@@ -6,16 +7,29 @@ import { rngFor, sample } from "@/lib/rng";
  * Neutral Horde beside them is the final battle, not a golden card; see
  * coop.ts.)
  *
- * There are seven rewards, and each comes in four costs:
+ * There are nine rewards, and each comes in four costs:
  * - **Pay:** 5 gold, 3 building materials or 1 valuable (`GOLDEN_BASE`); each
  *   use raises that price by as much again, for that card and resource only.
  * - **Attack, Defense or Power strength:** a test of three tiers
  *   (`STRENGTH_BASE`), each giving the same reward; each win raises that tier
  *   by `STRENGTH_STEP`, for that card only. The tiers are three ways to pay,
  *   like the three resources.
+ *
+ * Most give the same reward on every tier. The Imperial Treasury and the
+ * Pillar of Prowess give one reward per tier (`tiers`): the price paid, or
+ * the tier won, picks which.
  */
 
-export type GoldenKind = "renown" | "maelstrom" | "bazaar" | "artifacts" | "spells" | "abilities" | "experience";
+export type GoldenKind =
+  | "renown"
+  | "maelstrom"
+  | "bazaar"
+  | "artifacts"
+  | "spells"
+  | "abilities"
+  | "experience"
+  | "income"
+  | "statistics";
 export type StrengthCost = "attack" | "defense" | "power";
 export type GoldenCost = "pay" | StrengthCost;
 
@@ -36,6 +50,9 @@ export interface Golden {
    * Altar (victory points, counted apart) and the Maelstrom (it changes the
    * Table). */
   reward: Reward | null;
+  /** A reward for each tier instead (gold, building materials, valuables
+   * for a paid one; tier I, II, III for a strength one). */
+  tiers?: readonly [Reward, Reward, Reward];
   /** The reward in card text. */
   text: string;
 }
@@ -96,6 +113,30 @@ const KINDS: Omit<Golden, "id" | "cost" | "label">[] = [
     text: "Search (2) :skill: Abilities",
   },
   { kind: "experience", name: "Library of Lore", art: "library", reward: { kind: "exp", n: 1 }, text: "1 :experience:" },
+  {
+    kind: "income",
+    name: "Imperial Treasury",
+    art: "cards/royal-charter",
+    reward: null,
+    tiers: [
+      { kind: "income", res: "gold" },
+      { kind: "income", res: "building" },
+      { kind: "income", res: "valuable" },
+    ],
+    text: "Income +1 step: :gold: on tier I, :building: on tier II, :valuable: on tier III",
+  },
+  {
+    kind: "statistics",
+    name: "Pillar of Prowess",
+    art: "cards/hall-of-legends",
+    reward: null,
+    tiers: [
+      { kind: "statCard", how: "gain" },
+      { kind: "statCard", how: "empower" },
+      { kind: "statCard", how: "empowered" },
+    ],
+    text: "A Statistic card: gain one on tier I, empower one from your hand on tier II, gain an Empowered one on tier III",
+  },
 ];
 
 export const GOLDEN: Golden[] = KINDS.flatMap((k) => [
@@ -117,7 +158,21 @@ export function golden(id: GoldenId): Golden {
   return GOLDEN.find((g) => g.id === id)!;
 }
 
-const RESOURCES: Resource[] = ["gold", "building", "valuable"];
+/** What a golden card gives at a tier (for a paid one, the tier of the
+ * resource paid): that tier's reward, or the card's one reward. */
+export function goldenReward(id: GoldenId, tier: number): Reward | null {
+  const g = golden(id);
+  return g.tiers ? g.tiers[tier] : g.reward;
+}
+
+/** That reward in card text. */
+export function goldenText(id: GoldenId, tier: number): string {
+  const g = golden(id);
+  return g.tiers ? rewardText(g.tiers[tier]) : g.text;
+}
+
+/** A paid golden card's three prices, in tier order. */
+export const RESOURCES: Resource[] = ["gold", "building", "valuable"];
 
 /** A golden card's three tiers the first time: its prices in gold, building
  * materials and valuables, or its strength tests. */
@@ -128,10 +183,9 @@ export function goldenBase(id: GoldenId): number[] {
 
 /** A golden card as a card, to draw it like the Table's: its tiers cost
  * `numbers` (the three prices, or the three tests), each giving the card's
- * reward. Without numbers, as it starts the game. */
+ * reward (or its own). Without numbers, as it starts the game. */
 export function goldenAsCard(id: GoldenId, numbers: number[] = goldenBase(id)): Card {
   const g = golden(id);
-  const reward = g.reward ? [g.reward] : [];
   const cost = g.cost;
   const costs = numbers.map(
     (n, i): Cost =>
@@ -146,7 +200,10 @@ export function goldenAsCard(id: GoldenId, numbers: number[] = goldenBase(id)): 
     name: g.name,
     family: "victory",
     art: g.art,
-    tiers: costs.map((c) => ({ cost: c, reward })),
+    tiers: costs.map((c, i) => {
+      const r = goldenReward(id, i);
+      return { cost: c, reward: r ? [r] : [] };
+    }),
     treasure: { reward: { kind: "resource", res: "gold", n: 1 }, per: "turn" },
     permanent: false,
     modes: ["coop"],

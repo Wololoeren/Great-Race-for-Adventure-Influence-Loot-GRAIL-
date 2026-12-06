@@ -12,6 +12,7 @@ import {
   goldenReady,
   goalFor,
   goldenInPlay,
+  goldenCard,
   goldenPrice,
   goldenTest,
   maelstromCount,
@@ -168,8 +169,8 @@ describe("the golden cards chosen at setup", () => {
 
   it("are the ones chosen, the Altar alone in older saves", () => {
     expect(goldenInPlay(coop())).toEqual(["renown"]);
-    // 7 rewards, each paid for or won with an Attack, Defense or Power test.
-    expect(goldenInPlay(all())).toHaveLength(28);
+    // 9 rewards, each paid for or won with an Attack, Defense or Power test.
+    expect(goldenInPlay(all())).toHaveLength(36);
     expect(goldenInPlay(all()).slice(0, 5)).toEqual([
       "renown",
       "renown-attack",
@@ -262,6 +263,27 @@ describe("the golden cards chosen at setup", () => {
     g = pass(g);
     expect(testGolden(g, "maelstrom-defense", 0)).toBe(g);
     expect(testGolden(g, "maelstrom-defense", 0, [0, 1]).table[0]!.id).toBe(g.deck[0]);
+  });
+
+  it("the Imperial Treasury and the Pillar of Prowess give a reward per tier: the price paid or the tier won picks it", () => {
+    let g = payGolden(all(), "income", "building");
+    expect(g.log[0].text).toBe("P1 paid 3 :building: at the Imperial Treasury: :building: income +1 step.");
+    expect(rewardTally(g.players[0]).map((l) => l.text)).toEqual(
+      expect.arrayContaining(["+1 :building: income step"]),
+    );
+    g = testGolden(pass(g), "statistics-power", 1);
+    expect(g.log[0].text).toBe(
+      "P2 won tier II at the Pillar of Prowess (Power): Empower a Statistic card from your hand.",
+    );
+    expect(rewardTally(g.players[1]).find((l) => l.key === "statistic")?.n).toBe(1);
+    g = testGolden(pass(g), "statistics-attack", 2);
+    expect(rewardTally(g.players[2]).find((l) => l.key === "statEmpowered")?.n).toBe(1);
+    // The card shows each tier's own reward.
+    expect(goldenCard(g, "income").tiers.map((t) => t.reward[0])).toEqual([
+      { kind: "income", res: "gold" },
+      { kind: "income", res: "building" },
+      { kind: "income", res: "valuable" },
+    ]);
   });
 
   it("the Maelstrom replaces 2 Table cards: both are discarded, then refilled from the deck", () => {

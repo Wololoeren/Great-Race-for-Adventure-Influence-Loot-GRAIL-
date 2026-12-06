@@ -13,7 +13,11 @@ import { GLYPHS } from "@/lib/glyphs";
 import { locationPath } from "@/lib/locations";
 
 /* Cards priced by hand, off the balance model: see the balance test. */
+/* An azure unit at full price, nothing more: worth little in the model,
+ * since the price is most of the unit, but it is the best unit there is. */
+const AZURE_FULL = ["elemental-conflux", "creature-den"];
 const SET_BY_HAND = [
+  ...AZURE_FULL,
   "gnoll-den",
   "mentors-hall",
   "wyvern-cliffs",
@@ -175,6 +179,13 @@ describe("the adventure deck", () => {
     }
   });
 
+  it("sends you to a War Machine Factory from 4 cards, one of each cost type, mixed with other rewards", () => {
+    const cards = CARDS.filter((c) => c.tiers.some((t) => t.reward.some((r) => r.kind === "warMachine")));
+    expect(cards).toHaveLength(4);
+    expect(new Set(cards.map((c) => c.tiers[0].cost.kind)).size).toBe(4);
+    for (const c of cards) for (const t of c.tiers) expect(t.reward.length, c.name).toBeGreaterThan(1);
+  });
+
   it("fights each creature bank with 1, 2 and 4 Stacked guards", () => {
     for (const c of CARDS.filter((c) => c.family === "bank")) {
       expect(c.tiers.map((t) => (t.cost.kind === "bank" ? t.cost.stacked : 0)), c.name).toEqual([1, 2, 4]);
@@ -198,7 +209,7 @@ describe("balance", () => {
   });
 
   it("makes every next tier worth more", () => {
-    for (const c of CARDS) {
+    for (const c of CARDS.filter((c) => !AZURE_FULL.includes(c.id))) {
       const values = c.tiers.map((t) => rewardsValue(t.reward));
       for (let i = 1; i < values.length; i++) expect(values[i], label(c.name, i)).toBeGreaterThan(values[i - 1]);
     }

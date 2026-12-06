@@ -104,6 +104,8 @@ const S = {
   reinforceHalf: { f: "recruit", reinforce: true, price: "half" },
   neutral2: { f: "neutral", choices: 2 },
   neutral3: { f: "neutral", choices: 3 },
+  /* Its hardest tier: an azure unit at full price, nothing more. */
+  neutral3Azure: { f: "neutral", choices: 3, azureFull: true },
   neutral4: { f: "neutral", choices: 4 },
   stack: { f: "stack" },
   stackAzure: { f: "stack", azure: true },
@@ -124,6 +126,9 @@ const abilities = (reveal: number): Shape => ({ f: "search", deck: "ability", re
 const hoard = (reveal: number): Shape => ({ f: "hoard", reveal });
 /** Named units, one per tier: bronze, silver, golden (or azure, last). */
 const units = (...ids: string[]): Shape => ({ f: "unit", units: ids });
+/* A War Machine Factory visit on top of a card's usual rewards (four cards
+ * only, one of each cost type: pay, fight, Defense and Power). */
+const warMachine = (shape: Shape): Shape => ({ f: "warMachine", with: shape });
 /* A creature bank's rewards, one list per tier (1, 2 and 4 Stacked guards). */
 const bankLoot = (...tiers: Reward[][]): Shape => ({ f: "fixed", tiers });
 /* Rewards set by hand, never topped up. */
@@ -303,7 +308,7 @@ const DECK: FamilyRows[] = [
       ["Dwarven Vault", S.mixed, F[7]],
       ["Ore Stockpile", S.mixed, def(4, 7, 10)],
       ["Gorgon Cellars", S.mixed, F[14]],
-      ["Gremlin Workshop", S.building, F[1]],
+      ["Gremlin Workshop", warMachine(S.building), F[1]],
       ["Wyvern Cliffs", fixed([gold(4)], [val(2), gold(2)], [val(4), gold(2)]), F[5]],
       ["Cyclops Camp", S.mixed, F[6]],
       ["Sunken Vault", S.mixed, F[8]],
@@ -403,7 +408,7 @@ const DECK: FamilyRows[] = [
     family: "recruit",
     rows: [
       ["Refugee Camp", S.recruitHalf, pay("gold", 4, 8, 12)],
-      ["Barracks", S.recruitHalf, def(4, 6, 8)],
+      ["Barracks", warMachine(S.recruitHalf), def(4, 6, 8)],
       ["Militia Muster", S.recruitHalf, disc("any", 2, 3, 4)],
       ["Recruiting Tent", S.recruitHalf, pow(2, 4, 6)],
       ["Garrison", S.recruitFree, F[2]],
@@ -411,9 +416,9 @@ const DECK: FamilyRows[] = [
       ["Guard Post", S.recruitFree, F[4]],
       ["Prison", S.recruitFree, F[5], "prison"],
       ["Stables", S.reinforceHalf, atk(3, 5, 7), "stables"],
-      ["Commander's Tent", S.reinforceHalf, pow(1, 3, 5)],
+      ["Commander's Tent", warMachine(S.reinforceHalf), pow(2, 3, 5)],
       ["Hill Fort", REINFORCE_LADDER, pay("gold", 1, 6, 12), "hill_fort"],
-      ["War Machine Factory", REINFORCE_LADDER, pay("building", 1, 3, 7), "war_machine_factory"],
+      ["War Machine Factory", warMachine(REINFORCE_LADDER), pay("building", 1, 3, 7), "war_machine_factory"],
       ["Smithy", REINFORCE_LADDER, pay("valuable", 1, 3, 5)],
       ["Training Camp", REINFORCE_LADDER, F[13]],
       ["Dendroid Thicket", RECRUIT_HALF_LADDER, F[13]],
@@ -422,10 +427,10 @@ const DECK: FamilyRows[] = [
   {
     family: "neutral",
     rows: [
-      ["Elemental Conflux", S.neutral3, F[6], "elemental_conflux"],
+      ["Elemental Conflux", S.neutral3Azure, F[6], "elemental_conflux"],
       ["Wandering Band", S.neutral2, pay("gold", 5, 10, 15)],
       ["Mercenary Outpost", S.neutral2, def(4, 7, 9)],
-      ["Creature Den", S.neutral3, F[4]],
+      ["Creature Den", S.neutral3Azure, F[4]],
       ["Beast Pens", S.neutral3, atk(4, 8, 10)],
       ["Mercenary Guild", S.neutral3, pay("building", 2, 4, 6)],
       ["Freelancer's Guild", S.neutral4, pay("gold", 4, 8, 12)],

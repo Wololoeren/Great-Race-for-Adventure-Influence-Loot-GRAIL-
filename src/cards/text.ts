@@ -29,7 +29,9 @@ const ONE: Record<SearchDeck, string> = { artifact: "1 :artifact:", spell: "1 Sp
 const STEP: Record<Resource, string> = { gold: "5 :gold:", building: "2 :building:", valuable: "1 :valuable:" };
 const DIFFICULTY_NAME = { easy: "Easy", normal: "Normal", hard: "Hard", impossible: "Impossible" } as const;
 const an = (t: UnitTier) => (t === "azure" ? "an" : "a");
-const times = (n: number) => (n === 1 ? "" : n === 2 ? ", twice" : `, ${n} times`);
+/* "2× Search (5) Artifacts": the count goes in front, so it is plain that
+ * only that reward repeats, not the whole tier. */
+const times = (n: number) => (n === 1 ? "" : `${n}× `);
 
 /* ------------------------------------------------------------------ costs */
 
@@ -113,13 +115,13 @@ export function rewardText(r: Reward): string {
     case "exp":
       return `${r.n} :experience:`;
     case "search":
-      return r.reveal === 1 ? ONE[r.deck] : `Search (${r.reveal}) ${DECK[r.deck]}${times(r.times)}`;
+      return r.reveal === 1 ? ONE[r.deck] : `${times(r.times)}Search (${r.reveal}) ${DECK[r.deck]}`;
     case "draw":
       return `Draw ${r.n} ${r.n === 1 ? "card" : "cards"}`;
     case "morale":
       return `${r.n} ${r.positive ? ":morale:" : ":morale_negative:"}`;
     case "recall":
-      return `Search (3) your discard pile${times(r.n)}`;
+      return `${times(r.n)}Search (3) your discard pile`;
     case "recruit": {
       const verb = r.reinforce ? ":reinforce: Reinforce" : ":recruit: Recruit";
       const price = r.price === "free" ? "for free" : "at half price";
@@ -142,10 +144,20 @@ export function rewardText(r: Reward): string {
       return (r.n ?? 1) === 1 ? "Empowered Ability token :skill:" : `${r.n} Empowered Ability tokens :skill:`;
     case "statistic":
       return r.n === 1 ? "Empower 1 Statistic card" : `Empower ${r.n} Statistic cards`;
+    case "statCard":
+      return r.how === "gain"
+        ? "Gain a Statistic card"
+        : r.how === "empower"
+          ? "Empower a Statistic card from your hand"
+          : "Gain an Empowered Statistic card";
     case "trade":
       return "Visit a Trading Post :trade:";
+    case "warMachine":
+      return "Visit a War Machine Factory";
     case "mine":
       return r.steps === 1 ? `${RES[r.res]} income +1 step` : `${RES[r.res]} income +${r.steps} steps`;
+    case "income":
+      return `${RES[r.res]} income +1 step`;
     case "handLimit":
       return "+1 :hand: Hand limit";
     case "vp":

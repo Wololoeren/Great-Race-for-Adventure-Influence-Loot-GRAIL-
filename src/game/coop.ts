@@ -20,10 +20,12 @@ import {
   GOLDEN,
   GOLDEN_BASE,
   MAELSTROM_CARDS,
+  RESOURCES,
   STRENGTH_BASE,
   STRENGTH_STEP,
   golden,
   goldenAsCard,
+  goldenText,
   type GoldenId,
 } from "./golden";
 import { vpFromCards } from "./scoring";
@@ -216,7 +218,7 @@ function usable(prev: GameState, id: GoldenId, targets: number[]): boolean {
 
 /** The player whose turn it is gains a golden card's reward; `how` begins
  * the log line ("Ann paid 5 :gold: at the Maelstrom"). */
-function gainGolden(state: GameState, id: GoldenId, targets: number[], how: string) {
+function gainGolden(state: GameState, id: GoldenId, tier: number, targets: number[], how: string) {
   const g = golden(id);
   const player = state.players[state.turn];
   if (g.kind === "renown") {
@@ -227,6 +229,11 @@ function gainGolden(state: GameState, id: GoldenId, targets: number[], how: stri
     });
   } else {
     player.golden = { ...player.golden, [id]: (player.golden?.[id] ?? 0) + 1 };
+    if (g.tiers) {
+      const counts = [...(player.goldenTiers?.[id] ?? [0, 0, 0])];
+      counts[tier] += 1;
+      player.goldenTiers = { ...player.goldenTiers, [id]: counts };
+    }
     if (g.kind === "maelstrom") {
       const old = targets.map((i) => state.table[i]!.id);
       const fresh = sweep(state, targets).filter((c): c is string => c !== null);
@@ -236,7 +243,7 @@ function gainGolden(state: GameState, id: GoldenId, targets: number[], how: stri
         cards: [...old, ...fresh],
       });
     } else {
-      state.log.unshift({ round: state.round, text: `${how}: ${g.text}.` });
+      state.log.unshift({ round: state.round, text: `${how}: ${goldenText(id, tier)}.` });
     }
   }
   afterGolden(state);
@@ -256,7 +263,7 @@ export function payGolden(prev: GameState, id: GoldenId, res: Resource, targets:
   if (id === "renown") coop.bought[res] += 1;
   else ((coop.used ??= {})[id] ??= { gold: 0, building: 0, valuable: 0 })[res] += 1;
   const player = state.players[state.turn];
-  gainGolden(state, id, targets, `${player.name} paid ${price} ${GLYPH[res]} at the ${golden(id).label}`);
+  gainGolden(state, id, RESOURCES.indexOf(res), targets, `${player.name} paid ${price} ${GLYPH[res]} at the ${golden(id).label}`);
   return state;
 }
 
@@ -281,7 +288,7 @@ export function testGolden(prev: GameState, id: GoldenId, tier: number | null, t
   }
   const wins = ((coop.tests ??= {})[id] ??= [0, 0, 0]);
   wins[tier] += 1;
-  gainGolden(state, id, targets, `${player.name} won tier ${TIER[tier]} at the ${g.label}`);
+  gainGolden(state, id, tier, targets, `${player.name} won tier ${TIER[tier]} at the ${g.label}`);
   return state;
 }
 

@@ -35,7 +35,9 @@ export type Shape =
    * a small tier gives. */
   | { f: "recall"; lead: "search" | "draw" }
   | { f: "recruit"; reinforce: boolean; price: "half" | "free" }
-  | { f: "neutral"; choices: number }
+  /** Reveal `choices` neutral units, recruit 1. With `azureFull`, the hardest
+   * tier is an azure unit at full price, and nothing more. */
+  | { f: "neutral"; choices: number; azureFull?: boolean }
   /** Find a named neutral unit (see units.ts): one per tier, so the card
    * can climb bronze, silver, golden. An azure unit is never free. */
   | { f: "unit"; units: string[] }
@@ -43,6 +45,9 @@ export type Shape =
    * last tier is a golden or azure unit (only on the hardest cards). */
   | { f: "stack"; azure?: boolean }
   | { f: "trade" }
+  /** A War Machine Factory visit, then `with`'s rewards for what the
+   * tier has left to pay. */
+  | { f: "warMachine"; with: Shape }
   | { f: "hoard"; reveal: number }
   /** A mine: tier I loots its stock (resources of its kind), tier II takes
    * the mine and tier III takes it with a little more. */
@@ -130,8 +135,9 @@ function searchTimes(deck: SearchDeck, reveal: number, target: number): number {
   return clamp(Math.floor((target * 1.15) / one), 1, 3);
 }
 
-export function shapeRewards(shape: Shape, cost: Cost, tier: number): Reward[] {
-  const T = costTarget(cost);
+/** A tier's rewards: what `shape` makes of the tier's cost. `T` is what the
+ * tier should pay, the cost's target unless a wrapping shape took a share. */
+export function shapeRewards(shape: Shape, cost: Cost, tier: number, T = costTarget(cost)): Reward[] {
   const paid: Paid = cost.kind === "pay" ? cost.res : null;
   const exp = (n: number): Reward => ({ kind: "exp", n: clamp(n, 1, maxExp(cost)) });
   switch (shape.f) {
@@ -215,6 +221,9 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number): Reward[] {
       return fill([bestUnder(options, T)], T, paid);
     }
     case "neutral": {
+      if (tier === 2 && shape.azureFull) {
+        return [{ kind: "neutral", tier: "azure", choices: shape.choices, price: "full" }];
+      }
       // A ladder that reads as a climb: each step is a better unit or a better price.
       const ladder: [UnitTier, "half" | "free"][] = [
         ["bronze", "half"],
@@ -243,6 +252,10 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number): Reward[] {
     }
     case "trade":
       return fill([{ kind: "trade" }], T, paid);
+    case "warMachine": {
+      const visit: Reward = { kind: "warMachine" };
+      return [...shapeRewards(shape.with, cost, tier, T - rewardValue(visit)), visit];
+    }
     case "hoard": {
       const reveal = revealFor("artifact", shape.reveal, T);
       const main: Reward[] = [{ kind: "search", deck: "artifact", reveal, times: 1 }];
@@ -256,7 +269,7 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number): Reward[] {
         res(shape.res, STEP_NOW[shape.res]),
       ];
       if (tier === 1) return mine;
-      if (tier === 0) return shapeRewards({ f: shape.res }, cost, tier);
+      if (tier === 0) return shapeRewards({ f: shape.res }, cost, tier, T);
       return fill(mine, T, paid);
     }
     case "handLimit":

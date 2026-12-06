@@ -75,10 +75,18 @@ export function rewardValue(r: Reward): number {
       return 20 * (r.n ?? 1);
     case "statistic":
       return 15 * r.n;
+    case "statCard":
+      // Golden cards only: rough figures, outside the balance test.
+      return r.how === "gain" ? 8 : r.how === "empower" ? 15 : 20;
     case "trade":
+      return 4;
+    case "warMachine":
+      // One war machine at the low price: a small saving, once.
       return 4;
     case "mine":
       return INCOME_STEP[r.res] * r.steps;
+    case "income":
+      return INCOME_STEP[r.res];
     case "handLimit":
       return 20;
     case "steal":

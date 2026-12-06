@@ -181,8 +181,10 @@ export function CardHelp({
           <section>
             <h3>How to cover the cost</h3>
             <p>
-              A strength test, like the Table&apos;s strength cards: pick the tier you take on, then test. Every tier
-              gives the same reward; they are three ways to pay for it.
+              A strength test, like the Table&apos;s strength cards: pick the tier you take on, then test.{" "}
+              {g.tiers
+                ? "Each tier gives its own reward."
+                : "Every tier gives the same reward; they are three ways to pay for it."}
             </p>
             <Rules html={costHelp[g.cost]} />
           </section>
@@ -208,7 +210,7 @@ export function CardHelp({
             <h3>How to cover the cost</h3>
             <p>
               <RichText
-                text={`Pay one of the three prices to the bank: ${RES.map((r) => `${goldenPrice(game, target.id, r)} :${r}:`).join(", ")}.`}
+                text={`Pay one of the three prices to the bank: ${RES.map((r) => `${goldenPrice(game, target.id, r)} :${r}:`).join(", ")}.${g.tiers ? " The resource you pay picks the reward." : ""}`}
               />
             </p>
             <Rules html={costHelp.pay} />

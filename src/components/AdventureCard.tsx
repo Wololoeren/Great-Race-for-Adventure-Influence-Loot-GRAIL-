@@ -25,11 +25,12 @@ import type { Card } from "@/cards/types";
  * the rim shows the treasure piled up so far.
  */
 
-/** The gem and ribbon colour follow the cost: red to fight, blue to pay. */
+/** The gem and ribbon colour follow the cost: red to fight or test Attack,
+ * swamp green to test Defense, violet for Power, emerald to pay. */
 const TONE: Record<string, string> = {
   combat: "combat",
   attack: "combat",
-  defense: "combat",
+  defense: "combat defense",
   power: "event power",
   pay: "event pay",
   discard: "event",
@@ -57,9 +58,9 @@ export default function AdventureCard({
   /** The tier picked so far, highlighted. */
   picked?: number | null;
   /** A Coop golden card drawn as a card: its family line, its reward text
-   * (the same on every tier) and the line under the tiers in place of the
-   * treasure. */
-  golden?: { family: string; reward: string; footer: string };
+   * (the same on every tier; without it, each tier's own) and the line
+   * under the tiers in place of the treasure. */
+  golden?: { family: string; reward?: string; footer: string };
 }) {
   const first = card.tiers[0].cost;
   const family = FAMILY[card.family];
@@ -111,7 +112,7 @@ export default function AdventureCard({
                 </span>
                 <span>
                   {doubled?.includes(i) && <b className="acDouble">×2</b>}
-                  <RichText text={golden ? golden.reward : rewardsText(t.reward)} />
+                  <RichText text={golden?.reward ?? rewardsText(t.reward)} />
                 </span>
               </li>
             ))}

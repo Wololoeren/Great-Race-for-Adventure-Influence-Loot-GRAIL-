@@ -5,7 +5,8 @@ import { AUGMENTATIONS } from "@/cards/augmentations";
 import { CARDS } from "@/cards/catalogue";
 import type { Difficulty, Mode } from "@/cards/types";
 import { goalFor } from "@/game/coop";
-import { COST_NAME, GOLDEN, GOLDEN_IDS, randomGolden, type GoldenId } from "@/game/golden";
+import { COST_NAME, GOLDEN, GOLDEN_IDS, golden as goldenOf, randomGolden, type GoldenId } from "@/game/golden";
+import GoldenCard from "../GoldenCard";
 import {
   COMBAT_CARDS,
   DEFAULT_SLOTS,
@@ -69,6 +70,8 @@ export default function Setup({
   const [goldenCount, setGoldenCount] = useState(3);
   const [goldenWay, setGoldenWay] = useState<"random" | "specific">("random");
   const [golden, setGolden] = useState<GoldenId[]>([]);
+  // The golden card shown beside the picker: the last one hovered or tapped.
+  const [preview, setPreview] = useState<GoldenId>("renown");
   const countGolden = (n: number) => {
     setGoldenCount(n);
     setGolden((old) => (n === 0 ? [] : old.slice(-n)));
@@ -79,7 +82,8 @@ export default function Setup({
   const goldenMissing = mode === "coop" && goldenWay === "specific" ? goldenCount - golden.length : 0;
   // Coop: the factions the players own and play. Three left over make the
   // Faction Alliance the final battle.
-  const [owned, setOwned] = useState<Faction[]>([]);
+  // Every faction owned to start with: untick the ones you lack.
+  const [owned, setOwned] = useState<Faction[]>([...FACTIONS]);
   const [playing, setPlaying] = useState<Faction[]>([]);
   const available = availableFactions(owned, playing);
   const toggleOwned = (f: Faction) => {
@@ -296,6 +300,7 @@ export default function Setup({
                 </div>
               )}
               {goldenCount > 0 && goldenWay === "specific" && (
+                <div className="goldenPickWrap">
                 <div className="goldenPick" role="group" aria-label="Golden cards">
                   {GOLDEN.filter((g) => g.cost === "pay").map((base) => (
                     <div key={base.kind} className="goldenPickRow">
@@ -308,14 +313,31 @@ export default function Setup({
                             className="chip"
                             aria-label={g.label}
                             aria-pressed={golden.includes(g.id)}
-                            onClick={() => toggleGolden(g.id)}
+                            onClick={() => {
+                              toggleGolden(g.id);
+                              setPreview(g.id);
+                            }}
+                            onMouseEnter={() => setPreview(g.id)}
+                            onFocus={() => setPreview(g.id)}
                           >
                             {COST_NAME[g.cost]}
                           </button>
                         ))}
                       </div>
+                      {/* Narrow screens: the card under its own row, where you tapped. */}
+                      {goldenOf(preview).kind === base.kind && (
+                        <figure className="goldenPreview inline" aria-hidden="true">
+                          <GoldenCard id={preview} />
+                          <figcaption>{goldenOf(preview).label}</figcaption>
+                        </figure>
+                      )}
                     </div>
                   ))}
+                </div>
+                <figure className="goldenPreview side" aria-live="polite">
+                  <GoldenCard id={preview} />
+                  <figcaption>{goldenOf(preview).label}</figcaption>
+                </figure>
                 </div>
               )}
               <p className="setupHint">
@@ -327,7 +349,7 @@ export default function Setup({
                         : goldenMissing > 0
                           ? `chosen by you: pick ${goldenMissing} more`
                           : "chosen by you"
-                    }, and the final battle. Each of the 7 rewards comes in 4 costs: Pay (5 gold, 3 building materials or 1 valuable, each price rising every time it is paid), or an Attack, Defense or Power strength test of 3 tiers, each tier rising by 2 every time it is won.`}
+                    }, and the final battle. Each of the ${GOLDEN.length / 4} rewards comes in 4 costs: Pay (5 gold, 3 building materials or 1 valuable, each price rising every time it is paid), or an Attack, Defense or Power strength test of 3 tiers, each tier rising by 2 every time it is won.`}
               </p>
               <p className="eyebrow setupSub">Final battle</p>
               <p className="setupHint">Factions you own:</p>

@@ -119,6 +119,8 @@ export interface Player {
   renown?: number;
   /** Coop: how often the player used each of the other golden cards. */
   golden?: Partial<Record<GoldenId, number>>;
+  /** Coop: the golden cards with a reward per tier, used at each tier. */
+  goldenTiers?: Partial<Record<GoldenId, number[]>>;
   /** Clash: what steal cards took from this player. */
   lost?: Partial<Record<Loss, number>>;
 }

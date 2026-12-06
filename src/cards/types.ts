@@ -69,11 +69,19 @@ export type Reward =
   | { kind: "empowered"; n?: number }
   /** Swap `n` of your Statistic cards for their Empowered versions. */
   | { kind: "statistic"; n: 1 | 2 }
+  /** A Statistic card: gain one, empower one from your hand (remove it,
+   * gain it back Empowered), or gain an Empowered one. */
+  | { kind: "statCard"; how: "gain" | "empower" | "empowered" }
   /** Visit a trading post: trade at the Trade Table, send resources, sell hand cards. */
   | { kind: "trade" }
+  /** Visit a War Machine Factory: buy 1 war machine at its lower price. */
+  | { kind: "warMachine" }
   /** Raise an income track `steps` steps (1 step: 5 gold, 2 building
    * materials or 1 valuable per Resource round). */
   | { kind: "mine"; res: Resource; steps: 1 | 2 }
+  /** Raise an income track 1 step, with nothing paid at once (a golden
+   * card's reward, not a mine). */
+  | { kind: "income"; res: Resource }
   /** Permanent: +1 Hand limit. */
   | { kind: "handLimit" }
   /** Victory points, counted at the end of the game. */
