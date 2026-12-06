@@ -111,7 +111,8 @@ export interface Player {
   /** Treasure taken over the game, by kind. */
   treasure: Partial<Record<TreasureKind, number>>;
   picks: Pick[];
-  /** Coop: victory points bought at the Altar of Renown. */
+  /** Coop: victory points from golden cards: bought at the Altar of
+   * Renown, or won at a strength golden card. */
   renown?: number;
   /** Coop: how often the player used each of the other golden cards. */
   golden?: Partial<Record<GoldenId, number>>;
@@ -174,6 +175,8 @@ export interface CoopState {
   bought: Record<Resource, number>;
   /** The other golden cards' uses, by card and by what was paid. */
   used?: Partial<Record<GoldenId, Record<Resource, number>>>;
+  /** The strength golden cards' wins, by card. */
+  tests?: Partial<Record<GoldenId, number>>;
   /** The Neutral Horde's stack, top first, once the party has fought it. */
   stack?: UnitTier[];
   /** Cards drawn from the top of the stack for the battle being fought. */
@@ -229,9 +232,21 @@ export function freePicks(state: GameState): number {
 }
 
 /** The player whose turn it is has resolved a card and may resolve another
- * (Forced March), or end the turn. */
+ * (Forced March), use a golden card (Coop), or end the turn. */
 export function midTurn(state: GameState): boolean {
   return !state.over && (state.resolved ?? 0) > 0;
+}
+
+/** The player whose turn it is may still pick a card from the Table (or
+ * fight the final battle). */
+export function picksLeft(state: GameState): boolean {
+  return !state.over && (state.resolved ?? 0) < allowance(state);
+}
+
+/** Coop: the player whose turn it is has not used a golden card yet, and
+ * there are golden cards to use. */
+function goldenLeft(state: GameState): boolean {
+  return !!state.coop && !state.coop.usedThisTurn && (state.settings.golden ?? ["renown"]).length > 0;
 }
 
 /** How many players have taken their turn this round. */
@@ -275,13 +290,16 @@ export function doubledTiers(state: GameState, c: Card): number[] {
   return effects(state).flatMap((e) => (e.kind === "tier" ? [e.tier] : []));
 }
 
+/** How much the rules in play move every cost of a strength. */
+export function strengthShift(state: GameState, cost: "attack" | "defense" | "power"): number {
+  return effects(state).reduce((sum, e) => sum + (e.kind === "strength" && e.cost === cost ? e.n : 0), 0);
+}
+
 /** The card as the rules in play make it: Attack or Power costs moved. */
 export function asPlayed(state: GameState, c: Card): Card {
-  const shift = { attack: 0, power: 0 };
-  for (const e of effects(state)) if (e.kind === "strength") shift[e.cost] += e.n;
   const move = (cost: Cost): Cost =>
-    (cost.kind === "attack" || cost.kind === "power") && shift[cost.kind] !== 0
-      ? { ...cost, power: Math.max(1, cost.power + shift[cost.kind]) }
+    (cost.kind === "attack" || cost.kind === "power") && strengthShift(state, cost.kind) !== 0
+      ? { ...cost, power: Math.max(1, cost.power + strengthShift(state, cost.kind)) }
       : cost;
   if (!c.tiers.some((t) => move(t.cost) !== t.cost)) return c;
   return { ...c, tiers: c.tiers.map((t) => ({ ...t, cost: move(t.cost) })) };
@@ -562,7 +580,7 @@ function takeFrom(state: GameState, c: Card, tier: number, targets: number[], ti
  * with `endTurn`.
  */
 export function resolve(prev: GameState, index: number, tier: number | null, targets: number[] = []): GameState {
-  if (prev.over || prev.offer || prev.coop?.drawn) return prev;
+  if (prev.over || prev.offer || prev.coop?.drawn || !picksLeft(prev)) return prev;
   const taken = prev.table[index];
   if (!taken) throw new Error(`No card at ${index}`);
   const c = cardOf(taken.id);
@@ -606,13 +624,26 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
 }
 
 /**
- * A card (or the final battle) was resolved: the turn ends, unless the rule in
- * play lets the player resolve another card (Forced March).
+ * A card (or the final battle) was resolved: the turn ends, unless the player
+ * may resolve another card (Forced March, a reward) or, in Coop, still use a
+ * golden card. Then the turn waits for them, or for `endTurn`.
  */
 export function afterResolve(state: GameState) {
   state.resolved = (state.resolved ?? 0) + 1;
   if (state.over) return;
   if (state.resolved < allowance(state) && tableCards(state).length > 0) return;
+  if (goldenLeft(state)) return;
+  passTurn(state);
+}
+
+/**
+ * Coop: a golden card was used. If the player has already resolved their
+ * card and has no pick left, the turn has nothing more to offer and ends.
+ */
+export function afterGolden(state: GameState) {
+  const done = state.resolved ?? 0;
+  if (state.over || done === 0) return;
+  if (done < allowance(state) && tableCards(state).length > 0) return;
   passTurn(state);
 }
 

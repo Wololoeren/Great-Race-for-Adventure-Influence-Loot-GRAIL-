@@ -1,15 +1,29 @@
 import { DIFFICULTIES, fightUnits } from "@/cards/difficulty";
 import type { Difficulty, Level, Resource, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
-import { LENGTHS, afterResolve, cardOf, modeOf, sweep, tableCards, type CoopState, type GameState, type Length } from "./engine";
-import { GOLDEN, GOLDEN_BASE, MAELSTROM_CARDS, golden, type GoldenId } from "./golden";
+import {
+  LENGTHS,
+  TIER,
+  afterGolden,
+  afterResolve,
+  cardOf,
+  modeOf,
+  picksLeft,
+  strengthShift,
+  sweep,
+  tableCards,
+  type CoopState,
+  type GameState,
+  type Length,
+} from "./engine";
+import { GOLDEN, GOLDEN_BASE, MAELSTROM_CARDS, STRENGTH_STEP, golden, type GoldenId } from "./golden";
 import { vpFromCards } from "./scoring";
 
 /**
  * Coop: the party gathers victory points together, from Victory point cards
  * and from the Altar of Renown, one of the golden cards chosen at setup to
  * lie beside the Table (golden.ts). A player may use one golden card a
- * turn, on top of the card they pick from the Table. At the party's goal
+ * turn, before or after the card they pick from the Table. At the party's goal
  * (`vpGoal`) the final battle unlocks: the Neutral Horde, a stack of neutral
  * units the party must empty before the last round ends. Fighting it is the
  * player's pick for the turn, instead of a card from the Table. Neither
@@ -122,7 +136,17 @@ export function goldenReady(state: GameState): boolean {
 /** The player whose turn it is may fight the Horde: it is unlocked and
  * they have a pick left (a fight takes it, like a card from the Table). */
 export function hordeReady(state: GameState): boolean {
-  return !busy(state) && hordeUnlocked(state);
+  return !busy(state) && hordeUnlocked(state) && picksLeft(state);
+}
+
+/** A strength golden card's tier numbers now: the base, raised by every win
+ * so far, and moved by the rules in play. */
+export function goldenTest(state: GameState, id: GoldenId): number[] {
+  const test = golden(id).test;
+  if (!test) return [];
+  const wins = coopOf(state).tests?.[id] ?? 0;
+  const shift = strengthShift(state, test.cost);
+  return test.base.map((n) => Math.max(1, n + STRENGTH_STEP * wins + shift));
 }
 
 const GLYPH: Record<Resource, string> = { gold: ":gold:", building: ":building:", valuable: ":valuable:" };
@@ -140,7 +164,7 @@ const names = (ids: string[]) => ids.map((id) => cardOf(id).name).join(" and ");
  * Table slots of the cards it replaces (`targets`, `maelstromCount` of them).
  */
 export function payGolden(prev: GameState, id: GoldenId, res: Resource, targets: number[] = []): GameState {
-  if (!goldenReady(prev) || !goldenInPlay(prev).includes(id)) return prev;
+  if (!goldenReady(prev) || !goldenInPlay(prev).includes(id) || golden(id).test) return prev;
   if (id === "maelstrom") {
     const fair = targets.every((i, k) => !!prev.table[i] && targets.indexOf(i) === k);
     if (targets.length !== maelstromCount(prev) || targets.length === 0 || !fair) return prev;
@@ -158,6 +182,7 @@ export function payGolden(prev: GameState, id: GoldenId, res: Resource, targets:
       round: state.round,
       text: `${paid} for 1 victory point (${partyVp(state)} of ${vpGoal(state)}).`,
     });
+    afterGolden(state);
     return state;
   }
   const used = ((coop.used ??= {})[id] ??= { gold: 0, building: 0, valuable: 0 });
@@ -171,9 +196,43 @@ export function payGolden(prev: GameState, id: GoldenId, res: Resource, targets:
       text: `${paid} to replace ${names(old)}${fresh.length ? ` with ${names(fresh)}` : ""}.`,
       cards: [...old, ...fresh],
     });
+    afterGolden(state);
     return state;
   }
   state.log.unshift({ round: state.round, text: `${paid}: ${golden(id).text}.` });
+  afterGolden(state);
+  return state;
+}
+
+/**
+ * The player whose turn it is took a strength golden card's test: won `tier`,
+ * or failed (`null`). A win gives that tier's victory points and raises the
+ * card's numbers by STRENGTH_STEP; a failure gives nothing. Either way it is
+ * the turn's golden card.
+ */
+export function testGolden(prev: GameState, id: GoldenId, tier: number | null): GameState {
+  const test = golden(id).test;
+  if (!goldenReady(prev) || !goldenInPlay(prev).includes(id) || !test) return prev;
+  if (tier !== null && !test.rewards[tier]) return prev;
+  const state: GameState = structuredClone(prev);
+  const coop = (state.coop ??= coopOf(prev));
+  coop.usedThisTurn = true;
+  const player = state.players[state.turn];
+  if (tier === null) {
+    state.log.unshift({ round: state.round, text: `${player.name} failed the test at the ${golden(id).name}.` });
+  } else {
+    const reward = test.rewards[tier];
+    const vp = reward.kind === "vp" ? reward.n : 0;
+    (coop.tests ??= {})[id] = (coop.tests[id] ?? 0) + 1;
+    player.renown = (player.renown ?? 0) + vp;
+    state.log.unshift({
+      round: state.round,
+      text: `${player.name} won tier ${TIER[tier]} at the ${golden(id).name} for ${vp} victory ${
+        vp === 1 ? "point" : "points"
+      } (${partyVp(state)} of ${vpGoal(state)}).`,
+    });
+  }
+  afterGolden(state);
   return state;
 }
 

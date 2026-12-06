@@ -43,10 +43,15 @@ const FIGHTS = Object.fromEntries(
 /** Choose the players, the Table size and the length, then start. */
 export default function Setup({
   saved,
+  extraHelp,
+  onExtraHelp,
   onContinue,
   onStart,
 }: {
   saved: GameState | null;
+  /** Extra help: after every card, the steps to do at the table. */
+  extraHelp: boolean;
+  onExtraHelp: (on: boolean) => void;
   onContinue: () => void;
   onStart: (s: Settings) => void;
 }) {
@@ -102,6 +107,29 @@ export default function Setup({
         </div>
       )}
 
+      <div className="panel setupHelp">
+        <p className="eyebrow">Extra help</p>
+        <div className="filterRow" role="group" aria-label="Extra help">
+          {[false, true].map((on) => (
+            <button
+              key={String(on)}
+              type="button"
+              className="chip"
+              aria-pressed={extraHelp === on}
+              onClick={() => onExtraHelp(on)}
+            >
+              {on ? "On" : "Off"}
+            </button>
+          ))}
+        </div>
+        <p className="setupHint">
+          {extraHelp
+            ? "After every card you resolve, the app lists what to do at the table, step by step: what to pay, what to take from the bank, what to draw, and the treasure last."
+            : "Turn it on to see, after every card you resolve, what to do at the table, step by step."}{" "}
+          Every card also has a ? in its corner that explains it.
+        </p>
+      </div>
+
       <form
         className="panel setupForm"
         onSubmit={(e) => {
@@ -152,7 +180,10 @@ export default function Setup({
               </li>
             ))}
           </ol>
-          <p className="setupHint">In turn order: the first name picks first.</p>
+          <p className="setupHint">
+            In play order, starting with the first player (the highest roll of 2 Resource dice): the first name
+            picks first.
+          </p>
         </fieldset>
 
         <fieldset>
@@ -210,7 +241,7 @@ export default function Setup({
           <p className="setupHint">
             {mode === "clash"
               ? "Every Hero for themselves. After the last round, a tournament of final battles; the most victory points wins."
-              : `The party together. Gather ${goalFor(length, names.length)} victory points as a party (the rounds less 3, times the players, halved) to unlock the final battle, the Neutral Horde, then empty its stack before the last round ends. Fighting it takes a player's turn, instead of a card from the Table. Once a turn, a player may also use a golden card.`}
+              : `The party together. Gather ${goalFor(length, names.length)} victory points as a party (the rounds less 3, times the players, halved) to unlock the final battle, the Neutral Horde, then empty its stack before the last round ends. Fighting it takes a player's turn, instead of a card from the Table. Once a turn, before or after their card, a player may also use a golden card.`}
           </p>
           {mode === "coop" && (
             <>
@@ -268,7 +299,7 @@ export default function Setup({
                         : goldenMissing > 0
                           ? `chosen by you: pick ${goldenMissing} more`
                           : "chosen by you"
-                    }, and the final battle. Each golden card costs 5 gold, 3 building materials or 1 valuable, and that price rises every time it is paid.`}
+                    }, and the final battle. Most golden cards cost 5 gold, 3 building materials or 1 valuable, and that price rises every time it is paid; the strength cards are tests whose numbers rise by 2 with every win.`}
               </p>
             </>
           )}

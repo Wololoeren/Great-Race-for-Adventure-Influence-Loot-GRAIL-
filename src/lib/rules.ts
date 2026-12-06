@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Marked, type Tokens } from "marked";
-import { GLYPHS, GLYPH_TOKEN, glyphLabel, glyphSrc } from "./glyphs";
+import type { Cost } from "@/cards/types";
+import { asset } from "./assets";
+import { GLYPHS, GLYPH_TOKEN, glyphLabel, glyphSrc, type Surface } from "./glyphs";
 
 /**
  * The rules, from docs/RULES.md to the /rules page.
@@ -41,12 +43,13 @@ function plain(text: string): string {
   return text.replace(GLYPH_TOKEN, "").replace(/[*_`]/g, "").trim();
 }
 
-/** Icons on parchment: the plain black glyphs, drawn for exactly that. */
-function iconise(html: string): string {
+/** Icons on parchment: the plain black glyphs, drawn for exactly that
+ * (or the gold ones, for the game's dark dialogs). */
+function iconise(html: string, surface: Surface = "light"): string {
   return html.replace(GLYPH_TOKEN, (match, token: string) => {
     if (!(token in GLYPHS)) return match;
     const label = glyphLabel(token);
-    return `<img class="glyph" src="${glyphSrc(token, "light")}" alt="${label}" title="${label}">`;
+    return `<img class="glyph" src="${glyphSrc(token, surface)}" alt="${label}" title="${label}">`;
   });
 }
 
@@ -97,4 +100,51 @@ export function renderRules(markdown: string): Rules {
 
 export function loadRules(): Rules {
   return renderRules(readFileSync(RULES_FILE, "utf8"));
+}
+
+/** How each cost is paid, as the rules explain it under "Costs": HTML for
+ * the game's card help, by cost kind. */
+export type CostHelp = Partial<Record<Cost["kind"], string>>;
+
+/** The "Costs" heading of each cost kind. */
+const COST_SECTIONS: Record<Cost["kind"], string> = {
+  combat: "Fight",
+  attack: "Attack strength",
+  defense: "Defense strength",
+  power: "Power strength",
+  pay: "Pay",
+  discard: "Discard",
+  sacrifice: "Sacrifice",
+  bank: "Creature bank",
+};
+
+export function renderCostHelp(markdown: string): CostHelp {
+  const costs = markdown.split(/^## /m).find((part) => part.startsWith("Costs")) ?? "";
+  const sections = new Map(
+    costs
+      .split(/^### /m)
+      .slice(1)
+      .map((part) => {
+        const [heading, ...body] = part.split("\n");
+        // The "Proposed" notes are for playtesters, not for the table.
+        return [heading.trim(), body.filter((line) => !line.startsWith(">")).join("\n")] as const;
+      }),
+  );
+  const marked = new Marked({ gfm: true });
+  const help: CostHelp = {};
+  for (const [kind, heading] of Object.entries(COST_SECTIONS) as [Cost["kind"], string][]) {
+    const body = sections.get(heading);
+    if (!body) continue;
+    const html = iconise(marked.parse(body, { async: false }) as string, "dark")
+      // Links within the rules lead to the rules page.
+      .replace(/href="#/g, `href="${asset("/rules/")}#`)
+      .replace(/<table>/g, '<div class="tableWrap"><table>')
+      .replace(/<\/table>/g, "</table></div>");
+    help[kind] = html;
+  }
+  return help;
+}
+
+export function loadCostHelp(): CostHelp {
+  return renderCostHelp(readFileSync(RULES_FILE, "utf8"));
 }

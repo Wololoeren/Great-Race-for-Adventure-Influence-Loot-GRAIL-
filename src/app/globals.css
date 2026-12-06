@@ -2588,3 +2588,143 @@ a.btnEpic {
   background: rgba(255, 220, 140, 0.24);
   box-shadow: inset 0 0 0 1px var(--gold-1);
 }
+
+/* The Table: a slot holds its "?" and, once the player has resolved their
+ * card, grays out. */
+.tableSlot {
+  position: relative;
+}
+
+.tableSlot.inert {
+  cursor: default;
+}
+
+.tableSlot.spent .gameCard {
+  filter: grayscale(0.9) brightness(0.55);
+  box-shadow: none;
+}
+
+/* The "?" in a card's upper right corner: how the card works. */
+.cardHelpBtn {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  background: radial-gradient(circle at 35% 30%, #fff4c9, #e0b04a 70%, #a8771f);
+  box-shadow: 0 0 0 2px rgba(36, 23, 9, 0.85), 0 2px 6px rgba(0, 0, 0, 0.6);
+  cursor: help;
+}
+
+.cardHelpBtn:hover,
+.cardHelpBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--gold-0), 0 0 14px 3px var(--glow);
+}
+
+/* The card help and the Extra help steps: reading, so left-aligned. */
+.helpDialog {
+  justify-items: stretch;
+  width: min(560px, 100%);
+  padding: 18px 20px;
+  border-radius: 16px;
+  text-align: left;
+  color: rgba(250, 236, 205, 0.92);
+  background: linear-gradient(180deg, #2a160c, #160b06);
+  box-shadow: 0 0 0 1px #8a7a5a, 0 18px 50px rgba(0, 0, 0, 0.7);
+}
+
+.helpDialog .eyebrow,
+.helpDialog .offerTitle {
+  text-align: center;
+}
+
+.helpDialog > .btnResolve {
+  justify-self: center;
+}
+
+.helpDialog section {
+  padding-top: 10px;
+  border-top: 1px solid rgba(230, 190, 110, 0.25);
+}
+
+.helpDialog h3 {
+  margin: 0 0 6px;
+  font-family: var(--display);
+  font-size: 16px;
+  color: var(--gold-0);
+}
+
+.helpDialog h4 {
+  margin: 8px 0 4px;
+  font-size: 15px;
+  color: var(--gold-1);
+}
+
+.helpDialog p {
+  margin: 0 0 8px;
+}
+
+.helpDialog .glyph {
+  height: 18px;
+  vertical-align: -3px;
+}
+
+.helpSteps {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding-left: 24px;
+}
+
+.helpSteps li::marker {
+  font-weight: 700;
+  color: var(--gold-1);
+}
+
+.helpNote {
+  font-style: italic;
+  color: rgba(240, 220, 180, 0.7);
+}
+
+.helpRules {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.helpRules ol,
+.helpRules ul {
+  padding-left: 20px;
+}
+
+.helpRules a {
+  color: var(--gold-1);
+}
+
+.helpRules .tableWrap {
+  overflow-x: auto;
+}
+
+.helpRules table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.helpRules th,
+.helpRules td {
+  padding: 4px 8px;
+  border: 1px solid rgba(230, 190, 110, 0.25);
+}

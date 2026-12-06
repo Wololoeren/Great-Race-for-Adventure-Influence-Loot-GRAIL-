@@ -19,18 +19,24 @@ silent, use the official rules.
 
 - The core game, plus any expansion whose factions you want to play.
 - For each player: a faction, a Hero of that faction with its Hero board,
-  Specialty cards and Ability card, the faction's unit cards and miniatures,
-  a Town board and Faction Cubes.
+  Specialty cards and Ability card, the faction's unit cards, a Town board
+  and Faction Cubes.
 - The Combat board and the neutral unit deck, for fights and neutral
   recruits. **With 5 or more players, use two Combat boards**, so two fights
   can run at once.
-- The Battlefield board, for the Clash tournament.
+- *Optional:* the Battlefield board, for the Clash tournament.
 - One phone or tablet with the GRAIL app.
 
-You do **not** need the map tiles or the physical Adventure deck. Everything
-else comes with the game and its expansions. If you are missing a token,
-such as Stack or Empowered Ability tokens, keep track of it another way: a
-coin, a die or a note.
+You do **not** need:
+
+- the map tiles;
+- the physical Adventure deck;
+- the miniatures;
+- the movement tokens.
+
+Everything else comes with the game and its expansions. If you are missing a
+token, such as Stack or Empowered Ability tokens, keep track of it another
+way: a coin, a die or a note.
 
 ## Setup
 
@@ -48,8 +54,9 @@ coin, a die or a note.
 5. **Take your starting resources:** 15 :gold:, 3 :building: and 1 :valuable:.
 6. **Set your Hero to level I.**
 7. **Choose the first player:** everybody rolls 2 Resource dice; the highest
-   total goes first.
-8. **Start the game in the app.** Enter the players in turn order, choose
+   total goes first. Type the players into the app in play order, starting
+   with the first player: the app's order is the turn order.
+8. **Start the game in the app.** With the players entered in that order, choose
    how many cards lie on the Table (standard 4 in Clash; the players plus 2
    in Coop), which fight difficulties
    to play with (below), how many
@@ -88,9 +95,14 @@ one turn.
 
 ## A round
 
-1. **Start of round.** The app draws the round's
-   [rules](#meta-rule-augmentations), replacing the last round's, and shows
-   the round type:
+1. **Start of round.** First, every player:
+   - flips their building, population and spellbook tokens back to their
+     active side;
+   - regains spent Expert :expert: tokens, up to the number their Hero has,
+     so Expert effects can be used again.
+
+   Then the app draws the round's [rules](#meta-rule-augmentations),
+   replacing the last round's, and shows the round type:
    - **Resource round:** everybody gains income, as in a normal game.
    - **Astrologers round:** instead of drawing an Astrologers card, each
      player raises one income track: either one of your choice, or roll a
@@ -98,10 +110,8 @@ one turn.
      at once (5 :gold:, 2 :building: or 1 :valuable:).
 2. **Turns.** Starting with the round's first player, each player takes one turn, in
    the direction the app shows.
-3. **End of round.** Every player regains spent Expert :expert: tokens, up
-   to the number their Hero has, as in the official game. The app moves the
-   round tracker. At the end of the last round, the adventure is over and
-   the [ending](#ending-the-game) begins.
+3. **End of round.** The app moves the round tracker. At the end of the last
+   round, the adventure is over and the [ending](#ending-the-game) begins.
 
 **The start goes round the table.** The first player begins round 1; each
 new round begins with the next player along, so everybody starts in turn.
@@ -112,27 +122,35 @@ The app shows whose turn it is.
 1. **Fill the Table.** The app flips a new card into every slot the last
    player emptied. (Under Seer's Choice, you choose each one; see
    [Meta-rule augmentations](#meta-rule-augmentations).)
-2. **Pick a card.** Tap a face-up card on the Table: it comes to the
+2. **Redraw.** Discard as many cards from your hand as you want, then draw up
+   to your Hand limit. You redraw now, before you pick, so the new cards can
+   help you pay for or win the card you pick.
+3. **Pick a card.** Tap a face-up card on the Table: it comes to the
    front, big enough to read. If you change your mind, tap **Decline**: it
-   goes back on the Table and you pick again.
-3. **Choose a tier and pay its cost.** Every card has three tiers: the
+   goes back on the Table and you pick again. The **?** in a card's corner
+   explains how to pay for it and what it gives.
+4. **Choose a tier and pay its cost.** Every card has three tiers: the
    harder the cost, the bigger the reward. Pay or attempt one of them (see
    [Costs](#costs)).
-4. **Resolve.** Tap the tier you paid or won, take the treasure piled on
-   the card (see [Treasure](#treasure)) and gain the tier's reward, and
-   **1 :experience:** for resolving a card. The card is discarded and its
-   slot stays empty until the next player's turn. A failed card gives the
-   treasure but no reward and no experience.
-5. **Act.** At any time during your turn you may build in your Town, recruit
+5. **Resolve.** Tap the tier you paid or won. Gain the tier's reward, in the
+   order the card writes it; then **1 :experience:** for resolving a card;
+   then, **last**, take the treasure piled on the card (see
+   [Treasure](#treasure)). The card is discarded and its slot stays empty
+   until the next player's turn. A failed card gives the treasure but no
+   reward and no experience.
+6. **Act.** At any time during your turn you may build in your Town, recruit
    units, play cards from your hand, use Morale cards and resolve level-ups,
    as in a normal game.
-6. **Redraw.** Discard as many cards from your hand as you want, then draw up
-   to your Hand limit.
-7. **End your turn.** Tapping Resolve already moved the app on: every card
-   left on the Table has gained its treasure and the next player's name is
-   shown. Finish your actions, then pass. (After a *Pick another card*
-   reward, or under Forced March, you may resolve another card first, or
-   tap **End turn**.)
+7. **End your turn.** When you have nothing left to do, the app moves on:
+   every card left on the Table gains its treasure and the next player's
+   name is shown. If you still may do something (after a *Pick another
+   card* reward, under Forced March, or in Coop with a golden card not yet
+   used), the app waits: do it, or tap **End turn**.
+
+**Extra help.** Turn on *Extra help* in the app's menu and, after every card
+you resolve, the app lists what to do at the table, step by step: what to
+pay, what to take from the bank, what to draw and search, in the order the
+card gives it, and the treasure last.
 
 You must resolve a card each turn. If you attempt a tier and fail, tap
 **Failed**: you still take the treasure, but gain no reward, and the card is
@@ -316,7 +334,7 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | Card draw | Draw cards from your Might & Magic deck. |
 | Morale | Draw 1 card from the Positive :morale: or Negative :morale_negative: Morale deck. A reward never gives more than 1. |
 | Discard pile | Search (3) your discard pile: look at 3 cards of it, take 1 into your hand and put the others back. Some rewards search more than once. |
-| Pick another card | Pick and resolve another card from the Table this turn, paying its cost as usual. Every tier whose only reward is cards from your deck (draws, searches of your discard pile) gives it, so you can play the cards you drew before your hand is redrawn. |
+| Pick another card | Pick and resolve another card from the Table this turn, paying its cost as usual. Every tier whose only reward is cards from your deck (draws, searches of your discard pile) gives it, so you can play the cards you drew this turn. |
 | Recruit | Recruit :recruit: or reinforce :reinforce: one of your faction's units of the tier shown, at half price or for free. |
 | Neutrals | Reveal the neutral units shown and recruit 1 of them at the price shown. |
 | Named unit | Search the neutral deck for the unit named, such as Sharpshooters or Magi, and recruit it at the price shown. Shuffle the deck after. A card's tiers name better units as they climb: bronze, silver, golden. Griffins (Griffin Conservatory) are a bronze unit of the neutral deck. *Stacked*: put a Stack token on it. |
@@ -356,8 +374,8 @@ limit; the harder ones add a little more.
 leaves your army.
 
 **Expert tokens.** You gain an Expert token, and room for one more, at
-certain Hero levels. Spent tokens come back at the end of every round, up to
-the number your Hero has; no card gives them back.
+certain Hero levels. Spent tokens come back at the start of every round, up
+to the number your Hero has; no card gives them back.
 
 **Morale.** Use a Positive Morale card as in a normal game: draw cards, or
 discard cards and draw as many. Negative Morale cards are the price some
@@ -402,9 +420,9 @@ You play with your Might & Magic deck during the whole adventure:
 - You start with a hand up to your Hand limit.
 - You play cards from your hand during your turn and in battles, and discard
   them to pay Discard and Power costs.
-- At the end of your turn, discard as many cards as you want, then draw up to
-  your Hand limit. When your deck runs out, shuffle your discard pile into a
-  new deck.
+- At the start of your turn, once the Table is filled, discard as many cards
+  as you want, then draw up to your Hand limit. When your deck runs out,
+  shuffle your discard pile into a new deck.
 - Every card you gain (from a level-up, a Search or a reward) goes into your
   hand.
 
@@ -515,14 +533,18 @@ battle and the **golden cards** chosen at setup. They take no slot and never
 leave.
 
 **Choosing the golden cards.** At setup, choose how many golden cards to
-play with (0 to 6), then whether they are **random** (the app draws that
-many from the six below when the game starts) or **specific** (you pick
+play with (0 to 10), then whether they are **random** (the app draws that
+many from the ten below when the game starts) or **specific** (you pick
 exactly that many).
 
 **Golden cards.** **Once a turn**, you may use one golden card as well as
-the card you pick from the Table: use it first, then pick your card. Once a
-golden card is used, the app grays them all out until the next player's
-turn. Every golden card costs **5 :gold:, 3 :building: or 1 :valuable:**.
+the card you pick from the Table, **before or after** it, or only one of
+the two. What you have done grays out: once you use a golden card, the app
+grays them all out until the next player's turn; once you resolve your card
+from the Table, its slot shows empty and the rest of the Table grays out.
+The app waits until you have done both, or tap **End turn**.
+
+Most golden cards cost **5 :gold:, 3 :building: or 1 :valuable:**.
 Each time a price is paid, that price rises by its base amount, on that
 card only: after paying a valuable at the Altar once, the
 next point costs 2 :valuable:, then 3, then 4, and so on. The other prices
@@ -536,19 +558,35 @@ only rise when they are used.
 | Artifact Merchant | Search (2) the Artifact deck |
 | Mage Guild | Search (3) the Spell deck |
 | War Academy | Search (2) the Ability deck |
+| Library of Lore | 1 :experience: |
+
+**Strength golden cards.** Three golden cards are not paid for: they are
+strength tests with three tiers, like the Table's strength cards (see
+[Costs](#costs)). Pick a tier, take the test, and win it for that tier's
+victory points for the party. Every win raises all three numbers of that
+card by **2**; a failed test gives nothing and raises nothing, but it is
+still your golden card for the turn. Rules in play that move Attack or
+Power strength move these too.
+
+| Golden card | Test | Tier I | Tier II | Tier III |
+|---|---|---|---|---|
+| Colosseum | :attack: Attack strength, 2 units | 6 | 9 | 12 |
+| Bulwark | Defense strength, 2 units | 3 | 4 | 5 |
+| Arcane Nexus | :empower: Power strength | 3 | 4 | 5 |
+| **Reward** | | 1 victory point | 2 victory points | 3 victory points |
 
 **The goal: the rounds less 3, times the players, halved** (rounded up).
 2 players in a Short game (10 rounds) need 7; 3 players in a Medium game
 (13 rounds) need 15. The last rounds are left for beating the Horde. The
 party's victory points come from
-Victory point cards and the Altar. When they reach the goal, the
+Victory point cards, the Altar and the strength golden cards. When they reach the goal, the
 **Neutral Horde** unlocks. The app shows the count at the top of the Table.
-Without the Altar, the party's victory points come from Victory point cards
-alone.
+Without those golden cards, the party's victory points come from Victory
+point cards alone.
 
 **The final battle: the Neutral Horde.** It is not a golden card: **fighting
 it is your pick for the turn**, instead of a card from the Table. You may
-still use a golden card first. (If a rule or a reward lets you pick more
+still use a golden card, before or after. (If a rule or a reward lets you pick more
 than one card this turn, the fight takes one of those picks.)
 
 The Horde is a stack of neutral units, built from the hardest
@@ -642,7 +680,7 @@ has any.
 | :azure: | Azure unit | An azure unit: the strongest tier. |
 | :empower: | Empower | A card's Empower value, counted for Power strength. |
 | :spellpower: | Spell power | Your Hero's Spell power. |
-| :expert: | Expert token | Spent for Expert effects; regained at the end of every round. |
+| :expert: | Expert token | Spent for Expert effects; regained at the start of every round. |
 | :hand: | Hand limit | How many cards you draw up to. |
 | :recruit: | Recruit | Recruit a unit into your army. |
 | :reinforce: | Reinforce | Reinforce a unit in your army. |

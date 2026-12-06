@@ -7,13 +7,17 @@ import { ROMAN } from "@/cards/difficulty";
 import type { Resource } from "@/cards/types";
 import { vpFromCards } from "@/game/scoring";
 import { locationImage } from "@/lib/locations";
-import { cardOf, type GameState } from "@/game/engine";
-import { GOLDEN_BASE, golden, type GoldenId } from "@/game/golden";
+import { TIER, cardOf, type GameState } from "@/game/engine";
+import { GOLDEN_BASE, STRENGTH_STEP, golden, type GoldenId } from "@/game/golden";
+import { goldenSteps } from "@/game/help";
+import { HelpButton, type HelpTarget } from "./CardHelp";
+import { rewardText } from "@/cards/text";
 import {
   HORDE_FIGHTS,
   fightHorde,
   goldenInPlay,
   goldenPrice,
+  goldenTest,
   hardest,
   hordeDrawn,
   hordeFights,
@@ -26,6 +30,7 @@ import {
   partyVp,
   stackCounts,
   payGolden,
+  testGolden,
   vpGoal,
 } from "@/game/coop";
 
@@ -46,13 +51,21 @@ const HINT: Record<GoldenId, string> = {
   artifacts: "Pay and Search (2) the Artifact deck: look at 2 cards and take 1.",
   spells: "Pay and Search (3) the Spell deck: look at 3 cards and take 1.",
   abilities: "Pay and Search (2) the Ability deck: look at 2 cards and take 1.",
+  experience: "Pay and gain 1 experience.",
+  attack: "Take an Attack strength test with 2 units at the tier you choose: win it for that tier's victory points.",
+  defense: "Take a Defense strength test with 2 units at the tier you choose: win it for that tier's victory points.",
+  power: "Take a Power strength test at the tier you choose: win it for that tier's victory points.",
 };
+
+const TEST_GLYPH = { attack: ":attack: ", defense: "", power: ":empower: " } as const;
 
 /** A golden card bought with gold, building materials or a valuable (the
  * Altar of Renown and the others chosen at setup); each price rises every
  * time it is paid. */
 function PricedCard({ game, id }: { game: GameState; id: GoldenId }) {
   const g = golden(id);
+  const test = g.test;
+  const numbers = goldenTest(game, id);
   return (
     <article className="gameCard adventureCard goldenCard" aria-label={g.name}>
       <div className="gameCardInner">
@@ -66,21 +79,36 @@ function PricedCard({ game, id }: { game: GameState; id: GoldenId }) {
         </div>
         <div className="gcBody">
           <ol className="acTiers">
-            {RES.map((res) => (
-              <li key={res}>
-                <span className="acCost">
-                  <RichText text={`${goldenPrice(game, id, res)} :${res}:`} />
-                </span>
-                <span>
-                  <RichText text={g.text} />
-                </span>
-              </li>
-            ))}
+            {test
+              ? test.rewards.map((r, i) => (
+                  <li key={i}>
+                    <span className="acCost">
+                      <RichText text={`${TEST_GLYPH[test.cost]}${numbers[i]}`} />
+                    </span>
+                    <span>
+                      <RichText text={rewardText(r)} />
+                    </span>
+                  </li>
+                ))
+              : RES.map((res) => (
+                  <li key={res}>
+                    <span className="acCost">
+                      <RichText text={`${goldenPrice(game, id, res)} :${res}:`} />
+                    </span>
+                    <span>
+                      <RichText text={g.text} />
+                    </span>
+                  </li>
+                ))}
           </ol>
           <p className="acTreasure">
-            <RichText
-              text={`Each use raises that price by ${RES.map((r) => `${GOLDEN_BASE[r]} :${r}:`).join(", ")}`}
-            />
+            {test ? (
+              `Each win raises every tier by ${STRENGTH_STEP}`
+            ) : (
+              <RichText
+                text={`Each use raises that price by ${RES.map((r) => `${GOLDEN_BASE[r]} :${r}:`).join(", ")}`}
+              />
+            )}
           </p>
         </div>
       </div>
@@ -138,11 +166,15 @@ type Focus = GoldenId | "horde";
  * dialog to use them. */
 export function GoldenCards({
   game,
-  onPlay,
+  onAct,
+  onHelp,
   disabled,
 }: {
   game: GameState;
-  onPlay: (next: GameState) => void;
+  /** A move, with what to do at the table for it (Extra help). */
+  onAct: (next: GameState, title: string, steps: string[]) => void;
+  /** The "?" on a card. */
+  onHelp: (target: HelpTarget) => void;
   disabled: boolean;
 }) {
   const [focus, setFocus] = useState<Focus | null>(null);
@@ -152,9 +184,10 @@ export function GoldenCards({
   const player = game.players[game.turn];
   // The final battle takes the turn's pick; golden cards are once a turn.
   const canFight = !disabled && hordeReady(game);
-  // Once a turn: a player who used a golden card goes on to pick from the
-  // Table, and the golden cards are grayed out until the next turn.
+  // Once a turn, before or after the card from the Table: once one is
+  // used, the golden cards are grayed out until the next turn.
   const spent = !!game.coop?.usedThisTurn && !game.over;
+  const onPlay = (next: GameState) => onAct(next, "", []);
   disabled ||= !goldenReady(game);
   const show = (which: Focus | null) => {
     setTargets([]);
@@ -164,7 +197,7 @@ export function GoldenCards({
   // A third pick replaces the first.
   const toggleTarget = (i: number) =>
     setTargets((old) => (old.includes(i) ? old.filter((x) => x !== i) : [...old, i].slice(-need)));
-  const slot = (which: Focus, label: string, enabled: boolean, card: React.ReactNode, used = false) => (
+  const slot = (which: Focus, label: string, enabled: boolean, card: React.ReactNode, used = false, help: string) => (
     <div
       key={which}
       className={`tableSlot goldenSlot${enabled ? "" : " inert"}${used ? " spent" : ""}`}
@@ -181,6 +214,10 @@ export function GoldenCards({
       }}
     >
       {card}
+      <HelpButton
+        name={help}
+        onOpen={() => onHelp(which === "horde" ? { kind: "horde" } : { kind: "golden", id: which })}
+      />
       {used && <span className="spentBadge">Used this turn</span>}
     </div>
   );
@@ -194,7 +231,15 @@ export function GoldenCards({
 
   const pay = (id: GoldenId, res: Resource) => {
     setFocus(null);
-    onPlay(payGolden(game, id, res, targets));
+    onAct(payGolden(game, id, res, targets), golden(id).name, goldenSteps(game, id, { res }));
+  };
+  const test = (id: GoldenId, tier: number | null) => {
+    setFocus(null);
+    onAct(
+      testGolden(game, id, tier),
+      `${golden(id).name}: ${tier === null ? "failed" : `tier ${TIER[tier]}`}`,
+      goldenSteps(game, id, { tier }),
+    );
   };
   const name = focus === null ? "" : focus === "horde" ? "Neutral Horde" : golden(focus).name;
   const sweeping = focus === "maelstrom";
@@ -208,6 +253,7 @@ export function GoldenCards({
           !disabled,
           <PricedCard game={game} id={id} />,
           spent,
+          golden(id).name,
         ),
       )}
       {slot(
@@ -215,6 +261,8 @@ export function GoldenCards({
         open ? "Fight the Neutral Horde" : "Neutral Horde, locked",
         canFight,
         <HordeCard game={game} />,
+        false,
+        "the Neutral Horde",
       )}
       {focus && (
         <div className="focusBackdrop" onClick={() => setFocus(null)}>
@@ -255,9 +303,24 @@ export function GoldenCards({
               <button className="btnGhost" onClick={() => setFocus(null)} autoFocus>
                 Decline
               </button>
-              <div className="focusResolve" role="group" aria-label={focus === "horde" ? "Fight" : "Pay"}>
-                <span>{focus === "horde" ? "Fight" : "Pay"}</span>
-                {focus === "horde"
+              <div
+                className="focusResolve"
+                role="group"
+                aria-label={focus === "horde" ? "Fight" : golden(focus).test ? "Resolve" : "Pay"}
+              >
+                <span>{focus === "horde" ? "Fight" : golden(focus).test ? "Resolve" : "Pay"}</span>
+                {focus !== "horde" && golden(focus).test ? (
+                  <>
+                    {goldenTest(game, focus).map((_, i) => (
+                      <button key={i} className="btnResolve" onClick={() => test(focus, i)}>
+                        Tier {TIER[i]}
+                      </button>
+                    ))}
+                    <button className="btnResolve failed" onClick={() => test(focus, null)}>
+                      Failed
+                    </button>
+                  </>
+                ) : focus === "horde"
                   ? HORDE_FIGHTS.map((f, i) => (
                       <button
                         key={i}
@@ -284,8 +347,8 @@ export function GoldenCards({
             </div>
             <p className="setupHint">
               {focus === "horde"
-                ? "Pay, then fight the units drawn from the top of the stack on the Battlefield. The fight is your pick for the turn, instead of a card from the Table; you may still use a golden card first."
-                : `${HINT[focus]} Once a turn, as well as your card from the Table; the card stays.`}
+                ? "Pay, then fight the units drawn from the top of the stack on the Battlefield. The fight is your pick for the turn, instead of a card from the Table; you may still use a golden card before or after."
+                : `${HINT[focus]} Once a turn, before or after your card from the Table; the card stays.`}
             </p>
           </div>
         </div>
@@ -359,8 +422,8 @@ export function CoopResult({ game }: { game: GameState }) {
       <ul className="coopPlayers">
         {game.players.map((p, i) => (
           <li key={i}>
-            <span className="playerDot" data-seat={i} /> {p.name}: {cards[i]} from cards, {p.renown ?? 0} from the
-            Altar
+            <span className="playerDot" data-seat={i} /> {p.name}: {cards[i]} from cards, {p.renown ?? 0} from golden
+            cards
           </li>
         ))}
       </ul>

@@ -7,7 +7,10 @@ import { CardName, LogText } from "./CardName";
 import EndScore from "./EndScore";
 import Tournament from "./Tournament";
 import { CoopResult, GoldenCards, HordeBattle } from "./GoldenCards";
-import { isCoop, partyVp, vpGoal } from "@/game/coop";
+import { CardHelp, HelpButton, StepsDialog, type HelpTarget } from "./CardHelp";
+import { goldenInPlay, isCoop, partyVp, vpGoal } from "@/game/coop";
+import { nextSteps, resolveSteps } from "@/game/help";
+import type { CostHelp } from "@/lib/rules";
 import RichText from "../RichText";
 import { pileText, treasureKind } from "@/cards/text";
 import {
@@ -20,6 +23,7 @@ import {
   endTurn,
   freePicks,
   midTurn,
+  picksLeft,
   playedThisRound,
   resolve,
   rounds,
@@ -40,10 +44,16 @@ export default function PlayTable({
   canUndo,
   onUndo,
   onLeave,
+  costHelp,
+  extraHelp,
 }: {
   game: GameState;
   /** A move was made: the game moves on to `next`. */
   onPlay: (next: GameState) => void;
+  /** The rules' explanation of each cost, for the "?" on every card. */
+  costHelp: CostHelp;
+  /** Extra help is on: after every card, the steps to do at the table. */
+  extraHelp: boolean;
   /** Something was written down (the score table): saved, but not a move to undo. */
   onEdit: (next: GameState) => void;
   canUndo: boolean;
@@ -51,6 +61,8 @@ export default function PlayTable({
   onLeave: () => void;
 }) {
   const [focus, setFocus] = useState<number | null>(null);
+  const [help, setHelp] = useState<HelpTarget | null>(null);
+  const [steps, setSteps] = useState<{ title: string; steps: string[]; next: string[] } | null>(null);
   const rules = rulesOf(game);
   const player = game.players[game.turn];
   const mid = midTurn(game);
@@ -58,6 +70,16 @@ export default function PlayTable({
   const empty = game.table.length - cards;
   const seats = game.players.length;
   const played = playedThisRound(game);
+  // The player has resolved their card(s): the Table grays out while they
+  // may still use a golden card, or end the turn.
+  const canPick = picksLeft(game) && !game.offer;
+  const goldenLeft = isCoop(game) && !game.coop?.usedThisTurn && goldenInPlay(game).length > 0;
+
+  /** A move, and with Extra help on, what to do at the table for it. */
+  const act = (next: GameState, title: string, todo: string[]) => {
+    onPlay(next);
+    if (extraHelp && title && next !== game) setSteps({ title, steps: todo, next: nextSteps(next, game.turn) });
+  };
 
   return (
     <div className="play">
@@ -69,7 +91,15 @@ export default function PlayTable({
           {!game.over && (
             <span className="hudChip turn" aria-live="polite">
               <span className="playerDot" data-seat={game.turn} /> {player.name}{" "}
-              {game.offer ? "fills the Table" : mid ? "may pick another" : "to pick"}
+              {game.offer
+                ? "fills the Table"
+                : !mid
+                  ? "to pick"
+                  : canPick && cards > 0
+                    ? "may pick another"
+                    : goldenLeft
+                      ? "may use a golden card"
+                      : "to end the turn"}
             </span>
           )}
           {!game.over && (
@@ -123,23 +153,37 @@ export default function PlayTable({
               return (
                 <div
                   key={`${t.id}-${i}`}
-                  className="tableSlot"
+                  className={`tableSlot${canPick ? "" : " inert"}${mid && !canPick ? " spent" : ""}`}
                   role="button"
-                  tabIndex={0}
-                  aria-label={`Pick ${c.name}${t.pile ? `, ${t.pile} treasure on it` : ""}`}
-                  onClick={() => setFocus(i)}
+                  tabIndex={canPick ? 0 : -1}
+                  aria-disabled={!canPick}
+                  aria-label={
+                    canPick
+                      ? `Pick ${c.name}${t.pile ? `, ${t.pile} treasure on it` : ""}`
+                      : `${c.name}, you have resolved your card this turn`
+                  }
+                  onClick={() => canPick && setFocus(i)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
+                    if (canPick && (e.key === "Enter" || e.key === " ")) {
                       e.preventDefault();
                       setFocus(i);
                     }
                   }}
                 >
                   <AdventureCard card={asPlayed(game, c)} pile={t.pile} doubled={doubledTiers(game, c)} />
+                  <HelpButton name={c.name} onOpen={() => setHelp({ kind: "table", index: i })} />
+                  {mid && !canPick && <span className="spentBadge">Card resolved</span>}
                 </div>
               );
             })}
-            {isCoop(game) && <GoldenCards game={game} onPlay={onPlay} disabled={!!game.offer} />}
+            {isCoop(game) && (
+              <GoldenCards
+                game={game}
+                onAct={act}
+                onHelp={(target) => setHelp(target)}
+                disabled={!!game.offer}
+              />
+            )}
           </div>
         )}
 
@@ -148,11 +192,16 @@ export default function PlayTable({
             <p>
               <RichText
                 text={
-                  freePicks(game) > 0
-                    ? `${player.name} may pick another card from the Table, for the card draw reward${
-                        allowance(game) - (game.resolved ?? 0) > freePicks(game) ? ", and one more by paying 5 :gold:, 1 :valuable: or 3 :building: (Forced March)" : ""
-                      }.`
-                    : `${player.name} may resolve ${allowance(game) - (game.resolved ?? 0)} more card: pay 5 :gold:, 1 :valuable: or 3 :building: (Forced March).`
+                  !canPick || cards === 0
+                    ? `${player.name} may still use a golden card, or end the turn.`
+                    : (freePicks(game) > 0
+                        ? `${player.name} may pick another card from the Table, for the card draw reward${
+                            allowance(game) - (game.resolved ?? 0) > freePicks(game)
+                              ? ", and one more by paying 5 :gold:, 1 :valuable: or 3 :building: (Forced March)"
+                              : ""
+                          }.`
+                        : `${player.name} may resolve ${allowance(game) - (game.resolved ?? 0)} more card: pay 5 :gold:, 1 :valuable: or 3 :building: (Forced March).`) +
+                      (goldenLeft ? " A golden card is still free to use." : "")
                 }
               />
             </p>
@@ -221,9 +270,20 @@ export default function PlayTable({
           onClose={() => setFocus(null)}
           onResolve={(tier, targets) => {
             setFocus(null);
-            onPlay(resolve(game, focus, tier, targets));
+            const c = cardOf(game.table[focus]!.id);
+            act(
+              resolve(game, focus, tier, targets),
+              tier === null ? `${c.name}: failed` : `${c.name}${c.tiers.length > 1 ? `, tier ${TIER[tier]}` : ""}`,
+              resolveSteps(game, focus, tier),
+            );
           }}
         />
+      )}
+
+      {help && !steps && <CardHelp game={game} target={help} costHelp={costHelp} onClose={() => setHelp(null)} />}
+
+      {steps && (
+        <StepsDialog title={steps.title} steps={steps.steps} next={steps.next} onClose={() => setSteps(null)} />
       )}
 
       {game.offer && (
@@ -345,8 +405,8 @@ function Focus({
           </div>
         )}
         <p className="setupHint">
-          Decline puts the card back. Resolve takes the treasure and discards the card; the next player
-          fills its slot. Every card resolved also gives you 1 experience.
+          Decline puts the card back. Resolve gives the tier&apos;s reward in the order written, 1 experience,
+          and the treasure last, then discards the card; the next player fills its slot.
         </p>
       </div>
     </div>

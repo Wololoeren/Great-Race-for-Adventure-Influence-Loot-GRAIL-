@@ -1,0 +1,290 @@
+import { NEUTRAL_UNITS } from "@/cards/units";
+import { costText, incomeStep, pileText, treasureKind, type TreasureKind } from "@/cards/text";
+import type { Cost, Resource, Reward, SearchDeck, UnitTier } from "@/cards/types";
+import { goldenPrice, goldenTest, isCoop } from "./coop";
+import {
+  TIER,
+  allowance,
+  asPlayed,
+  cardOf,
+  doubledTiers,
+  picksLeft,
+  tableCards,
+  type GameState,
+} from "./engine";
+import { golden, type GoldenId } from "./golden";
+import { RESOLVED_EXP } from "./tally";
+
+/**
+ * Help at the table, in plain steps: what a reward means you do with the
+ * physical game ("Take 5 :gold: from the bank"), in the order the card
+ * writes it, and the treasure last. Used by the Extra help steps after
+ * every card and by the "?" on every card. Text in the Card Creator's icon
+ * syntax, for RichText.
+ */
+
+const RES: Record<Resource, string> = { gold: ":gold:", building: ":building:", valuable: ":valuable:" };
+const RES_NAME: Record<Resource, string> = { gold: "gold", building: "building materials", valuable: "valuables" };
+const DECK_NAME: Record<SearchDeck, string> = { artifact: "Artifact", spell: "Spell", ability: "Ability" };
+const UNIT = (t: UnitTier) => `:${t}: ${t}`;
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+const PRICE = { free: "for free", half: "at half price", full: "at full price" } as const;
+
+function search(deck: SearchDeck, reveal: number): string {
+  return reveal === 1
+    ? `Draw the top card of the ${DECK_NAME[deck]} deck into your hand.`
+    : `Search the ${DECK_NAME[deck]} deck: reveal its top ${reveal} cards, take 1 into your hand and put the others at the bottom of the deck.`;
+}
+
+/** One reward as steps at the table. Rewards that repeat (Search twice)
+ * get one step each. */
+export function rewardSteps(r: Reward): string[] {
+  const again = (n: number, step: string) =>
+    Array.from({ length: n }, (_, i) => (i === 0 ? step : `Again: ${step[0].toLowerCase()}${step.slice(1)}`));
+  switch (r.kind) {
+    case "resource":
+      return [`Take ${r.n} ${RES[r.res]} ${RES_NAME[r.res]} from the bank.`];
+    case "dice": {
+      const die = r.die === "treasure" ? ":treasure: Treasure" : ":resource: Resource";
+      return [`Roll ${r.n} ${die} dice. Choose ${r.keep} of them and gain what those ${r.keep} show.`];
+    }
+    case "exp":
+      return [
+        `Gain ${r.n} :experience: experience: move ${plural(r.n, "1 step", `${r.n} steps`)} up your experience track, and level up if you reach a new level.`,
+      ];
+    case "search":
+      return again(r.times, search(r.deck, r.reveal));
+    case "draw":
+      return [`Draw ${r.n} ${plural(r.n, "card", "cards")} from your Might & Magic deck.`];
+    case "morale":
+      return [
+        `Draw ${r.n} ${plural(r.n, "card", "cards")} from the ${r.positive ? "Positive :morale:" : "Negative :morale_negative:"} Morale deck.`,
+      ];
+    case "recall":
+      return again(r.n, "Look at 3 cards of your discard pile: take 1 into your hand and put the others back.");
+    case "recruit":
+      return [
+        `${r.reinforce ? ":reinforce: Reinforce" : ":recruit: Recruit"} one of your faction's ${UNIT(r.tier)} units ${PRICE[r.price]}. You don't need its dwelling.`,
+      ];
+    case "neutral":
+      return [
+        `Reveal ${r.choices} neutral ${UNIT(r.tier)} units from the neutral deck. Recruit 1 of them ${PRICE[r.price]} (no dwelling needed) and put the others back.`,
+      ];
+    case "unit": {
+      const u = NEUTRAL_UNITS[r.unit];
+      return [
+        `Search the neutral deck for ${u.name} (${UNIT(u.tier)}) and recruit it ${PRICE[r.price]}${
+          r.stacked ? ", with a Stack token on it" : ""
+        }. Then shuffle the neutral deck.`,
+      ];
+    }
+    case "stack":
+      return [
+        `Put ${r.n === 1 ? "a Stack token" : `${r.n} Stack tokens`} on one of your ${UNIT(r.tier)}${
+          r.orAzure ? " or :azure: azure" : ""
+        } units: +1 Attack, +1 Defense, +1 Health or +2 Initiative, your choice.`,
+      ];
+    case "empowered": {
+      const n = r.n ?? 1;
+      return [`Swap ${plural(n, "one of your Ability cards", `${n} of your Ability cards`)} for the Empowered version.`];
+    }
+    case "statistic":
+      return [`Swap ${plural(r.n, "one of your Statistic cards", `${r.n} of your Statistic cards`)} for the Empowered version.`];
+    case "trade":
+      return [
+        "Visit a Trading Post :trade:: for the rest of your turn, trade with the bank at the Trade Table, send resources to other players, or sell cards from your hand for 1 :gold: each.",
+      ];
+    case "mine":
+      return [
+        `Raise your ${RES[r.res]} income track ${plural(r.steps, "1 step", `${r.steps} steps`)} on your Town board, and take one step's worth from the bank at once: ${incomeStep(r.res)}.`,
+      ];
+    case "handLimit":
+      return ["Raise your :hand: Hand limit by 1 for the rest of the game."];
+    case "vp":
+      return [`Gain ${r.n} victory ${plural(r.n, "point", "points")}. The app counts ${plural(r.n, "it", "them")}.`];
+    case "steal":
+      return [
+        r.from === 1
+          ? `The player you chose gives you ${r.n} ${RES[r.res]} (all they have, if less).`
+          : `Each of the 2 players you chose gives you ${r.n} ${RES[r.res]} (all they have, if less).`,
+      ];
+    case "stealIncome":
+      return [`The player you chose lowers their ${RES[r.res]} income track 1 step; raise yours 1 step.`];
+    case "again":
+      return ["You may pick another card from the Table this turn."];
+  }
+}
+
+/** Taking a treasure pile, as a step. */
+export function treasureStep(kind: TreasureKind, n: number): string {
+  if (kind === "gold" || kind === "building" || kind === "valuable") {
+    return `Take the treasure: ${n} ${RES[kind]} ${RES_NAME[kind]} from the bank.`;
+  }
+  if (kind === "card") return `Take the treasure: draw ${n} ${plural(n, "card", "cards")} from your Might & Magic deck.`;
+  return `Take the treasure: ${search(kind, n)[0].toLowerCase()}${search(kind, n).slice(1)}`;
+}
+
+/** Paying a cost, as a step, for the costs paid at the table; fights and
+ * tests are already done when the card is resolved. */
+function payStep(cost: Cost): string | null {
+  switch (cost.kind) {
+    case "pay":
+      return `Pay ${cost.n} ${RES[cost.res]} ${RES_NAME[cost.res]} to the bank.`;
+    case "discard":
+      return `Discard ${cost.n} ${
+        cost.what === "any" ? plural(cost.n, "card", "cards") : `${cost.what} ${plural(cost.n, "card", "cards")}`
+      } from your hand.`;
+    case "sacrifice":
+      return `Remove one of your ${UNIT(cost.tier)} units from your army; its Stack tokens go with it.`;
+    default:
+      return null;
+  }
+}
+
+/** What failing a cost costs, as a step. */
+function failStep(kind: Cost["kind"]): string | null {
+  if (kind === "attack" || kind === "defense") {
+    return "Stun one of the units that took part: put a Paralysis token on it.";
+  }
+  if (kind === "power") return "The cards you discarded for the test stay in your discard pile.";
+  return null;
+}
+
+/** The steps for resolving the card at `index` of the Table at `tier`, or
+ * failing it (`null`): the cost paid, the rewards in the order written,
+ * the experience for resolving, and the treasure last. From the state
+ * before the card is resolved. */
+export function resolveSteps(state: GameState, index: number, tier: number | null): string[] {
+  const t = state.table[index];
+  if (!t) return [];
+  const c = asPlayed(state, cardOf(t.id));
+  const steps: string[] = [];
+  if (tier === null) {
+    const fail = failStep(c.tiers[0].cost.kind);
+    if (fail) steps.push(fail);
+    steps.push("No reward and no experience.");
+  } else {
+    const { cost, reward } = c.tiers[tier];
+    const pay = payStep(cost);
+    if (pay) steps.push(pay);
+    const doubled = doubledTiers(state, c).includes(tier);
+    for (const r of reward) steps.push(...rewardSteps(r));
+    // A rule in play doubles the reward ("Pick another card" never is).
+    if (doubled) {
+      for (const r of reward) {
+        if (r.kind !== "again") steps.push(...rewardSteps(r).map((s) => `Doubled: ${s[0].toLowerCase()}${s.slice(1)}`));
+      }
+    }
+    steps.push(`Gain ${RESOLVED_EXP} :experience: experience for resolving the card.`);
+  }
+  if (t.pile > 0) steps.push(treasureStep(treasureKind(c.treasure), t.pile));
+  return steps;
+}
+
+/** How a golden card was used: paid in a resource, or a strength test won
+ * at a tier or failed. */
+export type GoldenUse = { res: Resource } | { tier: number | null };
+
+/** The steps for using a golden card, from the state before it is used. */
+export function goldenSteps(state: GameState, id: GoldenId, use: GoldenUse): string[] {
+  const g = golden(id);
+  if ("res" in use) {
+    const steps = [`Pay ${goldenPrice(state, id, use.res)} ${RES[use.res]} ${RES_NAME[use.res]} to the bank.`];
+    if (id === "renown") steps.push("The party gains 1 victory point. The app counts it.");
+    else if (id === "maelstrom") steps.push("The app put the cards you chose in the discard pile and dealt new ones: nothing to take.");
+    else if (g.reward) steps.push(...rewardSteps(g.reward));
+    return steps;
+  }
+  if (use.tier === null) {
+    const fail = g.test ? failStep(g.test.cost) : null;
+    return [...(fail ? [fail] : []), "No reward."];
+  }
+  const r = g.test?.rewards[use.tier];
+  return r ? rewardSteps(r).map((s) => s.replace("Gain", "The party gains")) : [];
+}
+
+/** What the player whose turn it was may do next, after a move. */
+export function nextSteps(after: GameState, seat: number): string[] {
+  if (after.over) return ["The adventure is over."];
+  if (after.turn !== seat) {
+    const next = after.players[after.turn].name;
+    return [
+      `Your turn is over. ${next}'s turn: the app has filled the Table; ${next} discards any cards they like and draws up to their Hand limit.`,
+    ];
+  }
+  const steps: string[] = [];
+  const resolved = after.resolved ?? 0;
+  if (resolved === 0) steps.push("Now pick a card from the Table.");
+  else if (picksLeft(after) && tableCards(after).length > 0) {
+    steps.push(`You may pick ${allowance(after) - resolved === 1 ? "another card" : "more cards"} from the Table.`);
+  }
+  if (isCoop(after) && !after.coop?.usedThisTurn && (after.settings.golden ?? ["renown"]).length > 0) {
+    steps.push("You may still use a golden card.");
+  }
+  if (resolved > 0) steps.push("When you are done, tap End turn.");
+  return steps;
+}
+
+/* ------------------------------------------------------- card help ("?") */
+
+/** One tier of a card in the help: its cost and the reward as steps. */
+export interface TierHelp {
+  label: string;
+  cost: string;
+  steps: string[];
+  doubled: boolean;
+}
+
+/** The tiers of the Table card at `index`, as the rules in play make them. */
+export function tierHelp(state: GameState, index: number): TierHelp[] {
+  const t = state.table[index];
+  if (!t) return [];
+  const c = asPlayed(state, cardOf(t.id));
+  const doubled = doubledTiers(state, c);
+  return c.tiers.map((tier, i) => ({
+    label: c.tiers.length > 1 ? `Tier ${TIER[i]}` : "Reward",
+    cost: costLine(tier.cost),
+    steps: [...(payStep(tier.cost) ? [payStep(tier.cost)!] : []), ...tier.reward.flatMap(rewardSteps)],
+    doubled: doubled.includes(i),
+  }));
+}
+
+function costLine(cost: Cost): string {
+  switch (cost.kind) {
+    case "attack":
+      return `:attack: Attack strength ${cost.power} or more, with ${cost.units} units`;
+    case "defense":
+      return `Defense strength ${cost.power} or more, with ${cost.units} units`;
+    case "power":
+      return `:empower: Power strength ${cost.power} or more`;
+    case "combat":
+    case "bank":
+      return costText(cost);
+    default:
+      // Paid at the table: the first step says what to pay.
+      return "";
+  }
+}
+
+/** The treasure on the Table card at `index`, as a step, or null. */
+export function pileHelp(state: GameState, index: number): string | null {
+  const t = state.table[index];
+  if (!t || t.pile === 0) return null;
+  return pileText(treasureKind(cardOf(t.id).treasure), t.pile);
+}
+
+/** A strength golden card's tiers now, for the help. */
+export function goldenTierHelp(state: GameState, id: GoldenId): TierHelp[] {
+  const test = golden(id).test;
+  if (!test) return [];
+  const numbers = goldenTest(state, id);
+  const cost = { attack: ":attack: Attack strength", defense: "Defense strength", power: ":empower: Power strength" }[
+    test.cost
+  ];
+  return test.rewards.map((r, i) => ({
+    label: `Tier ${TIER[i]}`,
+    cost: `${cost} ${numbers[i]} or more${test.cost === "power" ? "" : ", with 2 units"}`,
+    steps: rewardSteps(r).map((s) => s.replace("Gain", "The party gains")),
+    doubled: false,
+  }));
+}

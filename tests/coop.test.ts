@@ -13,12 +13,14 @@ import {
   goalFor,
   goldenInPlay,
   goldenPrice,
+  goldenTest,
   maelstromCount,
   payGolden,
+  testGolden,
   vpGoal,
 } from "@/game/coop";
 import { GOLDEN_IDS, randomGolden } from "@/game/golden";
-import { DEFAULT_SLOTS, DIFFICULTIES, newGame, resolve, type GameState } from "@/game/engine";
+import { DEFAULT_SLOTS, DIFFICULTIES, endTurn, midTurn, newGame, resolve, type GameState } from "@/game/engine";
 import { rewardTally } from "@/game/tally";
 
 const coop = (players = 3, difficulties: Difficulty[] = [...DIFFICULTIES]): GameState =>
@@ -32,8 +34,13 @@ const coop = (players = 3, difficulties: Difficulty[] = [...DIFFICULTIES]): Game
     seed: "PARTY",
   });
 
-/** The player whose turn it is fails the first card on the Table: the turn passes. */
-const pass = (g: GameState) => resolve(g, g.table.findIndex((t) => t !== null), null);
+/** The player whose turn it is fails the first card on the Table (unless
+ * they already resolved one) and ends the turn. */
+const pass = (g: GameState) => {
+  if (midTurn(g)) return endTurn(g);
+  const next = resolve(g, g.table.findIndex((t) => t !== null), null);
+  return next.turn === g.turn && !next.over ? endTurn(next) : next;
+};
 
 /** A Coop game whose party has reached its goal. */
 const unlocked = (players = 3, difficulties?: Difficulty[]): GameState => {
@@ -127,7 +134,11 @@ describe("the final battle: the Neutral Horde", () => {
     expect(buyRenown(g, "gold")).toBe(g);
     g = hordeResult(g, false);
     expect(hordeStack(g)).toHaveLength(size);
-    // The fight was the player's pick for the turn: the turn passes.
+    // The fight was the player's pick for the turn: no second fight, but
+    // the turn waits for a golden card (or End turn).
+    expect(g.turn).toBe(0);
+    expect(fightHorde(g, 0)).toBe(g);
+    g = buyRenown(g, "gold");
     expect(g.turn).toBe(1);
     // A golden card first, then the fight, in one turn.
     g = buyRenown(g, "gold");
@@ -157,7 +168,18 @@ describe("the golden cards chosen at setup", () => {
 
   it("are the ones chosen, the Altar alone in older saves", () => {
     expect(goldenInPlay(coop())).toEqual(["renown"]);
-    expect(goldenInPlay(all())).toEqual(["renown", "maelstrom", "bazaar", "artifacts", "spells", "abilities"]);
+    expect(goldenInPlay(all())).toEqual([
+      "renown",
+      "maelstrom",
+      "bazaar",
+      "artifacts",
+      "spells",
+      "abilities",
+      "experience",
+      "attack",
+      "defense",
+      "power",
+    ]);
     const g = coop();
     g.settings.golden = ["spells"];
     expect(payGolden(g, "renown", "gold")).toBe(g);
@@ -186,9 +208,54 @@ describe("the golden cards chosen at setup", () => {
     do g = pass(g);
     while (g.turn !== 0);
     g = payGolden(g, "spells", "gold");
+    do g = pass(g);
+    while (g.turn !== 0);
+    g = payGolden(g, "experience", "valuable");
     expect(rewardTally(g.players[0]).map((l) => l.text)).toEqual(
       expect.arrayContaining(["1 :magic: Spell card", "1 :trade: Trading Post visit"]),
     );
+    // 1 from the Library of Lore (the failed cards give none).
+    expect(rewardTally(g.players[0]).find((l) => l.key === "exp")?.n).toBe(1);
+  });
+
+  it("may come before or after the card from the Table; the turn waits for it, or for End turn", () => {
+    const g = all();
+    // The card first: the turn waits, with no second pick.
+    const picked = resolve(g, 0, null);
+    expect(picked.turn).toBe(0);
+    expect(midTurn(picked)).toBe(true);
+    expect(picked.table[0]).toBe(null);
+    expect(resolve(picked, 1, null)).toBe(picked);
+    // Then a golden card: nothing is left, so the turn ends.
+    const after = payGolden(picked, "bazaar", "gold");
+    expect(after.turn).toBe(1);
+    expect(goldenReady(after)).toBe(true);
+    // Or End turn without one.
+    expect(endTurn(picked).turn).toBe(1);
+    // Without golden cards the card ends the turn at once.
+    const none = coop();
+    none.settings.golden = [];
+    expect(resolve(none, 0, null).turn).toBe(1);
+  });
+
+  it("the strength cards are tests of three tiers: a win gives 1, 2 or 3 victory points and raises every tier by 2", () => {
+    let g = all();
+    expect(goldenTest(g, "attack")).toEqual([6, 9, 12]);
+    expect(goldenTest(g, "defense")).toEqual([3, 4, 5]);
+    expect(goldenTest(g, "power")).toEqual([3, 4, 5]);
+    // Not paid for with resources; the others are not tests.
+    expect(payGolden(g, "attack", "gold")).toBe(g);
+    expect(testGolden(g, "bazaar", 0)).toBe(g);
+    g = testGolden(g, "attack", 1);
+    expect(partyVp(g)).toBe(2);
+    expect(goldenTest(g, "attack")).toEqual([8, 11, 14]);
+    expect(goldenReady(g)).toBe(false);
+    expect(g.log[0].text).toBe("P1 won tier II at the Colosseum for 2 victory points (2 of 11).");
+    // A failure gives nothing and raises nothing, but uses the turn's golden card.
+    g = testGolden(pass(g), "power", null);
+    expect(goldenReady(g)).toBe(false);
+    expect(goldenTest(g, "power")).toEqual([3, 4, 5]);
+    expect(partyVp(g)).toBe(2);
   });
 
   it("the Maelstrom replaces 2 Table cards: both are discarded, then refilled from the deck", () => {
@@ -216,7 +283,7 @@ describe("the golden cards chosen at setup", () => {
 
   it("can be drawn at random for a game, the same for the same seed", () => {
     expect(randomGolden("SEED", 3)).toHaveLength(3);
-    expect(new Set(randomGolden("SEED", 6))).toEqual(new Set(GOLDEN_IDS));
+    expect(new Set(randomGolden("SEED", GOLDEN_IDS.length))).toEqual(new Set(GOLDEN_IDS));
     expect(randomGolden("SEED", 3)).toEqual(randomGolden("SEED", 3));
     expect(randomGolden("SEED", 0)).toEqual([]);
   });
