@@ -35,8 +35,8 @@ describe("Extra help steps", () => {
 
   it("gives a Search that repeats one step each time", () => {
     expect(rewardSteps({ kind: "search", deck: "spell", reveal: 3, times: 2 })).toEqual([
-      "Search the Spell deck: reveal its top 3 cards, take 1 into your hand and put the others at the bottom of the deck.",
-      "Again: search the Spell deck: reveal its top 3 cards, take 1 into your hand and put the others at the bottom of the deck.",
+      "Search the Spell deck: draw its top 3 cards, take 1 into your hand and put the others on its discard pile, in any order you like.",
+      "Again: search the Spell deck: draw its top 3 cards, take 1 into your hand and put the others on its discard pile, in any order you like.",
     ]);
   });
 

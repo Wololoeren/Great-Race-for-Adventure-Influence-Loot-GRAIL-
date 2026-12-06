@@ -1,5 +1,5 @@
 import { DIFFICULTIES, fightUnits } from "@/cards/difficulty";
-import type { Difficulty, Level, Resource, UnitTier } from "@/cards/types";
+import type { Card, Difficulty, Level, Resource, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
 import {
   LENGTHS,
@@ -16,8 +16,18 @@ import {
   type GameState,
   type Length,
 } from "./engine";
-import { GOLDEN, GOLDEN_BASE, MAELSTROM_CARDS, STRENGTH_STEP, golden, type GoldenId } from "./golden";
+import {
+  GOLDEN,
+  GOLDEN_BASE,
+  MAELSTROM_CARDS,
+  STRENGTH_BASE,
+  STRENGTH_STEP,
+  golden,
+  goldenAsCard,
+  type GoldenId,
+} from "./golden";
 import { vpFromCards } from "./scoring";
+import { ALLIANCE_ARMY, type AllianceArmy, type Faction } from "./alliance";
 
 /**
  * Coop: the party gathers victory points together, from Victory point cards
@@ -78,7 +88,7 @@ export function renownPrice(state: GameState, res: Resource): number {
   return goldenPrice(state, "renown", res);
 }
 
-/** The party's victory points: Victory point cards and the Altar. */
+/** The party's victory points: Victory point cards and the Altars. */
 export function partyVp(state: GameState): number {
   const cards = vpFromCards(state).reduce((a, b) => a + b, 0);
   return cards + state.players.reduce((sum, p) => sum + (p.renown ?? 0), 0);
@@ -88,9 +98,36 @@ export function vpGoal(state: GameState): number {
   return goalFor(state.settings.length, state.players.length);
 }
 
-/** The party reached its goal: the Neutral Horde is on the Table. */
+/** The final battle: the Faction Alliance when three factions were drawn
+ * for it at setup, or the Neutral Horde. */
+export function finalBattle(state: GameState): "horde" | "alliance" {
+  return (state.settings.alliance?.length ?? 0) > 0 ? "alliance" : "horde";
+}
+
+/** The party reached its goal: the final battle (the Neutral Horde or the
+ * Faction Alliance) is open. */
 export function hordeUnlocked(state: GameState): boolean {
-  return isCoop(state) && (coopOf(state).stack !== undefined || partyVp(state) >= vpGoal(state));
+  const coop = coopOf(state);
+  return (
+    isCoop(state) &&
+    (coop.stack !== undefined || (coop.allied?.length ?? 0) > 0 || partyVp(state) >= vpGoal(state))
+  );
+}
+
+/** The Faction Alliance's factions, in the order drawn. */
+export function allianceFactions(state: GameState): Faction[] {
+  return state.settings.alliance ?? [];
+}
+
+/** The army each Alliance faction fights with, by the hardest difficulty
+ * chosen and the game's length. */
+export function allianceArmy(state: GameState): AllianceArmy {
+  return ALLIANCE_ARMY[hardest(state)][state.settings.length];
+}
+
+/** The Alliance factions the party has beaten, by index. */
+export function alliedBeaten(state: GameState): number[] {
+  return coopOf(state).allied ?? [];
 }
 
 /** The hardest fight difficulty in play (Normal if no fights were chosen). */
@@ -140,13 +177,24 @@ export function hordeReady(state: GameState): boolean {
 }
 
 /** A strength golden card's tier numbers now: the base, raised by every win
- * so far, and moved by the rules in play. */
+ * at that tier so far, and moved by the rules in play. Empty for a paid one. */
 export function goldenTest(state: GameState, id: GoldenId): number[] {
-  const test = golden(id).test;
-  if (!test) return [];
-  const wins = coopOf(state).tests?.[id] ?? 0;
-  const shift = strengthShift(state, test.cost);
-  return test.base.map((n) => Math.max(1, n + STRENGTH_STEP * wins + shift));
+  const { cost } = golden(id);
+  if (cost === "pay") return [];
+  const wins = coopOf(state).tests?.[id] ?? [0, 0, 0];
+  const shift = strengthShift(state, cost);
+  return STRENGTH_BASE[cost].map((n, i) => Math.max(1, n + STRENGTH_STEP * (wins[i] ?? 0) + shift));
+}
+
+/** A golden card as a card, for drawing it like the Table's: a paid one's
+ * tiers are its three prices, a strength one's its three tests. Every tier
+ * gives the card's reward. */
+export function goldenCard(state: GameState, id: GoldenId): Card {
+  const numbers =
+    golden(id).cost === "pay"
+      ? (["gold", "building", "valuable"] as Resource[]).map((res) => goldenPrice(state, id, res))
+      : goldenTest(state, id);
+  return goldenAsCard(id, numbers);
 }
 
 const GLYPH: Record<Resource, string> = { gold: ":gold:", building: ":building:", valuable: ":valuable:" };
@@ -158,81 +206,82 @@ export function maelstromCount(state: GameState): number {
 
 const names = (ids: string[]) => ids.map((id) => cardOf(id).name).join(" and ");
 
+/** The golden card may be used now, with these Maelstrom targets. */
+function usable(prev: GameState, id: GoldenId, targets: number[]): boolean {
+  if (!goldenReady(prev) || !goldenInPlay(prev).includes(id)) return false;
+  if (golden(id).kind !== "maelstrom") return true;
+  const fair = targets.every((i, k) => !!prev.table[i] && targets.indexOf(i) === k);
+  return targets.length === maelstromCount(prev) && targets.length > 0 && fair;
+}
+
+/** The player whose turn it is gains a golden card's reward; `how` begins
+ * the log line ("Ann paid 5 :gold: at the Maelstrom"). */
+function gainGolden(state: GameState, id: GoldenId, targets: number[], how: string) {
+  const g = golden(id);
+  const player = state.players[state.turn];
+  if (g.kind === "renown") {
+    player.renown = (player.renown ?? 0) + 1;
+    state.log.unshift({
+      round: state.round,
+      text: `${how} for 1 victory point (${partyVp(state)} of ${vpGoal(state)}).`,
+    });
+  } else {
+    player.golden = { ...player.golden, [id]: (player.golden?.[id] ?? 0) + 1 };
+    if (g.kind === "maelstrom") {
+      const old = targets.map((i) => state.table[i]!.id);
+      const fresh = sweep(state, targets).filter((c): c is string => c !== null);
+      state.log.unshift({
+        round: state.round,
+        text: `${how} to replace ${names(old)}${fresh.length ? ` with ${names(fresh)}` : ""}.`,
+        cards: [...old, ...fresh],
+      });
+    } else {
+      state.log.unshift({ round: state.round, text: `${how}: ${g.text}.` });
+    }
+  }
+  afterGolden(state);
+}
+
 /**
- * The player whose turn it is pays for a golden card in `res`, and that
+ * The player whose turn it is pays for a paid golden card in `res`, and that
  * card's price in `res` goes up for the next use. The Maelstrom needs the
  * Table slots of the cards it replaces (`targets`, `maelstromCount` of them).
  */
 export function payGolden(prev: GameState, id: GoldenId, res: Resource, targets: number[] = []): GameState {
-  if (!goldenReady(prev) || !goldenInPlay(prev).includes(id) || golden(id).test) return prev;
-  if (id === "maelstrom") {
-    const fair = targets.every((i, k) => !!prev.table[i] && targets.indexOf(i) === k);
-    if (targets.length !== maelstromCount(prev) || targets.length === 0 || !fair) return prev;
-  }
+  if (golden(id).cost !== "pay" || !usable(prev, id, targets)) return prev;
   const state: GameState = structuredClone(prev);
   const price = goldenPrice(state, id, res);
   const coop = (state.coop ??= coopOf(prev));
   coop.usedThisTurn = true;
+  if (id === "renown") coop.bought[res] += 1;
+  else ((coop.used ??= {})[id] ??= { gold: 0, building: 0, valuable: 0 })[res] += 1;
   const player = state.players[state.turn];
-  const paid = `${player.name} paid ${price} ${GLYPH[res]} at the ${golden(id).name}`;
-  if (id === "renown") {
-    coop.bought[res] += 1;
-    player.renown = (player.renown ?? 0) + 1;
-    state.log.unshift({
-      round: state.round,
-      text: `${paid} for 1 victory point (${partyVp(state)} of ${vpGoal(state)}).`,
-    });
-    afterGolden(state);
-    return state;
-  }
-  const used = ((coop.used ??= {})[id] ??= { gold: 0, building: 0, valuable: 0 });
-  used[res] += 1;
-  player.golden = { ...player.golden, [id]: (player.golden?.[id] ?? 0) + 1 };
-  if (id === "maelstrom") {
-    const old = targets.map((i) => state.table[i]!.id);
-    const fresh = sweep(state, targets).filter((c): c is string => c !== null);
-    state.log.unshift({
-      round: state.round,
-      text: `${paid} to replace ${names(old)}${fresh.length ? ` with ${names(fresh)}` : ""}.`,
-      cards: [...old, ...fresh],
-    });
-    afterGolden(state);
-    return state;
-  }
-  state.log.unshift({ round: state.round, text: `${paid}: ${golden(id).text}.` });
-  afterGolden(state);
+  gainGolden(state, id, targets, `${player.name} paid ${price} ${GLYPH[res]} at the ${golden(id).label}`);
   return state;
 }
 
 /**
  * The player whose turn it is took a strength golden card's test: won `tier`,
- * or failed (`null`). A win gives that tier's victory points and raises the
- * card's numbers by STRENGTH_STEP; a failure gives nothing. Either way it is
- * the turn's golden card.
+ * or failed (`null`). A win gives the card's reward and raises that tier by
+ * STRENGTH_STEP; a failure gives nothing and raises nothing. Either way it is
+ * the turn's golden card. A won Maelstrom needs its `targets`.
  */
-export function testGolden(prev: GameState, id: GoldenId, tier: number | null): GameState {
-  const test = golden(id).test;
-  if (!goldenReady(prev) || !goldenInPlay(prev).includes(id) || !test) return prev;
-  if (tier !== null && !test.rewards[tier]) return prev;
+export function testGolden(prev: GameState, id: GoldenId, tier: number | null, targets: number[] = []): GameState {
+  if (golden(id).cost === "pay" || (tier !== null && (tier < 0 || tier > 2))) return prev;
+  if (tier === null ? !goldenReady(prev) || !goldenInPlay(prev).includes(id) : !usable(prev, id, targets)) return prev;
   const state: GameState = structuredClone(prev);
   const coop = (state.coop ??= coopOf(prev));
   coop.usedThisTurn = true;
   const player = state.players[state.turn];
+  const g = golden(id);
   if (tier === null) {
-    state.log.unshift({ round: state.round, text: `${player.name} failed the test at the ${golden(id).name}.` });
-  } else {
-    const reward = test.rewards[tier];
-    const vp = reward.kind === "vp" ? reward.n : 0;
-    (coop.tests ??= {})[id] = (coop.tests[id] ?? 0) + 1;
-    player.renown = (player.renown ?? 0) + vp;
-    state.log.unshift({
-      round: state.round,
-      text: `${player.name} won tier ${TIER[tier]} at the ${golden(id).name} for ${vp} victory ${
-        vp === 1 ? "point" : "points"
-      } (${partyVp(state)} of ${vpGoal(state)}).`,
-    });
+    state.log.unshift({ round: state.round, text: `${player.name} failed the test at the ${g.label}.` });
+    afterGolden(state);
+    return state;
   }
-  afterGolden(state);
+  const wins = ((coop.tests ??= {})[id] ??= [0, 0, 0]);
+  wins[tier] += 1;
+  gainGolden(state, id, targets, `${player.name} won tier ${TIER[tier]} at the ${g.label}`);
   return state;
 }
 
@@ -246,7 +295,7 @@ export function buyRenown(prev: GameState, res: Resource): GameState {
  * its stack are drawn, and the battle is fought (see `hordeResult`). */
 export function fightHorde(prev: GameState, option: number): GameState {
   const fight = HORDE_FIGHTS[option];
-  if (!fight || !hordeReady(prev)) return prev;
+  if (!fight || !hordeReady(prev) || finalBattle(prev) !== "horde") return prev;
   const state: GameState = structuredClone(prev);
   const coop = (state.coop ??= coopOf(prev));
   coop.stack = hordeStack(prev);
@@ -289,6 +338,39 @@ export function hordeResult(prev: GameState, won: boolean): GameState {
       round: state.round,
       text: `${player.name} lost to the Neutral Horde: the units go back and the stack is shuffled.`,
     });
+  }
+  afterResolve(state);
+  return state;
+}
+
+/**
+ * The player whose turn it is fought faction `index` of the Faction
+ * Alliance, for free: `won` or not. A win checks that faction off, and the
+ * last one wins the game. Either way the fight was the player's pick: the
+ * turn goes on as after a card from the Table.
+ */
+export function fightAlliance(prev: GameState, index: number, won: boolean): GameState {
+  const faction = allianceFactions(prev)[index];
+  if (!faction || finalBattle(prev) !== "alliance" || !hordeReady(prev) || alliedBeaten(prev).includes(index)) {
+    return prev;
+  }
+  const state: GameState = structuredClone(prev);
+  const coop = (state.coop ??= coopOf(prev));
+  const player = state.players[state.turn];
+  if (won) {
+    coop.allied = [...(coop.allied ?? []), index];
+    const left = allianceFactions(state).length - coop.allied.length;
+    state.log.unshift({
+      round: state.round,
+      text: `${player.name} beat the ${faction} army of the Faction Alliance: ${left} left.`,
+    });
+    if (left === 0) {
+      coop.won = true;
+      state.over = true;
+      state.log.unshift({ round: state.round, text: "The Faction Alliance is beaten: the party wins!" });
+    }
+  } else {
+    state.log.unshift({ round: state.round, text: `${player.name} lost to the ${faction} army of the Faction Alliance.` });
   }
   afterResolve(state);
   return state;

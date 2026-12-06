@@ -8,14 +8,27 @@ import type { Resource } from "@/cards/types";
 import { vpFromCards } from "@/game/scoring";
 import { locationImage } from "@/lib/locations";
 import { TIER, cardOf, type GameState } from "@/game/engine";
-import { GOLDEN_BASE, STRENGTH_STEP, golden, type GoldenId } from "@/game/golden";
+import {
+  STRENGTH_UNITS,
+  golden,
+  type GoldenCost,
+  type GoldenId,
+  type GoldenKind,
+} from "@/game/golden";
+import GoldenCard from "../GoldenCard";
 import { goldenSteps } from "@/game/help";
+import { armyText } from "@/game/alliance";
 import { HelpButton, type HelpTarget } from "./CardHelp";
-import { rewardText } from "@/cards/text";
 import {
   HORDE_FIGHTS,
+  alliedBeaten,
+  allianceArmy,
+  allianceFactions,
+  fightAlliance,
   fightHorde,
+  finalBattle,
   goldenInPlay,
+  goldenCard,
   goldenPrice,
   goldenTest,
   hardest,
@@ -42,79 +55,29 @@ const stackText = (state: GameState) =>
     .map(([t, n]) => `${n} :${t}:`)
     .join(" ");
 
-/** What each golden card's dialog says it does. */
-const HINT: Record<GoldenId, string> = {
-  renown: "Pay and gain 1 victory point for the party.",
+/** What each golden card's dialog says it gives. */
+const HINT: Record<GoldenKind, string> = {
+  renown: "gain 1 victory point for the party.",
   maelstrom:
-    "Pick 2 cards on the Table and pay: they go to the discard pile with their treasure, and new cards from the deck take their slots.",
-  bazaar: "Pay and visit a Trading Post: trade at the Trade Table, send resources or sell cards from your hand.",
-  artifacts: "Pay and Search (2) the Artifact deck: look at 2 cards and take 1.",
-  spells: "Pay and Search (3) the Spell deck: look at 3 cards and take 1.",
-  abilities: "Pay and Search (2) the Ability deck: look at 2 cards and take 1.",
-  experience: "Pay and gain 1 experience.",
-  attack: "Take an Attack strength test with 2 units at the tier you choose: win it for that tier's victory points.",
-  defense: "Take a Defense strength test with 2 units at the tier you choose: win it for that tier's victory points.",
-  power: "Take a Power strength test at the tier you choose: win it for that tier's victory points.",
+    "pick 2 cards on the Table: they go to the discard pile with their treasure, and new cards from the deck take their slots.",
+  bazaar: "visit a Trading Post: trade at the Trade Table, send resources or sell cards from your hand.",
+  artifacts: "Search (2) the Artifact deck: draw 2 cards, take 1 and put the other on the discard pile.",
+  spells: "Search (3) the Spell deck: draw 3 cards, take 1 and put the others on the discard pile.",
+  abilities: "Search (2) the Ability deck: draw 2 cards, take 1 and put the other on the discard pile.",
+  experience: "gain 1 experience.",
 };
 
-const TEST_GLYPH = { attack: ":attack: ", defense: "", power: ":empower: " } as const;
+/** How a golden card is paid for, in its dialog. */
+const HOW: Record<GoldenCost, string> = {
+  pay: "Pay one of the prices and",
+  attack: `Pick a tier and take an Attack strength test with ${STRENGTH_UNITS} units; win it and`,
+  defense: `Pick a tier and take a Defense strength test with ${STRENGTH_UNITS} units; win it and`,
+  power: "Pick a tier and take a Power strength test; win it and",
+};
 
-/** A golden card bought with gold, building materials or a valuable (the
- * Altar of Renown and the others chosen at setup); each price rises every
- * time it is paid. */
+/** A golden card beside the Table, priced as the game has raised it. */
 function PricedCard({ game, id }: { game: GameState; id: GoldenId }) {
-  const g = golden(id);
-  const test = g.test;
-  const numbers = goldenTest(game, id);
-  return (
-    <article className="gameCard adventureCard goldenCard" aria-label={g.name}>
-      <div className="gameCardInner">
-        <header className="gcHeader">
-          <h4>{g.name}</h4>
-          <span className="acFamily">Golden card · Coop</span>
-        </header>
-        <div className="gcArt">
-          <img src={locationImage(g.art)} alt="" loading="lazy" />
-          <span className="gcType">{g.type}</span>
-        </div>
-        <div className="gcBody">
-          <ol className="acTiers">
-            {test
-              ? test.rewards.map((r, i) => (
-                  <li key={i}>
-                    <span className="acCost">
-                      <RichText text={`${TEST_GLYPH[test.cost]}${numbers[i]}`} />
-                    </span>
-                    <span>
-                      <RichText text={rewardText(r)} />
-                    </span>
-                  </li>
-                ))
-              : RES.map((res) => (
-                  <li key={res}>
-                    <span className="acCost">
-                      <RichText text={`${goldenPrice(game, id, res)} :${res}:`} />
-                    </span>
-                    <span>
-                      <RichText text={g.text} />
-                    </span>
-                  </li>
-                ))}
-          </ol>
-          <p className="acTreasure">
-            {test ? (
-              `Each win raises every tier by ${STRENGTH_STEP}`
-            ) : (
-              <RichText
-                text={`Each use raises that price by ${RES.map((r) => `${GOLDEN_BASE[r]} :${r}:`).join(", ")}`}
-              />
-            )}
-          </p>
-        </div>
-      </div>
-      <span className="gcGem" aria-hidden="true" />
-    </article>
-  );
+  return <GoldenCard id={id} card={goldenCard(game, id)} />;
 }
 
 /** The final battle: the Neutral Horde, a stack of neutral units. Not a
@@ -160,7 +123,52 @@ function HordeCard({ game }: { game: GameState }) {
   );
 }
 
-type Focus = GoldenId | "horde";
+/** The other final battle: the Faction Alliance, three free fights against
+ * the armies of three factions nobody plays. A faction beaten is checked off. */
+function AllianceCard({ game }: { game: GameState }) {
+  const open = hordeUnlocked(game);
+  const beaten = alliedBeaten(game);
+  const factions = allianceFactions(game);
+  return (
+    <article
+      className={`gameCard adventureCard finalBattle${open ? "" : " locked"}`}
+      aria-label="Faction Alliance"
+    >
+      <div className="gameCardInner">
+        <header className="gcHeader">
+          <h4>Faction Alliance</h4>
+          <span className="acFamily">Final battle · Coop</span>
+        </header>
+        <div className="gcArt">
+          <img src={locationImage("cards/citadel-of-kings")} alt="" loading="lazy" />
+          <span className="gcType">
+            {open ? `${factions.length - beaten.length} of ${factions.length} left` : "Locked"}
+          </span>
+        </div>
+        <div className="gcBody">
+          <ol className="acTiers">
+            {factions.map((f, i) => (
+              <li key={f} className={beaten.includes(i) ? "allianceBeaten" : undefined}>
+                <span className="acCost" aria-label={beaten.includes(i) ? "Beaten" : "Free"}>
+                  {beaten.includes(i) ? "✓" : "0"}
+                </span>
+                <span>Fight the {f} army</span>
+              </li>
+            ))}
+          </ol>
+          <p className="acTreasure">
+            {open
+              ? armyText(allianceArmy(game))
+              : `Unlocks at ${vpGoal(game)} victory points · ${armyText(allianceArmy(game))}`}
+          </p>
+        </div>
+      </div>
+      <span className="gcGem" aria-hidden="true" />
+    </article>
+  );
+}
+
+type Focus = GoldenId | "horde" | "alliance";
 
 /** The golden cards and the final battle beside the Table (Coop), and the
  * dialog to use them. */
@@ -216,7 +224,9 @@ export function GoldenCards({
       {card}
       <HelpButton
         name={help}
-        onOpen={() => onHelp(which === "horde" ? { kind: "horde" } : { kind: "golden", id: which })}
+        onOpen={() =>
+          onHelp(which === "horde" || which === "alliance" ? { kind: which } : { kind: "golden", id: which })
+        }
       />
       {used && <span className="spentBadge">Used this turn</span>}
     </div>
@@ -231,40 +241,110 @@ export function GoldenCards({
 
   const pay = (id: GoldenId, res: Resource) => {
     setFocus(null);
-    onAct(payGolden(game, id, res, targets), golden(id).name, goldenSteps(game, id, { res }));
+    onAct(payGolden(game, id, res, targets), golden(id).label, goldenSteps(game, id, { res }));
   };
   const test = (id: GoldenId, tier: number | null) => {
     setFocus(null);
     onAct(
-      testGolden(game, id, tier),
-      `${golden(id).name}: ${tier === null ? "failed" : `tier ${TIER[tier]}`}`,
+      testGolden(game, id, tier, targets),
+      `${golden(id).label}: ${tier === null ? "failed" : `tier ${TIER[tier]}`}`,
       goldenSteps(game, id, { tier }),
     );
   };
-  const name = focus === null ? "" : focus === "horde" ? "Neutral Horde" : golden(focus).name;
-  const sweeping = focus === "maelstrom";
+  const final = finalBattle(game);
+  const isGolden = (f: Focus | null): f is GoldenId => f !== null && f !== "horde" && f !== "alliance";
+  const name = isGolden(focus) ? golden(focus).label : focus === "alliance" ? "Faction Alliance" : "Neutral Horde";
+  const sweeping = isGolden(focus) && golden(focus).kind === "maelstrom";
+  const testing = isGolden(focus) && golden(focus).cost !== "pay";
 
   return (
     <>
       {goldenInPlay(game).map((id) =>
         slot(
           id,
-          spent ? `${golden(id).name}, a golden card was used this turn` : `Use the ${golden(id).name}`,
+          spent ? `${golden(id).label}, a golden card was used this turn` : `Use the ${golden(id).label}`,
           !disabled,
           <PricedCard game={game} id={id} />,
           spent,
-          golden(id).name,
+          golden(id).label,
         ),
       )}
-      {slot(
-        "horde",
-        open ? "Fight the Neutral Horde" : "Neutral Horde, locked",
-        canFight,
-        <HordeCard game={game} />,
-        false,
-        "the Neutral Horde",
+      {final === "alliance"
+        ? slot(
+            "alliance",
+            open ? "Fight the Faction Alliance" : "Faction Alliance, locked",
+            canFight,
+            <AllianceCard game={game} />,
+            false,
+            "the Faction Alliance",
+          )
+        : slot(
+            "horde",
+            open ? "Fight the Neutral Horde" : "Neutral Horde, locked",
+            canFight,
+            <HordeCard game={game} />,
+            false,
+            "the Neutral Horde",
+          )}
+      {focus === "alliance" && (
+        <div className="focusBackdrop" onClick={() => setFocus(null)}>
+          <div
+            className="focus"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${player.name} fights the Faction Alliance`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="eyebrow">{player.name} picks</p>
+            <div className="focusCard">
+              <AllianceCard game={game} />
+            </div>
+            <p className="focusTake">
+              Each army: {armyText(allianceArmy(game)).replace(/^L/, "l")} of its faction&apos;s units. Fight it on the Battlefield, for
+              free, then say how it went.
+            </p>
+            <div className="allianceFights" role="group" aria-label="Alliance fights">
+              {allianceFactions(game).map((f, i) =>
+                alliedBeaten(game).includes(i) ? (
+                  <p key={f} className="allianceRow">
+                    <span>✓ {f}</span> <small>beaten</small>
+                  </p>
+                ) : (
+                  <div key={f} className="allianceRow">
+                    <span>{f}</span>
+                    <button
+                      className="btnResolve"
+                      onClick={() => {
+                        setFocus(null);
+                        onPlay(fightAlliance(game, i, true));
+                      }}
+                    >
+                      Won
+                    </button>
+                    <button
+                      className="btnResolve failed"
+                      onClick={() => {
+                        setFocus(null);
+                        onPlay(fightAlliance(game, i, false));
+                      }}
+                    >
+                      Lost
+                    </button>
+                  </div>
+                ),
+              )}
+            </div>
+            <button className="btnGhost" onClick={() => setFocus(null)} autoFocus>
+              Decline
+            </button>
+            <p className="setupHint">
+              Fighting one army is your pick for the turn, instead of a card from the Table; you may still use a
+              golden card before or after. Beat all three and the party wins.
+            </p>
+          </div>
+        </div>
       )}
-      {focus && (
+      {focus && focus !== "alliance" && (
         <div className="focusBackdrop" onClick={() => setFocus(null)}>
           <div
             className="focus"
@@ -275,7 +355,7 @@ export function GoldenCards({
           >
             <p className="eyebrow">{player.name} picks</p>
             <div className="focusCard">
-              {focus === "horde" ? <HordeCard game={game} /> : <PricedCard game={game} id={focus} />}
+              {isGolden(focus) ? <PricedCard game={game} id={focus} /> : <HordeCard game={game} />}
             </div>
             {sweeping && (
               <div className="stealPick" role="group" aria-label="Cards to replace">
@@ -306,13 +386,18 @@ export function GoldenCards({
               <div
                 className="focusResolve"
                 role="group"
-                aria-label={focus === "horde" ? "Fight" : golden(focus).test ? "Resolve" : "Pay"}
+                aria-label={focus === "horde" ? "Fight" : testing ? "Resolve" : "Pay"}
               >
-                <span>{focus === "horde" ? "Fight" : golden(focus).test ? "Resolve" : "Pay"}</span>
-                {focus !== "horde" && golden(focus).test ? (
+                <span>{focus === "horde" ? "Fight" : testing ? "Resolve" : "Pay"}</span>
+                {isGolden(focus) && testing ? (
                   <>
                     {goldenTest(game, focus).map((_, i) => (
-                      <button key={i} className="btnResolve" onClick={() => test(focus, i)}>
+                      <button
+                        key={i}
+                        className="btnResolve"
+                        disabled={sweeping && targets.length !== need}
+                        onClick={() => test(focus, i)}
+                      >
                         Tier {TIER[i]}
                       </button>
                     ))}
@@ -348,7 +433,7 @@ export function GoldenCards({
             <p className="setupHint">
               {focus === "horde"
                 ? "Pay, then fight the units drawn from the top of the stack on the Battlefield. The fight is your pick for the turn, instead of a card from the Table; you may still use a golden card before or after."
-                : `${HINT[focus]} Once a turn, before or after your card from the Table; the card stays.`}
+                : `${HOW[golden(focus).cost]} ${HINT[golden(focus).kind]} Once a turn, before or after your card from the Table; the card stays.`}
             </p>
           </div>
         </div>
@@ -405,15 +490,20 @@ export function HordeBattle({
 export function CoopResult({ game }: { game: GameState }) {
   const won = !!game.coop?.won;
   const cards = vpFromCards(game);
+  const alliance = finalBattle(game) === "alliance";
+  const foe = alliance ? "Faction Alliance" : "Neutral Horde";
+  const left = alliance
+    ? `${allianceFactions(game).length - alliedBeaten(game).length} armies of the Alliance unbeaten`
+    : `${hordeStack(game).length} units of the Horde left`;
   return (
     <section className="panel coopResult" aria-label="Coop result">
       <p className="eyebrow">Coop</p>
-      <h2>{won ? "The party wins!" : "The Neutral Horde stands"}</h2>
+      <h2>{won ? "The party wins!" : `The ${foe} stands`}</h2>
       <p>
         {won
-          ? "The Neutral Horde is beaten before the last round ended."
+          ? `The ${foe} is beaten before the last round ended.`
           : hordeUnlocked(game)
-            ? `The last round ended with ${hordeStack(game).length} units of the Horde left: the party loses.`
+            ? `The last round ended with ${left}: the party loses.`
             : `The last round ended before the party reached ${vpGoal(game)} victory points: the party loses.`}
       </p>
       <p>

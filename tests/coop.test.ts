@@ -168,17 +168,14 @@ describe("the golden cards chosen at setup", () => {
 
   it("are the ones chosen, the Altar alone in older saves", () => {
     expect(goldenInPlay(coop())).toEqual(["renown"]);
-    expect(goldenInPlay(all())).toEqual([
+    // 7 rewards, each paid for or won with an Attack, Defense or Power test.
+    expect(goldenInPlay(all())).toHaveLength(28);
+    expect(goldenInPlay(all()).slice(0, 5)).toEqual([
       "renown",
+      "renown-attack",
+      "renown-defense",
+      "renown-power",
       "maelstrom",
-      "bazaar",
-      "artifacts",
-      "spells",
-      "abilities",
-      "experience",
-      "attack",
-      "defense",
-      "power",
     ]);
     const g = coop();
     g.settings.golden = ["spells"];
@@ -238,24 +235,33 @@ describe("the golden cards chosen at setup", () => {
     expect(resolve(none, 0, null).turn).toBe(1);
   });
 
-  it("the strength cards are tests of three tiers: a win gives 1, 2 or 3 victory points and raises every tier by 2", () => {
+  it("come in strength versions: three tiers of a test, the same reward, each tier rising by 2 when won", () => {
     let g = all();
-    expect(goldenTest(g, "attack")).toEqual([6, 9, 12]);
-    expect(goldenTest(g, "defense")).toEqual([3, 4, 5]);
-    expect(goldenTest(g, "power")).toEqual([3, 4, 5]);
-    // Not paid for with resources; the others are not tests.
-    expect(payGolden(g, "attack", "gold")).toBe(g);
+    expect(goldenTest(g, "renown-attack")).toEqual([6, 9, 12]);
+    expect(goldenTest(g, "spells-defense")).toEqual([3, 4, 5]);
+    expect(goldenTest(g, "bazaar-power")).toEqual([3, 4, 5]);
+    expect(goldenTest(g, "renown")).toEqual([]);
+    // Not paid for with resources; the paid ones are not tests.
+    expect(payGolden(g, "renown-attack", "gold")).toBe(g);
     expect(testGolden(g, "bazaar", 0)).toBe(g);
-    g = testGolden(g, "attack", 1);
-    expect(partyVp(g)).toBe(2);
-    expect(goldenTest(g, "attack")).toEqual([8, 11, 14]);
+    g = testGolden(g, "renown-attack", 1);
+    expect(partyVp(g)).toBe(1);
+    expect(goldenTest(g, "renown-attack")).toEqual([6, 11, 12]);
+    expect(goldenTest(g, "renown-defense")).toEqual([3, 4, 5]);
     expect(goldenReady(g)).toBe(false);
-    expect(g.log[0].text).toBe("P1 won tier II at the Colosseum for 2 victory points (2 of 11).");
+    expect(g.log[0].text).toBe("P1 won tier II at the Altar of Renown (Attack) for 1 victory point (1 of 11).");
     // A failure gives nothing and raises nothing, but uses the turn's golden card.
-    g = testGolden(pass(g), "power", null);
+    g = testGolden(pass(g), "experience-power", null);
     expect(goldenReady(g)).toBe(false);
-    expect(goldenTest(g, "power")).toEqual([3, 4, 5]);
-    expect(partyVp(g)).toBe(2);
+    expect(goldenTest(g, "experience-power")).toEqual([3, 4, 5]);
+    expect(rewardTally(g.players[1])).toEqual([]);
+    // A win gives the card's reward, counted in the tally.
+    g = testGolden(pass(g), "experience-power", 0);
+    expect(rewardTally(g.players[2]).find((l) => l.key === "exp")?.n).toBe(1);
+    // A strength Maelstrom needs its targets to be won.
+    g = pass(g);
+    expect(testGolden(g, "maelstrom-defense", 0)).toBe(g);
+    expect(testGolden(g, "maelstrom-defense", 0, [0, 1]).table[0]!.id).toBe(g.deck[0]);
   });
 
   it("the Maelstrom replaces 2 Table cards: both are discarded, then refilled from the deck", () => {

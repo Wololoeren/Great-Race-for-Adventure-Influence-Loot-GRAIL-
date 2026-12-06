@@ -44,6 +44,7 @@ export default function AdventureCard({
   tilt = 0,
   onTier,
   picked,
+  golden,
 }: {
   card: Card;
   /** Treasure piled up on the card while it waited: shown on the coin. */
@@ -55,6 +56,10 @@ export default function AdventureCard({
   onTier?: (tier: number) => void;
   /** The tier picked so far, highlighted. */
   picked?: number | null;
+  /** A Coop golden card drawn as a card: its family line, its reward text
+   * (the same on every tier) and the line under the tiers in place of the
+   * treasure. */
+  golden?: { family: string; reward: string; footer: string };
 }) {
   const first = card.tiers[0].cost;
   const family = FAMILY[card.family];
@@ -62,7 +67,7 @@ export default function AdventureCard({
   const per = card.treasure.per;
   return (
     <article
-      className={`gameCard adventureCard ${TONE[first.kind]}`}
+      className={`gameCard adventureCard ${TONE[first.kind]}${golden ? " goldenCard" : ""}`}
       style={{ "--tilt": `${tilt}deg` } as CSSProperties}
       aria-label={card.name}
     >
@@ -70,7 +75,7 @@ export default function AdventureCard({
         <header className="gcHeader">
           <h4>{card.name}</h4>
           <span className="acFamily">
-            {family.name}
+            {golden ? golden.family : family.name}
             {card.permanent && " · Permanent"}
           </span>
         </header>
@@ -106,14 +111,20 @@ export default function AdventureCard({
                 </span>
                 <span>
                   {doubled?.includes(i) && <b className="acDouble">×2</b>}
-                  <RichText text={rewardsText(t.reward)} />
+                  <RichText text={golden ? golden.reward : rewardsText(t.reward)} />
                 </span>
               </li>
             ))}
           </ol>
-          <p className="acTreasure" title={`Gained for every ${per} this card waits on the Table`}>
-            <span>Treasure</span> <RichText text={treasureText(card.treasure)} />
-          </p>
+          {golden ? (
+            <p className="acTreasure">
+              <RichText text={golden.footer} />
+            </p>
+          ) : (
+            <p className="acTreasure" title={`Gained for every ${per} this card waits on the Table`}>
+              <span>Treasure</span> <RichText text={treasureText(card.treasure)} />
+            </p>
+          )}
         </div>
       </div>
       <span className="gcGem" aria-hidden="true" />

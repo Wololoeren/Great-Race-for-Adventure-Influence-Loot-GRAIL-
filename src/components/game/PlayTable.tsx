@@ -146,6 +146,11 @@ export default function PlayTable({
                   <div key={`empty-${i}`} className="tableSlot emptySlot" aria-label="Empty slot">
                     <span>Taken</span>
                     <small>The next player fills this slot</small>
+                    {mid && !game.offer && (
+                      <button className="btnResolve" onClick={() => onPlay(endTurn(game))}>
+                        End turn
+                      </button>
+                    )}
                   </div>
                 );
               }
@@ -172,7 +177,6 @@ export default function PlayTable({
                 >
                   <AdventureCard card={asPlayed(game, c)} pile={t.pile} doubled={doubledTiers(game, c)} />
                   <HelpButton name={c.name} onOpen={() => setHelp({ kind: "table", index: i })} />
-                  {mid && !canPick && <span className="spentBadge">Card resolved</span>}
                 </div>
               );
             })}

@@ -1,7 +1,7 @@
 import { NEUTRAL_UNITS } from "@/cards/units";
 import { costText, incomeStep, pileText, treasureKind, type TreasureKind } from "@/cards/text";
 import type { Cost, Resource, Reward, SearchDeck, UnitTier } from "@/cards/types";
-import { goldenPrice, goldenTest, isCoop } from "./coop";
+import { goldenCard, goldenPrice, isCoop } from "./coop";
 import {
   TIER,
   allowance,
@@ -33,7 +33,7 @@ const PRICE = { free: "for free", half: "at half price", full: "at full price" }
 function search(deck: SearchDeck, reveal: number): string {
   return reveal === 1
     ? `Draw the top card of the ${DECK_NAME[deck]} deck into your hand.`
-    : `Search the ${DECK_NAME[deck]} deck: reveal its top ${reveal} cards, take 1 into your hand and put the others at the bottom of the deck.`;
+    : `Search the ${DECK_NAME[deck]} deck: draw its top ${reveal} cards, take 1 into your hand and put the others on its discard pile, in any order you like.`;
 }
 
 /** One reward as steps at the table. Rewards that repeat (Search twice)
@@ -185,22 +185,30 @@ export function resolveSteps(state: GameState, index: number, tier: number | nul
  * at a tier or failed. */
 export type GoldenUse = { res: Resource } | { tier: number | null };
 
+/** A golden card's reward, as steps at the table. */
+export function goldenRewardSteps(id: GoldenId): string[] {
+  const g = golden(id);
+  if (g.kind === "renown") return ["The party gains 1 victory point. The app counts it."];
+  if (g.kind === "maelstrom") {
+    return ["The app put the cards you chose in the discard pile and dealt new ones in their slots: nothing to take."];
+  }
+  return g.reward ? rewardSteps(g.reward) : [];
+}
+
 /** The steps for using a golden card, from the state before it is used. */
 export function goldenSteps(state: GameState, id: GoldenId, use: GoldenUse): string[] {
   const g = golden(id);
   if ("res" in use) {
-    const steps = [`Pay ${goldenPrice(state, id, use.res)} ${RES[use.res]} ${RES_NAME[use.res]} to the bank.`];
-    if (id === "renown") steps.push("The party gains 1 victory point. The app counts it.");
-    else if (id === "maelstrom") steps.push("The app put the cards you chose in the discard pile and dealt new ones: nothing to take.");
-    else if (g.reward) steps.push(...rewardSteps(g.reward));
-    return steps;
+    return [
+      `Pay ${goldenPrice(state, id, use.res)} ${RES[use.res]} ${RES_NAME[use.res]} to the bank.`,
+      ...goldenRewardSteps(id),
+    ];
   }
   if (use.tier === null) {
-    const fail = g.test ? failStep(g.test.cost) : null;
+    const fail = g.cost === "pay" ? null : failStep(g.cost);
     return [...(fail ? [fail] : []), "No reward."];
   }
-  const r = g.test?.rewards[use.tier];
-  return r ? rewardSteps(r).map((s) => s.replace("Gain", "The party gains")) : [];
+  return goldenRewardSteps(id);
 }
 
 /** What the player whose turn it was may do next, after a move. */
@@ -273,18 +281,15 @@ export function pileHelp(state: GameState, index: number): string | null {
   return pileText(treasureKind(cardOf(t.id).treasure), t.pile);
 }
 
-/** A strength golden card's tiers now, for the help. */
+/** A strength golden card's tiers now, for the help: each a test, each
+ * giving the card's reward. */
 export function goldenTierHelp(state: GameState, id: GoldenId): TierHelp[] {
-  const test = golden(id).test;
-  if (!test) return [];
-  const numbers = goldenTest(state, id);
-  const cost = { attack: ":attack: Attack strength", defense: "Defense strength", power: ":empower: Power strength" }[
-    test.cost
-  ];
-  return test.rewards.map((r, i) => ({
+  const g = golden(id);
+  if (g.cost === "pay") return [];
+  return goldenCard(state, id).tiers.map((tier, i) => ({
     label: `Tier ${TIER[i]}`,
-    cost: `${cost} ${numbers[i]} or more${test.cost === "power" ? "" : ", with 2 units"}`,
-    steps: rewardSteps(r).map((s) => s.replace("Gain", "The party gains")),
+    cost: costLine(tier.cost),
+    steps: goldenRewardSteps(id),
     doubled: false,
   }));
 }

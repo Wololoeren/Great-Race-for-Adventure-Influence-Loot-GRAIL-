@@ -5,7 +5,7 @@ import { AUGMENTATIONS } from "@/cards/augmentations";
 import { CARDS } from "@/cards/catalogue";
 import type { Difficulty, Mode } from "@/cards/types";
 import { goalFor } from "@/game/coop";
-import { GOLDEN, GOLDEN_IDS, randomGolden, type GoldenId } from "@/game/golden";
+import { COST_NAME, GOLDEN, GOLDEN_IDS, randomGolden, type GoldenId } from "@/game/golden";
 import {
   COMBAT_CARDS,
   DEFAULT_SLOTS,
@@ -27,6 +27,7 @@ import {
   type Settings,
 } from "@/game/engine";
 import { makeSeed } from "@/lib/rng";
+import { ALLIANCE_SIZE, FACTIONS, availableFactions, drawAlliance, type Faction } from "@/game/alliance";
 
 const LENGTH_NAMES: Record<Length, string> = { short: "Short", medium: "Medium", long: "Long" };
 const DIFFICULTY_NAMES: Record<Difficulty, string> = {
@@ -76,6 +77,17 @@ export default function Setup({
   const toggleGolden = (id: GoldenId) =>
     setGolden((old) => (old.includes(id) ? old.filter((x) => x !== id) : [...old, id].slice(-goldenCount)));
   const goldenMissing = mode === "coop" && goldenWay === "specific" ? goldenCount - golden.length : 0;
+  // Coop: the factions the players own and play. Three left over make the
+  // Faction Alliance the final battle.
+  const [owned, setOwned] = useState<Faction[]>([]);
+  const [playing, setPlaying] = useState<Faction[]>([]);
+  const available = availableFactions(owned, playing);
+  const toggleOwned = (f: Faction) => {
+    setOwned((old) => (old.includes(f) ? old.filter((x) => x !== f) : [...old, f]));
+    setPlaying((old) => old.filter((x) => x !== f));
+  };
+  const togglePlaying = (f: Faction) =>
+    setPlaying((old) => (old.includes(f) ? old.filter((x) => x !== f) : [...old, f]));
   const [difficulties, setDifficulties] = useState<Difficulty[]>([...DIFFICULTIES]);
   const toggle = (d: Difficulty) =>
     setDifficulties((old) => (old.includes(d) ? old.filter((x) => x !== d) : [...old, d]));
@@ -147,6 +159,7 @@ export default function Setup({
             ...(mode === "clash" && steal && { steal: true }),
             ...(mode === "coop" && {
               golden: goldenWay === "random" ? randomGolden(seed, goldenCount) : golden,
+              alliance: drawAlliance(seed, available),
             }),
           });
         }}
@@ -241,23 +254,31 @@ export default function Setup({
           <p className="setupHint">
             {mode === "clash"
               ? "Every Hero for themselves. After the last round, a tournament of final battles; the most victory points wins."
-              : `The party together. Gather ${goalFor(length, names.length)} victory points as a party (the rounds less 3, times the players, halved) to unlock the final battle, the Neutral Horde, then empty its stack before the last round ends. Fighting it takes a player's turn, instead of a card from the Table. Once a turn, before or after their card, a player may also use a golden card.`}
+              : `The party together. Gather ${goalFor(length, names.length)} victory points as a party (the rounds less 3, times the players, halved) to unlock the final battle (the Neutral Horde, or the Faction Alliance), then beat it before the last round ends. Fighting it takes a player's turn, instead of a card from the Table. Once a turn, before or after their card, a player may also use a golden card.`}
           </p>
           {mode === "coop" && (
             <>
               <p className="eyebrow setupSub">Golden cards</p>
-              <div className="filterRow" role="group" aria-label="Number of golden cards">
-                {Array.from({ length: GOLDEN_IDS.length + 1 }, (_, n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    className="chip"
-                    aria-pressed={goldenCount === n}
-                    onClick={() => countGolden(n)}
-                  >
-                    {n}
-                  </button>
-                ))}
+              <div className="setupStepper" role="group" aria-label="Number of golden cards">
+                <button
+                  type="button"
+                  className="chip"
+                  aria-label="One golden card less"
+                  disabled={goldenCount <= 0}
+                  onClick={() => countGolden(goldenCount - 1)}
+                >
+                  −
+                </button>
+                <output aria-live="polite">{goldenCount}</output>
+                <button
+                  type="button"
+                  className="chip"
+                  aria-label="One golden card more"
+                  disabled={goldenCount >= GOLDEN_IDS.length}
+                  onClick={() => countGolden(goldenCount + 1)}
+                >
+                  +
+                </button>
               </div>
               {goldenCount > 0 && (
                 <div className="filterRow" role="group" aria-label="Random or specific golden cards">
@@ -275,18 +296,25 @@ export default function Setup({
                 </div>
               )}
               {goldenCount > 0 && goldenWay === "specific" && (
-                <div className="filterRow" role="group" aria-label="Golden cards">
-                  {GOLDEN.map((g) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      className="chip"
-                      aria-pressed={golden.includes(g.id)}
-                      onClick={() => toggleGolden(g.id)}
-                    >
-                      {g.name}
-                      <small>{g.type}</small>
-                    </button>
+                <div className="goldenPick" role="group" aria-label="Golden cards">
+                  {GOLDEN.filter((g) => g.cost === "pay").map((base) => (
+                    <div key={base.kind} className="goldenPickRow">
+                      <span>{base.name}</span>
+                      <div className="filterRow">
+                        {GOLDEN.filter((g) => g.kind === base.kind).map((g) => (
+                          <button
+                            key={g.id}
+                            type="button"
+                            className="chip"
+                            aria-label={g.label}
+                            aria-pressed={golden.includes(g.id)}
+                            onClick={() => toggleGolden(g.id)}
+                          >
+                            {COST_NAME[g.cost]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}
@@ -299,7 +327,45 @@ export default function Setup({
                         : goldenMissing > 0
                           ? `chosen by you: pick ${goldenMissing} more`
                           : "chosen by you"
-                    }, and the final battle. Most golden cards cost 5 gold, 3 building materials or 1 valuable, and that price rises every time it is paid; the strength cards are tests whose numbers rise by 2 with every win.`}
+                    }, and the final battle. Each of the 7 rewards comes in 4 costs: Pay (5 gold, 3 building materials or 1 valuable, each price rising every time it is paid), or an Attack, Defense or Power strength test of 3 tiers, each tier rising by 2 every time it is won.`}
+              </p>
+              <p className="eyebrow setupSub">Final battle</p>
+              <p className="setupHint">Factions you own:</p>
+              <div className="filterRow" role="group" aria-label="Factions you own">
+                {FACTIONS.map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    className="chip"
+                    aria-pressed={owned.includes(f)}
+                    onClick={() => toggleOwned(f)}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+              {owned.length > 0 && (
+                <>
+                  <p className="setupHint">Of those, in use by a player:</p>
+                  <div className="filterRow" role="group" aria-label="Factions in use">
+                    {owned.map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        className="chip"
+                        aria-pressed={playing.includes(f)}
+                        onClick={() => togglePlaying(f)}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              <p className="setupHint">
+                {available.length >= ALLIANCE_SIZE
+                  ? `The Faction Alliance: ${ALLIANCE_SIZE} of the ${available.length} available factions (${available.join(", ")}) are drawn at random when the game starts. Beat an army of each, free to fight, to win.`
+                  : `The Neutral Horde. Mark the factions you own and the ones in use: with ${ALLIANCE_SIZE} or more available (owned, not in use), the final battle is the Faction Alliance instead.`}
               </p>
             </>
           )}

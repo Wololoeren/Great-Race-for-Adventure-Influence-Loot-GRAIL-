@@ -4,9 +4,19 @@ import { useEffect } from "react";
 import RichText from "../RichText";
 import { costText, treasureText } from "@/cards/text";
 import { GOLDEN_BASE, STRENGTH_STEP, golden, type GoldenId } from "@/game/golden";
-import { HORDE_FIGHTS, goldenPrice, hordeStack, hordeUnlocked, vpGoal } from "@/game/coop";
+import {
+  HORDE_FIGHTS,
+  allianceArmy,
+  allianceFactions,
+  alliedBeaten,
+  goldenPrice,
+  hordeStack,
+  hordeUnlocked,
+  vpGoal,
+} from "@/game/coop";
+import { armyText } from "@/game/alliance";
 import { asPlayed, cardOf, type GameState } from "@/game/engine";
-import { goldenTierHelp, pileHelp, rewardSteps, tierHelp, type TierHelp } from "@/game/help";
+import { goldenRewardSteps, goldenTierHelp, pileHelp, tierHelp, type TierHelp } from "@/game/help";
 import type { CostHelp } from "@/lib/rules";
 import type { Resource } from "@/cards/types";
 
@@ -14,7 +24,11 @@ const RES: Resource[] = ["gold", "building", "valuable"];
 
 /** What the "?" on a card explains: a Table card, a golden card or the
  * final battle. */
-export type HelpTarget = { kind: "table"; index: number } | { kind: "golden"; id: GoldenId } | { kind: "horde" };
+export type HelpTarget =
+  | { kind: "table"; index: number }
+  | { kind: "golden"; id: GoldenId }
+  | { kind: "horde" }
+  | { kind: "alliance" };
 
 /** The "?" in a card's upper right corner. It sits inside the card's slot,
  * so it keeps its clicks and keys from picking the card. */
@@ -152,25 +166,37 @@ export function CardHelp({
     );
   } else if (target.kind === "golden") {
     const g = golden(target.id);
-    title = g.name;
-    if (g.test) {
+    title = g.label;
+    const reward =
+      g.kind === "maelstrom"
+        ? [
+            "Choose 2 cards on the Table (1, if only 1 is left).",
+            "Both go to the discard pile with the treasure on them.",
+            "2 new cards from the deck take their slots at once.",
+          ]
+        : goldenRewardSteps(target.id);
+    if (g.cost !== "pay") {
       body = (
         <>
           <section>
             <h3>How to cover the cost</h3>
-            <p>A strength test, like the Table&apos;s strength cards: pick the tier you take on, then test.</p>
-            <Rules html={costHelp[g.test.cost]} />
+            <p>
+              A strength test, like the Table&apos;s strength cards: pick the tier you take on, then test. Every tier
+              gives the same reward; they are three ways to pay for it.
+            </p>
+            <Rules html={costHelp[g.cost]} />
           </section>
           <section>
-            <h3>The rewards</h3>
+            <h3>The tiers</h3>
             <Tiers tiers={goldenTierHelp(game, target.id)} />
+            {g.kind === "maelstrom" && <Steps steps={reward} />}
             <p className="helpNote">A failed test gives nothing, but it is still your golden card for the turn.</p>
           </section>
           <section>
             <h3>After</h3>
             <p>
-              This is a golden card: it is not removed. Every win raises all three tiers by {STRENGTH_STEP}, for
-              everybody. You may use one golden card a turn, before or after your card from the Table.
+              This is a golden card: it is not removed, but every win raises the tier you won by {STRENGTH_STEP},
+              for this card only. You may use one golden card a turn, before or after your card from the Table.
             </p>
           </section>
         </>
@@ -189,19 +215,7 @@ export function CardHelp({
           </section>
           <section>
             <h3>The reward</h3>
-            {target.id === "maelstrom" ? (
-              <Steps
-                steps={[
-                  "Choose 2 cards on the Table (1, if only 1 is left).",
-                  "Both go to the discard pile with the treasure on them.",
-                  "2 new cards from the deck take their slots at once.",
-                ]}
-              />
-            ) : target.id === "renown" ? (
-              <Steps steps={["The party gains 1 victory point. The app counts it."]} />
-            ) : (
-              g.reward && <Steps steps={rewardSteps(g.reward)} />
-            )}
+            <Steps steps={reward} />
           </section>
           <section>
             <h3>After</h3>
@@ -214,6 +228,44 @@ export function CardHelp({
         </>
       );
     }
+  } else if (target.kind === "alliance") {
+    title = "Faction Alliance";
+    const army = armyText(allianceArmy(game));
+    body = (
+      <>
+        <section>
+          <h3>How to cover the cost</h3>
+          <p>
+            {hordeUnlocked(game)
+              ? "Nothing: each fight is free."
+              : `It unlocks when the party reaches ${vpGoal(game)} victory points. Then each fight is free.`}
+          </p>
+          <Steps
+            steps={[
+              `Choose one of the armies not yet beaten: ${allianceFactions(game)
+                .filter((_, i) => !alliedBeaten(game).includes(i))
+                .join(", ")}.`,
+              `Build its army from that faction's unit cards: ${army}.`,
+              "Fight it on the Battlefield with the normal combat rules.",
+            ]}
+          />
+        </section>
+        <section>
+          <h3>The reward</h3>
+          <p>
+            Won: the faction is checked off. Lost: nothing changes; try again on a later turn. Beat all three and
+            the party wins.
+          </p>
+        </section>
+        <section>
+          <h3>After</h3>
+          <p>
+            The final battle is not removed. Fighting one army is your pick for the turn, instead of a card from
+            the Table; you may still use a golden card before or after.
+          </p>
+        </section>
+      </>
+    );
   } else {
     title = "Neutral Horde";
     body = (

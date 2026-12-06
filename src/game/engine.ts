@@ -9,6 +9,7 @@ import { CARDS, card as cardById } from "@/cards/catalogue";
 import { treasureKind, type TreasureKind } from "@/cards/text";
 import type { Card, Cost, Difficulty, Mode, Resource, Reward, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
+import type { Faction } from "./alliance";
 import type { GoldenId } from "./golden";
 
 /**
@@ -80,6 +81,9 @@ export interface Settings {
   /** Coop: the golden cards beside the Table (golden.ts). Saves from
    * before the choice have the Altar of Renown. */
   golden?: GoldenId[];
+  /** Coop: the three factions of the Faction Alliance, the final battle
+   * (alliance.ts); without them the final battle is the Neutral Horde. */
+  alliance?: Faction[];
 }
 
 export interface TableCard {
@@ -111,8 +115,7 @@ export interface Player {
   /** Treasure taken over the game, by kind. */
   treasure: Partial<Record<TreasureKind, number>>;
   picks: Pick[];
-  /** Coop: victory points from golden cards: bought at the Altar of
-   * Renown, or won at a strength golden card. */
+  /** Coop: victory points from the Altar of Renown, paid for or won. */
   renown?: number;
   /** Coop: how often the player used each of the other golden cards. */
   golden?: Partial<Record<GoldenId, number>>;
@@ -175,15 +178,17 @@ export interface CoopState {
   bought: Record<Resource, number>;
   /** The other golden cards' uses, by card and by what was paid. */
   used?: Partial<Record<GoldenId, Record<Resource, number>>>;
-  /** The strength golden cards' wins, by card. */
-  tests?: Partial<Record<GoldenId, number>>;
+  /** The strength golden cards' wins, by card and by tier. */
+  tests?: Partial<Record<GoldenId, number[]>>;
   /** The Neutral Horde's stack, top first, once the party has fought it. */
   stack?: UnitTier[];
   /** Cards drawn from the top of the stack for the battle being fought. */
   drawn?: number;
   /** Battles fought against the Horde, so each reshuffle has its own seed. */
   fights: number;
-  /** The party emptied the stack. */
+  /** The Faction Alliance's factions the party has beaten, by index. */
+  allied?: number[];
+  /** The party won the final battle. */
   won?: boolean;
   /** The player whose turn it is used a golden card (once a turn). */
   usedThisTurn?: boolean;

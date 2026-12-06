@@ -1,151 +1,112 @@
-import type { Resource, Reward } from "@/cards/types";
+import type { Card, Cost, Resource, Reward } from "@/cards/types";
 import { rngFor, sample } from "@/lib/rng";
 
 /**
  * Coop's golden cards, beside the Table: the ones chosen at setup. (The
  * Neutral Horde beside them is the final battle, not a golden card; see
- * coop.ts.) Most are paid for with 5 gold, 3 building materials or 1
- * valuable (`GOLDEN_BASE`), and each use raises that price by as much again,
- * for that card and resource only. The strength cards (`test`) are won with
- * an Attack, Defense or Power strength test instead: three tiers, and every
- * win raises all three by `STRENGTH_STEP`.
+ * coop.ts.)
+ *
+ * There are seven rewards, and each comes in four costs:
+ * - **Pay:** 5 gold, 3 building materials or 1 valuable (`GOLDEN_BASE`); each
+ *   use raises that price by as much again, for that card and resource only.
+ * - **Attack, Defense or Power strength:** a test of three tiers
+ *   (`STRENGTH_BASE`), each giving the same reward; each win raises that tier
+ *   by `STRENGTH_STEP`, for that card only. The tiers are three ways to pay,
+ *   like the three resources.
  */
 
-export type GoldenId =
-  | "renown"
-  | "maelstrom"
-  | "bazaar"
-  | "artifacts"
-  | "spells"
-  | "abilities"
-  | "experience"
-  | "attack"
-  | "defense"
-  | "power";
+export type GoldenKind = "renown" | "maelstrom" | "bazaar" | "artifacts" | "spells" | "abilities" | "experience";
+export type StrengthCost = "attack" | "defense" | "power";
+export type GoldenCost = "pay" | StrengthCost;
 
-/** A strength golden card: three tiers of a strength test, easiest first. */
-export interface StrengthTest {
-  cost: "attack" | "defense" | "power";
-  /** The tiers' numbers the first time. */
-  base: readonly [number, number, number];
-  /** What each tier gives. */
-  rewards: readonly [Reward, Reward, Reward];
-}
+/** A golden card: its reward's id, with the strength after it for a
+ * strength version ("renown-attack"); the paid version is the reward alone. */
+export type GoldenId = GoldenKind | `${GoldenKind}-${StrengthCost}`;
 
 export interface Golden {
   id: GoldenId;
+  kind: GoldenKind;
+  cost: GoldenCost;
   name: string;
-  /** The banner on its art. */
-  type: string;
+  /** The name with its cost, where the paid one has the same name. */
+  label: string;
   /** A picture in public/locations. */
   art: string;
   /** What one use gives, counted in the player's rewards; null for the
-   * Maelstrom, which changes the Table instead, and for the strength cards,
-   * whose reward is by tier. */
+   * Altar (victory points, counted apart) and the Maelstrom (it changes the
+   * Table). */
   reward: Reward | null;
   /** The reward in card text. */
   text: string;
-  /** A strength card: won with a test, not paid for. */
-  test?: StrengthTest;
 }
 
-/** Every win at a strength golden card raises its three numbers this much. */
-export const STRENGTH_STEP = 2;
-
-const VP: StrengthTest["rewards"] = [
-  { kind: "vp", n: 1 },
-  { kind: "vp", n: 2 },
-  { kind: "vp", n: 3 },
-];
-
-/** What a golden card costs the first time, in each resource. */
+/** What a paid golden card costs the first time, in each resource. */
 export const GOLDEN_BASE: Record<Resource, number> = { gold: 5, building: 3, valuable: 1 };
 
-export const GOLDEN: Golden[] = [
+/** A strength golden card's three tiers the first time, easiest first. */
+export const STRENGTH_BASE: Record<StrengthCost, readonly [number, number, number]> = {
+  attack: [6, 9, 12],
+  defense: [3, 4, 5],
+  power: [3, 4, 5],
+};
+
+/** Every win at a strength golden card's tier raises that tier this much. */
+export const STRENGTH_STEP = 2;
+
+/** Attack and Defense golden tests use this many units. */
+export const STRENGTH_UNITS = 2;
+
+export const STRENGTH_COSTS: StrengthCost[] = ["attack", "defense", "power"];
+export const COST_NAME: Record<GoldenCost, string> = {
+  pay: "Pay",
+  attack: "Attack",
+  defense: "Defense",
+  power: "Power",
+};
+
+const KINDS: Omit<Golden, "id" | "cost" | "label">[] = [
+  { kind: "renown", name: "Altar of Renown", art: "grail", reward: null, text: "1 Victory point" },
+  { kind: "maelstrom", name: "Maelstrom", art: "whirlpool", reward: null, text: "Replace 2 cards on the Table" },
   {
-    id: "renown",
-    name: "Altar of Renown",
-    type: "Buy victory points",
-    art: "grail",
-    reward: { kind: "vp", n: 1 },
-    text: "1 Victory point",
-  },
-  {
-    id: "maelstrom",
-    name: "Maelstrom",
-    type: "Clear the Table",
-    art: "whirlpool",
-    reward: null,
-    text: "Replace 2 cards on the Table",
-  },
-  {
-    id: "bazaar",
+    kind: "bazaar",
     name: "Grand Bazaar",
-    type: "Trade",
     art: "cards/harbour-market",
     reward: { kind: "trade" },
     text: "Visit a Trading Post :trade:",
   },
   {
-    id: "artifacts",
+    kind: "artifacts",
     name: "Artifact Merchant",
-    type: "Artifacts",
     art: "black_market",
     reward: { kind: "search", deck: "artifact", reveal: 2, times: 1 },
     text: "Search (2) :artifact: Artifacts",
   },
   {
-    id: "spells",
+    kind: "spells",
     name: "Mage Guild",
-    type: "Spells",
     art: "cards/mage-tower",
     reward: { kind: "search", deck: "spell", reveal: 3, times: 1 },
     text: "Search (3) Spells",
   },
   {
-    id: "abilities",
+    kind: "abilities",
     name: "War Academy",
-    type: "Abilities",
     art: "cards/war-college",
     reward: { kind: "search", deck: "ability", reveal: 2, times: 1 },
     text: "Search (2) :skill: Abilities",
   },
-  {
-    id: "experience",
-    name: "Library of Lore",
-    type: "Experience",
-    art: "library",
-    reward: { kind: "exp", n: 1 },
-    text: "1 :experience:",
-  },
-  {
-    id: "attack",
-    name: "Colosseum",
-    type: "Attack strength",
-    art: "cards/gladiator-pit",
-    reward: null,
-    text: "Victory points",
-    test: { cost: "attack", base: [6, 9, 12], rewards: VP },
-  },
-  {
-    id: "defense",
-    name: "Bulwark",
-    type: "Defense strength",
-    art: "cards/shield-wall",
-    reward: null,
-    text: "Victory points",
-    test: { cost: "defense", base: [3, 4, 5], rewards: VP },
-  },
-  {
-    id: "power",
-    name: "Arcane Nexus",
-    type: "Power strength",
-    art: "cards/mana-vortex",
-    reward: null,
-    text: "Victory points",
-    test: { cost: "power", base: [3, 4, 5], rewards: VP },
-  },
+  { kind: "experience", name: "Library of Lore", art: "library", reward: { kind: "exp", n: 1 }, text: "1 :experience:" },
 ];
+
+export const GOLDEN: Golden[] = KINDS.flatMap((k) => [
+  { ...k, id: k.kind, cost: "pay" as const, label: k.name },
+  ...STRENGTH_COSTS.map((cost) => ({
+    ...k,
+    id: `${k.kind}-${cost}` as GoldenId,
+    cost,
+    label: `${k.name} (${COST_NAME[cost]})`,
+  })),
+]);
 
 /** The Maelstrom replaces this many cards (fewer if the Table has fewer). */
 export const MAELSTROM_CARDS = 2;
@@ -154,6 +115,50 @@ export const GOLDEN_IDS = GOLDEN.map((g) => g.id);
 
 export function golden(id: GoldenId): Golden {
   return GOLDEN.find((g) => g.id === id)!;
+}
+
+const RESOURCES: Resource[] = ["gold", "building", "valuable"];
+
+/** A golden card's three tiers the first time: its prices in gold, building
+ * materials and valuables, or its strength tests. */
+export function goldenBase(id: GoldenId): number[] {
+  const { cost } = golden(id);
+  return cost === "pay" ? RESOURCES.map((r) => GOLDEN_BASE[r]) : [...STRENGTH_BASE[cost]];
+}
+
+/** A golden card as a card, to draw it like the Table's: its tiers cost
+ * `numbers` (the three prices, or the three tests), each giving the card's
+ * reward. Without numbers, as it starts the game. */
+export function goldenAsCard(id: GoldenId, numbers: number[] = goldenBase(id)): Card {
+  const g = golden(id);
+  const reward = g.reward ? [g.reward] : [];
+  const cost = g.cost;
+  const costs = numbers.map(
+    (n, i): Cost =>
+      cost === "pay"
+        ? { kind: "pay", res: RESOURCES[i], n }
+        : cost === "power"
+          ? { kind: "power", power: n }
+          : { kind: cost, units: STRENGTH_UNITS, power: n },
+  );
+  return {
+    id,
+    name: g.name,
+    family: "victory",
+    art: g.art,
+    tiers: costs.map((c) => ({ cost: c, reward })),
+    treasure: { reward: { kind: "resource", res: "gold", n: 1 }, per: "turn" },
+    permanent: false,
+    modes: ["coop"],
+    copies: 0,
+  };
+}
+
+/** The line under a golden card's tiers: how its price rises. */
+export function goldenFooter(id: GoldenId): string {
+  return golden(id).cost === "pay"
+    ? `Each use raises that price by ${RESOURCES.map((r) => `${GOLDEN_BASE[r]} :${r}:`).join(", ")}`
+    : `Each win raises that tier by ${STRENGTH_STEP}`;
 }
 
 /** `n` golden cards drawn at random for a game, the same for the same seed. */

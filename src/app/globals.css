@@ -1524,7 +1524,8 @@ section + section {
   color: var(--gold-0);
 }
 
-.chip[aria-pressed="true"] {
+.chip[aria-pressed="true"],
+.chip[aria-selected="true"] {
   color: #2a1806;
   background: linear-gradient(180deg, var(--gold-1), var(--gold-3));
   box-shadow: inset 0 0 0 1px var(--gold-0), 0 0 10px rgba(255, 200, 90, 0.35);
@@ -2219,7 +2220,8 @@ a.btnEpic {
 
 /* Coop: the golden cards beside the Table, and the result. */
 .goldenSlot .goldenCard,
-.focusCard .goldenCard {
+.focusCard .goldenCard,
+.galleryGrid .goldenCard {
   --gold-frame: #f3cf6b;
 }
 
@@ -2727,4 +2729,85 @@ a.btnEpic {
 .helpRules td {
   padding: 4px 8px;
   border: 1px solid rgba(230, 190, 110, 0.25);
+}
+
+/* Setup, Coop: the golden cards to choose, one row per reward and a chip
+ * per cost. */
+.goldenPick {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.goldenPickRow {
+  display: grid;
+  grid-template-columns: minmax(120px, 160px) 1fr;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.goldenPickRow > span {
+  font-family: var(--display);
+  color: var(--gold-1);
+}
+
+.goldenPickRow .filterRow {
+  margin: 0;
+}
+
+@media (max-width: 520px) {
+  .goldenPickRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* An empty slot after the player resolved their card: End turn, close at hand. */
+.emptySlot .btnResolve {
+  justify-self: center;
+  margin-top: 8px;
+}
+
+/* The Faction Alliance: a beaten army is checked off. */
+.allianceBeaten {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.allianceBeaten .acCost {
+  color: #7fe08a;
+}
+
+.allianceFights {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.allianceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.allianceRow > span {
+  min-width: 96px;
+  font-family: var(--display);
+  color: var(--gold-0);
+}
+
+/* The cards page: a tab per kind of card. */
+.cardTabs {
+  justify-content: center;
+  margin: 0 auto 24px;
+}
+
+[role="tabpanel"] > .ruleGallery {
+  margin-top: 0;
+}
+
+.goldenGroup {
+  margin-top: 28px;
 }

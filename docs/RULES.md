@@ -63,8 +63,9 @@ way: a coin, a die or a note.
    [meta-rule augmentations](#meta-rule-augmentations) are in play each
    round (none, or 1 to 4), in Clash whether to add the
    [steal cards](#steal-cards), and in Coop the
-   [golden cards](#coop-gather-renown-then-beat-the-neutral-horde). The app shuffles the adventure deck, draws the
-   first round's rules and deals the Table.
+   [golden cards](#coop-gather-renown-then-win-the-final-battle) and the
+   factions you own and play, for the final battle. The app shuffles the
+   adventure deck, draws the first round's rules and deals the Table.
 
 **Fight difficulties.** Choose any mix of Easy, Normal, Hard and
 Impossible, for example everything but Impossible, or only Easy and Hard.
@@ -195,8 +196,8 @@ gains while it waits on the Table.
   turn: 1 :gold:, or 1 :building: or 1 :valuable: on the bigger cards.
 - **A growing Search, per turn:** cards that give Artifacts, Spells or
   Abilities grow one Search of that deck instead: Search (1), then (2),
-  (3)... Whoever takes the pile reveals that many cards, takes 1 and puts
-  the rest at the bottom.
+  (3)... Whoever takes the pile draws that many cards, takes 1 and puts the
+  rest on that deck's discard pile, in any order they like.
 - **Per round:** cards that make you draw gain 1 card from your Might &
   Magic deck at the end of every round.
 
@@ -315,8 +316,7 @@ Conservatory, Pyramid, Cyclops Stockpile, Naga Bank and Dragon Utopia on
 Near tiles. Fight the bank's guards on the Combat board with the board
 game's creature bank rules. The tier says how many guards are **Stacked**:
 put 1, 2 or 4 Stack tokens on them at random, at most one each. The more
-Stacked guards, the richer the loot. Like any card resolved, a won bank
-gives 1 :experience:, and no more.
+Stacked guards, the richer the loot.
 
 The loot follows the board game's bank cards: a base reward plus more for
 every Stacked guard, with a few changes for GRAIL (Imp Cache and Dwarven
@@ -330,7 +330,7 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | Resources | :gold:, :building: and :valuable: from the bank. |
 | Dice | Roll the Resource :resource: or Treasure :treasure: dice shown, then resolve the number shown: "Roll 4, resolve 3" means you choose 3 of the 4 dice. There are only 3 Treasure dice, so a Treasure roll is at most "Roll 3, resolve 2". |
 | Experience | Move up the experience track; level up as normal. |
-| Search | Search (*n*) the Artifact, Spell or Ability deck: reveal *n* cards, take 1, put the rest at the bottom. Some rewards search more than once. |
+| Search | Search (*n*) the Artifact, Spell or Ability deck: draw *n* cards, take 1 into your hand and put the rest on that deck's discard pile, in any order you like. Some rewards search more than once. |
 | Card draw | Draw cards from your Might & Magic deck. |
 | Morale | Draw 1 card from the Positive :morale: or Negative :morale_negative: Morale deck. A reward never gives more than 1. |
 | Discard pile | Search (3) your discard pile: look at 3 cards of it, take 1 into your hand and put the others back. Some rewards search more than once. |
@@ -488,7 +488,7 @@ join the deck: they take resources from other players.
 ### Coop
 
 All Heroes together against the neutrals: gather victory points as a party,
-then beat the Neutral Horde (see [Coop](#coop-gather-renown-then-beat-the-neutral-horde)).
+then win the final battle (see [Coop](#coop-gather-renown-then-win-the-final-battle)).
 
 ## Ending the game
 
@@ -525,17 +525,18 @@ army as it was.
 > **Proposed:** 2 victory points per battle won, and the ring for player
 > counts without a full bracket. To be balanced in playtests.
 
-### Coop: gather renown, then beat the Neutral Horde
+### Coop: gather renown, then win the final battle
 
-The party wins together by beating the **final battle**, the Neutral
-Horde, before the last round ends. Beside the Table in Coop lie the final
-battle and the **golden cards** chosen at setup. They take no slot and never
+The party wins together by beating the **final battle** before the last
+round ends: the **Faction Alliance** if three factions are free for it, or
+else the **Neutral Horde** (see *Choosing the final battle*, below).
+Beside the Table in Coop lie the final battle and the **golden cards** chosen at setup. They take no slot and never
 leave.
 
 **Choosing the golden cards.** At setup, choose how many golden cards to
-play with (0 to 10), then whether they are **random** (the app draws that
-many from the ten below when the game starts) or **specific** (you pick
-exactly that many).
+play with (0 to 28), then whether they are **random** (the app draws that
+many from the 28 when the game starts) or **specific** (you pick exactly
+that many).
 
 **Golden cards.** **Once a turn**, you may use one golden card as well as
 the card you pick from the Table, **before or after** it, or only one of
@@ -544,11 +545,11 @@ grays them all out until the next player's turn; once you resolve your card
 from the Table, its slot shows empty and the rest of the Table grays out.
 The app waits until you have done both, or tap **End turn**.
 
-Most golden cards cost **5 :gold:, 3 :building: or 1 :valuable:**.
-Each time a price is paid, that price rises by its base amount, on that
-card only: after paying a valuable at the Altar once, the
-next point costs 2 :valuable:, then 3, then 4, and so on. The other prices
-only rise when they are used.
+There are seven golden rewards, and each comes in **four costs**: Pay,
+Attack, Defense and Power. They look like the Table's cards: the cost of
+each tier in a medallion, the cost type on the ribbon under the art. Every
+tier of a golden card gives the same reward: the tiers are three ways to
+pay for it.
 
 | Golden card | Each use |
 |---|---|
@@ -560,29 +561,34 @@ only rise when they are used.
 | War Academy | Search (2) the Ability deck |
 | Library of Lore | 1 :experience: |
 
-**Strength golden cards.** Three golden cards are not paid for: they are
-strength tests with three tiers, like the Table's strength cards (see
-[Costs](#costs)). Pick a tier, take the test, and win it for that tier's
-victory points for the party. Every win raises all three numbers of that
-card by **2**; a failed test gives nothing and raises nothing, but it is
-still your golden card for the turn. Rules in play that move Attack or
-Power strength move these too.
+**Pay.** The tiers are **5 :gold:, 3 :building: or 1 :valuable:**. Each
+time a price is paid, that price rises by its base amount, on that card
+only: after paying a valuable at the Altar of Renown once, the next point
+costs 2 :valuable:, then 3, then 4, and so on. The other prices only rise
+when they are used.
 
-| Golden card | Test | Tier I | Tier II | Tier III |
-|---|---|---|---|---|
-| Colosseum | :attack: Attack strength, 2 units | 6 | 9 | 12 |
-| Bulwark | Defense strength, 2 units | 3 | 4 | 5 |
-| Arcane Nexus | :empower: Power strength | 3 | 4 | 5 |
-| **Reward** | | 1 victory point | 2 victory points | 3 victory points |
+**Attack, Defense and Power.** The tiers are strength tests, like the
+Table's strength cards (see [Costs](#costs)). Pick a tier, take the test,
+and win it for the card's reward. Each time a tier is won, that tier rises
+by **2**, on that card only. A failed test gives nothing and raises nothing,
+but it is still your golden card for the turn. Rules in play that move
+Attack or Power strength move these too. (For a strength Maelstrom, choose
+the 2 cards before you test.)
+
+| Cost | Tier I | Tier II | Tier III |
+|---|---|---|---|
+| :attack: Attack strength, 2 units | 6 | 9 | 12 |
+| Defense strength, 2 units | 3 | 4 | 5 |
+| :empower: Power strength | 3 | 4 | 5 |
 
 **The goal: the rounds less 3, times the players, halved** (rounded up).
 2 players in a Short game (10 rounds) need 7; 3 players in a Medium game
-(13 rounds) need 15. The last rounds are left for beating the Horde. The
+(13 rounds) need 15. The last rounds are left for the final battle. The
 party's victory points come from
-Victory point cards, the Altar and the strength golden cards. When they reach the goal, the
-**Neutral Horde** unlocks. The app shows the count at the top of the Table.
-Without those golden cards, the party's victory points come from Victory
-point cards alone.
+Victory point cards and the Altars of Renown. When they reach the goal, the
+**final battle** unlocks. The app shows the count at the top of the Table.
+Without an Altar, the party's victory points come from Victory point cards
+alone.
 
 **The final battle: the Neutral Horde.** It is not a golden card: **fighting
 it is your pick for the turn**, instead of a card from the Table. You may
@@ -615,8 +621,33 @@ they go back and the stack is shuffled. Either way your turn's pick is
 spent. **Empty the stack and the party wins** at once. If the last round
 ends first, the party loses.
 
-> **Proposed:** the goal per player, the golden card prices and the
-> Horde's size are a first draft, to be balanced in playtests.
+**Choosing the final battle.** At setup, mark the factions you own, and which of them the players are
+using. The factions you own and nobody plays are **available**. With 3 or
+more available, the final battle is the Faction Alliance: the app draws 3
+of them at random when the game starts. With fewer, it is the Neutral Horde.
+
+**The final battle: the Faction Alliance.** Three armies, one for each
+faction drawn. Like the Horde, **fighting one army is your pick for the
+turn**, and you may still use a golden card before or after. Each fight is
+**free**. Choose an army not yet beaten, build it from that faction's unit
+cards and fight it on the Battlefield. **Won:** the app checks that faction
+off. **Lost:** nothing changes; try again on a later turn. **Beat all three
+and the party wins** at once.
+
+Every army is the same size, set by the hardest fight difficulty chosen at
+setup and the game's length. *Pack* and *Few* are the two sides of a unit
+card; levels are the faction's units from 1 (the weakest) to 7.
+
+| Difficulty | Short (10 rounds) | Medium (13 rounds) | Long (16 rounds) |
+|---|---|---|---|
+| Easy | Levels 1–3 Pack, level 4 Few | Levels 1–4 Pack, level 5 Few | Levels 1–5 Pack |
+| Normal | Levels 1–5 Pack | Levels 2–5 Pack, level 6 Few | Levels 2–6 Pack |
+| Hard | Levels 2–6 Pack | Levels 3–6 Pack, level 7 Few | Levels 3–7 Pack |
+| Impossible | Levels 3–7 Pack | Levels 3–7 Pack, a Stack token on levels 3 and 4 | Levels 3–7 Pack, a Stack token on levels 6 and 7 |
+
+> **Proposed:** the goal per player, the golden card prices, the Horde's
+> size and the Alliance's armies are a first draft, to be balanced in
+> playtests.
 
 ## Victory points
 
