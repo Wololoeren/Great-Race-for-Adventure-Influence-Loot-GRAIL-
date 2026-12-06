@@ -5,7 +5,7 @@ import { AUGMENTATIONS } from "@/cards/augmentations";
 import { CARDS } from "@/cards/catalogue";
 import type { Difficulty, Mode } from "@/cards/types";
 import { goalFor } from "@/game/coop";
-import { GOLDEN, GOLDEN_IDS, type GoldenId } from "@/game/golden";
+import { GOLDEN, GOLDEN_IDS, randomGolden, type GoldenId } from "@/game/golden";
 import {
   COMBAT_CARDS,
   DEFAULT_SLOTS,
@@ -59,9 +59,18 @@ export default function Setup({
   const recommended = mode === "coop" ? coopSlots(names.length) : DEFAULT_SLOTS;
   const slots = chosenSlots ?? recommended;
   const [steal, setSteal] = useState(false);
-  const [golden, setGolden] = useState<GoldenId[]>([...GOLDEN_IDS]);
+  // Coop: how many golden cards, and whether they are drawn at random or chosen.
+  const [goldenCount, setGoldenCount] = useState(3);
+  const [goldenWay, setGoldenWay] = useState<"random" | "specific">("random");
+  const [golden, setGolden] = useState<GoldenId[]>([]);
+  const countGolden = (n: number) => {
+    setGoldenCount(n);
+    setGolden((old) => (n === 0 ? [] : old.slice(-n)));
+  };
+  // Choosing one more than the number drops the first chosen.
   const toggleGolden = (id: GoldenId) =>
-    setGolden((old) => (old.includes(id) ? old.filter((x) => x !== id) : [...old, id]));
+    setGolden((old) => (old.includes(id) ? old.filter((x) => x !== id) : [...old, id].slice(-goldenCount)));
+  const goldenMissing = mode === "coop" && goldenWay === "specific" ? goldenCount - golden.length : 0;
   const [difficulties, setDifficulties] = useState<Difficulty[]>([...DIFFICULTIES]);
   const toggle = (d: Difficulty) =>
     setDifficulties((old) => (old.includes(d) ? old.filter((x) => x !== d) : [...old, d]));
@@ -97,6 +106,8 @@ export default function Setup({
         className="panel setupForm"
         onSubmit={(e) => {
           e.preventDefault();
+          if (goldenMissing > 0) return;
+          const seed = makeSeed();
           onStart({
             mode,
             players: names,
@@ -104,9 +115,11 @@ export default function Setup({
             length,
             rules,
             difficulties,
-            seed: makeSeed(),
+            seed,
             ...(mode === "clash" && steal && { steal: true }),
-            ...(mode === "coop" && { golden }),
+            ...(mode === "coop" && {
+              golden: goldenWay === "random" ? randomGolden(seed, goldenCount) : golden,
+            }),
           });
         }}
       >
@@ -201,24 +214,61 @@ export default function Setup({
           </p>
           {mode === "coop" && (
             <>
-              <div className="filterRow" role="group" aria-label="Golden cards">
-                {GOLDEN.map((g) => (
+              <p className="eyebrow setupSub">Golden cards</p>
+              <div className="filterRow" role="group" aria-label="Number of golden cards">
+                {Array.from({ length: GOLDEN_IDS.length + 1 }, (_, n) => (
                   <button
-                    key={g.id}
+                    key={n}
                     type="button"
                     className="chip"
-                    aria-pressed={golden.includes(g.id)}
-                    onClick={() => toggleGolden(g.id)}
+                    aria-pressed={goldenCount === n}
+                    onClick={() => countGolden(n)}
                   >
-                    {g.name}
-                    <small>{g.type}</small>
+                    {n}
                   </button>
                 ))}
               </div>
+              {goldenCount > 0 && (
+                <div className="filterRow" role="group" aria-label="Random or specific golden cards">
+                  {(["random", "specific"] as const).map((way) => (
+                    <button
+                      key={way}
+                      type="button"
+                      className="chip"
+                      aria-pressed={goldenWay === way}
+                      onClick={() => setGoldenWay(way)}
+                    >
+                      {way === "random" ? "Random" : "Specific"}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {goldenCount > 0 && goldenWay === "specific" && (
+                <div className="filterRow" role="group" aria-label="Golden cards">
+                  {GOLDEN.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      className="chip"
+                      aria-pressed={golden.includes(g.id)}
+                      onClick={() => toggleGolden(g.id)}
+                    >
+                      {g.name}
+                      <small>{g.type}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
               <p className="setupHint">
-                {golden.length === 0
+                {goldenCount === 0
                   ? "No golden cards: victory points come from Victory point cards alone."
-                  : `${golden.length} golden ${golden.length === 1 ? "card" : "cards"} beside the Table, and the final battle. Each golden card costs 5 gold, 3 building materials or 1 valuable, and that price rises every time it is paid.`}
+                  : `${goldenCount} golden ${goldenCount === 1 ? "card" : "cards"} beside the Table, ${
+                      goldenWay === "random"
+                        ? `drawn at random from the ${GOLDEN_IDS.length} when the game starts`
+                        : goldenMissing > 0
+                          ? `chosen by you: pick ${goldenMissing} more`
+                          : "chosen by you"
+                    }, and the final battle. Each golden card costs 5 gold, 3 building materials or 1 valuable, and that price rises every time it is paid.`}
               </p>
             </>
           )}
@@ -302,10 +352,12 @@ export default function Setup({
           </p>
         </fieldset>
 
-        <button className="btnEpic setupStart" type="submit">
+        <button className="btnEpic setupStart" type="submit" disabled={goldenMissing > 0}>
           Start the adventure
           <small>
-            {names.length} players · {slots} cards
+            {goldenMissing > 0
+              ? `Pick ${goldenMissing} more golden ${goldenMissing === 1 ? "card" : "cards"}`
+              : `${names.length} players · ${slots} cards`}
           </small>
         </button>
         {saved && !saved.over && <p className="setupHint">Starting a new game replaces the one in progress.</p>}

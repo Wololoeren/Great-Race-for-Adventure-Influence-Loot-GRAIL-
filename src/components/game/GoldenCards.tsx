@@ -22,6 +22,7 @@ import {
   hordeReady,
   hordeUnlocked,
   goldenReady,
+  maelstromCount,
   partyVp,
   stackCounts,
   payGolden,
@@ -40,10 +41,11 @@ const stackText = (state: GameState) =>
 const HINT: Record<GoldenId, string> = {
   renown: "Pay and gain 1 victory point for the party.",
   maelstrom:
-    "Pick a card on the Table and pay: it goes to the discard pile with its treasure, and the top card of the deck takes its slot.",
+    "Pick 2 cards on the Table and pay: they go to the discard pile with their treasure, and new cards from the deck take their slots.",
   bazaar: "Pay and visit a Trading Post: trade at the Trade Table, send resources or sell cards from your hand.",
   artifacts: "Pay and Search (2) the Artifact deck: look at 2 cards and take 1.",
   spells: "Pay and Search (3) the Spell deck: look at 3 cards and take 1.",
+  abilities: "Pay and Search (2) the Ability deck: look at 2 cards and take 1.",
 };
 
 /** A golden card bought with gold, building materials or a valuable (the
@@ -144,22 +146,28 @@ export function GoldenCards({
   disabled: boolean;
 }) {
   const [focus, setFocus] = useState<Focus | null>(null);
-  // The Maelstrom: the Table slot of the card to sweep away.
-  const [target, setTarget] = useState<number | null>(null);
+  // The Maelstrom: the Table slots of the cards to replace.
+  const [targets, setTargets] = useState<number[]>([]);
   const open = hordeUnlocked(game);
   const player = game.players[game.turn];
   // The final battle takes the turn's pick; golden cards are once a turn.
   const canFight = !disabled && hordeReady(game);
-  // Once a turn: a player who used a golden card goes on to pick from the Table.
+  // Once a turn: a player who used a golden card goes on to pick from the
+  // Table, and the golden cards are grayed out until the next turn.
+  const spent = !!game.coop?.usedThisTurn && !game.over;
   disabled ||= !goldenReady(game);
   const show = (which: Focus | null) => {
-    setTarget(null);
+    setTargets([]);
     setFocus(which);
   };
-  const slot = (which: Focus, label: string, enabled: boolean, card: React.ReactNode) => (
+  const need = maelstromCount(game);
+  // A third pick replaces the first.
+  const toggleTarget = (i: number) =>
+    setTargets((old) => (old.includes(i) ? old.filter((x) => x !== i) : [...old, i].slice(-need)));
+  const slot = (which: Focus, label: string, enabled: boolean, card: React.ReactNode, used = false) => (
     <div
       key={which}
-      className={`tableSlot goldenSlot${enabled ? "" : " inert"}`}
+      className={`tableSlot goldenSlot${enabled ? "" : " inert"}${used ? " spent" : ""}`}
       role="button"
       tabIndex={enabled ? 0 : -1}
       aria-disabled={!enabled}
@@ -173,6 +181,7 @@ export function GoldenCards({
       }}
     >
       {card}
+      {used && <span className="spentBadge">Used this turn</span>}
     </div>
   );
 
@@ -185,7 +194,7 @@ export function GoldenCards({
 
   const pay = (id: GoldenId, res: Resource) => {
     setFocus(null);
-    onPlay(payGolden(game, id, res, target ?? undefined));
+    onPlay(payGolden(game, id, res, targets));
   };
   const name = focus === null ? "" : focus === "horde" ? "Neutral Horde" : golden(focus).name;
   const sweeping = focus === "maelstrom";
@@ -193,7 +202,13 @@ export function GoldenCards({
   return (
     <>
       {goldenInPlay(game).map((id) =>
-        slot(id, `Use the ${golden(id).name}`, !disabled, <PricedCard game={game} id={id} />),
+        slot(
+          id,
+          spent ? `${golden(id).name}, a golden card was used this turn` : `Use the ${golden(id).name}`,
+          !disabled,
+          <PricedCard game={game} id={id} />,
+          spent,
+        ),
       )}
       {slot(
         "horde",
@@ -215,8 +230,10 @@ export function GoldenCards({
               {focus === "horde" ? <HordeCard game={game} /> : <PricedCard game={game} id={focus} />}
             </div>
             {sweeping && (
-              <div className="stealPick" role="group" aria-label="Card to sweep away">
-                <span>Sweep which card off the Table?</span>
+              <div className="stealPick" role="group" aria-label="Cards to replace">
+                <span>
+                  Replace which {need === 1 ? "card" : `${need} cards`}? {targets.length} of {need} chosen
+                </span>
                 <div className="filterRow">
                   {game.table.map((t, i) =>
                     t ? (
@@ -224,8 +241,8 @@ export function GoldenCards({
                         key={i}
                         type="button"
                         className="chip"
-                        aria-pressed={target === i}
-                        onClick={() => setTarget(i)}
+                        aria-pressed={targets.includes(i)}
+                        onClick={() => toggleTarget(i)}
                       >
                         {cardOf(t.id).name}
                       </button>
@@ -257,7 +274,7 @@ export function GoldenCards({
                       <button
                         key={res}
                         className="btnResolve"
-                        disabled={sweeping && target === null}
+                        disabled={sweeping && targets.length !== need}
                         onClick={() => pay(focus, res)}
                       >
                         <RichText text={`${goldenPrice(game, focus, res)} :${res}:`} />

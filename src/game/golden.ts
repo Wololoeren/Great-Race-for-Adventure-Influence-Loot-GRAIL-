@@ -1,4 +1,5 @@
 import type { Resource, Reward } from "@/cards/types";
+import { rngFor, sample } from "@/lib/rng";
 
 /**
  * Coop's golden cards, beside the Table: the ones chosen at setup. (The
@@ -8,7 +9,7 @@ import type { Resource, Reward } from "@/cards/types";
  * raises that price by as much again, for that card and resource only.
  */
 
-export type GoldenId = "renown" | "maelstrom" | "bazaar" | "artifacts" | "spells";
+export type GoldenId = "renown" | "maelstrom" | "bazaar" | "artifacts" | "spells" | "abilities";
 
 export interface Golden {
   id: GoldenId;
@@ -42,7 +43,7 @@ export const GOLDEN: Golden[] = [
     type: "Clear the Table",
     art: "whirlpool",
     reward: null,
-    text: "Sweep a card off the Table",
+    text: "Replace 2 cards on the Table",
   },
   {
     id: "bazaar",
@@ -68,10 +69,26 @@ export const GOLDEN: Golden[] = [
     reward: { kind: "search", deck: "spell", reveal: 3, times: 1 },
     text: "Search (3) Spells",
   },
+  {
+    id: "abilities",
+    name: "War Academy",
+    type: "Abilities",
+    art: "cards/war-college",
+    reward: { kind: "search", deck: "ability", reveal: 2, times: 1 },
+    text: "Search (2) :skill: Abilities",
+  },
 ];
+
+/** The Maelstrom replaces this many cards (fewer if the Table has fewer). */
+export const MAELSTROM_CARDS = 2;
 
 export const GOLDEN_IDS = GOLDEN.map((g) => g.id);
 
 export function golden(id: GoldenId): Golden {
   return GOLDEN.find((g) => g.id === id)!;
+}
+
+/** `n` golden cards drawn at random for a game, the same for the same seed. */
+export function randomGolden(seed: string, n: number): GoldenId[] {
+  return sample(rngFor(seed, "golden"), GOLDEN_IDS, n);
 }

@@ -54,8 +54,9 @@ coin, a die or a note.
    in Coop), which fight difficulties
    to play with (below), how many
    [meta-rule augmentations](#meta-rule-augmentations) are in play each
-   round (none, or 1 to 4) and, in Clash, whether to add the
-   [steal cards](#steal-cards). The app shuffles the adventure deck, draws the
+   round (none, or 1 to 4), in Clash whether to add the
+   [steal cards](#steal-cards), and in Coop the
+   [golden cards](#coop-gather-renown-then-beat-the-neutral-horde). The app shuffles the adventure deck, draws the
    first round's rules and deals the Table.
 
 **Fight difficulties.** Choose any mix of Easy, Normal, Hard and
@@ -309,7 +310,7 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | Reward | What you gain |
 |---|---|
 | Resources | :gold:, :building: and :valuable: from the bank. |
-| Dice | Roll the Resource :resource: or Treasure :treasure: dice shown, then resolve the number shown: "Roll 4, resolve 3" means you choose 3 of the 4 dice. |
+| Dice | Roll the Resource :resource: or Treasure :treasure: dice shown, then resolve the number shown: "Roll 4, resolve 3" means you choose 3 of the 4 dice. There are only 3 Treasure dice, so a Treasure roll is at most "Roll 3, resolve 2". |
 | Experience | Move up the experience track; level up as normal. |
 | Search | Search (*n*) the Artifact, Spell or Ability deck: reveal *n* cards, take 1, put the rest at the bottom. Some rewards search more than once. |
 | Card draw | Draw cards from your Might & Magic deck. |
@@ -510,23 +511,31 @@ army as it was.
 
 The party wins together by beating the **final battle**, the Neutral
 Horde, before the last round ends. Beside the Table in Coop lie the final
-battle and the **golden cards** chosen at setup (any of the five below, or
-none). They take no slot and never leave.
+battle and the **golden cards** chosen at setup. They take no slot and never
+leave.
+
+**Choosing the golden cards.** At setup, choose how many golden cards to
+play with (0 to 6), then whether they are **random** (the app draws that
+many from the six below when the game starts) or **specific** (you pick
+exactly that many).
 
 **Golden cards.** **Once a turn**, you may use one golden card as well as
-the card you pick from the Table: use it first, then pick your card. Every
-golden card costs **5 :gold:, 3 :building: or 1 :valuable:**. Each time a price is paid, that price rises by its base
-amount, on that card only: after paying a valuable at the Altar once, the
+the card you pick from the Table: use it first, then pick your card. Once a
+golden card is used, the app grays them all out until the next player's
+turn. Every golden card costs **5 :gold:, 3 :building: or 1 :valuable:**.
+Each time a price is paid, that price rises by its base amount, on that
+card only: after paying a valuable at the Altar once, the
 next point costs 2 :valuable:, then 3, then 4, and so on. The other prices
 only rise when they are used.
 
 | Golden card | Each use |
 |---|---|
 | Altar of Renown | 1 victory point for the party |
-| Maelstrom | Sweep a card off the Table: it goes to the discard pile with its treasure, and the top card of the deck takes its slot at once |
+| Maelstrom | Replace 2 cards on the Table: both go to the discard pile with their treasure, then 2 new cards from the deck take their slots at once |
 | Grand Bazaar | Visit a Trading Post :trade: |
 | Artifact Merchant | Search (2) the Artifact deck |
 | Mage Guild | Search (3) the Spell deck |
+| War Academy | Search (2) the Ability deck |
 
 **The goal: the rounds less 3, times the players, halved** (rounded up).
 2 players in a Short game (10 rounds) need 7; 3 players in a Medium game

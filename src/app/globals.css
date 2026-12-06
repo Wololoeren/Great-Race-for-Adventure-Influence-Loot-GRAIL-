@@ -2235,6 +2235,38 @@ a.btnEpic {
   cursor: default;
 }
 
+/* A golden card was used this turn: all of them gray out until the next. */
+.goldenSlot.spent {
+  position: relative;
+}
+
+.goldenSlot.spent .goldenCard {
+  filter: grayscale(0.9) brightness(0.55);
+  box-shadow: none;
+}
+
+/* A small heading inside a setup section (Coop: Golden cards). */
+.setupSub {
+  margin: 14px 0 6px;
+}
+
+.spentBadge {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--gold-0);
+  background: rgba(20, 10, 6, 0.88);
+  box-shadow: inset 0 0 0 1px #8a7a5a;
+  pointer-events: none;
+}
+
 .goldenCard.locked,
 .finalBattle.locked {
   filter: grayscale(0.75) brightness(0.7);
@@ -2461,6 +2493,13 @@ a.btnEpic {
 
 .btnResolve:hover {
   filter: brightness(1.2);
+}
+
+/* Not yet: a choice is missing (the cards to replace, the players to steal from). */
+.btnResolve:disabled {
+  cursor: not-allowed;
+  filter: grayscale(1) brightness(0.55);
+  box-shadow: inset 0 0 0 1px #6d6d6d;
 }
 
 .btnResolve.failed {

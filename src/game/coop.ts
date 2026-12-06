@@ -1,8 +1,8 @@
 import { DIFFICULTIES, fightUnits } from "@/cards/difficulty";
 import type { Difficulty, Level, Resource, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
-import { LENGTHS, afterResolve, cardOf, modeOf, sweep, type CoopState, type GameState, type Length } from "./engine";
-import { GOLDEN, GOLDEN_BASE, golden, type GoldenId } from "./golden";
+import { LENGTHS, afterResolve, cardOf, modeOf, sweep, tableCards, type CoopState, type GameState, type Length } from "./engine";
+import { GOLDEN, GOLDEN_BASE, MAELSTROM_CARDS, golden, type GoldenId } from "./golden";
 import { vpFromCards } from "./scoring";
 
 /**
@@ -127,14 +127,24 @@ export function hordeReady(state: GameState): boolean {
 
 const GLYPH: Record<Resource, string> = { gold: ":gold:", building: ":building:", valuable: ":valuable:" };
 
+/** How many cards the Maelstrom replaces now: 2, or fewer on a smaller Table. */
+export function maelstromCount(state: GameState): number {
+  return Math.min(MAELSTROM_CARDS, tableCards(state).length);
+}
+
+const names = (ids: string[]) => ids.map((id) => cardOf(id).name).join(" and ");
+
 /**
  * The player whose turn it is pays for a golden card in `res`, and that
  * card's price in `res` goes up for the next use. The Maelstrom needs the
- * Table slot of the card it sweeps away (`index`).
+ * Table slots of the cards it replaces (`targets`, `maelstromCount` of them).
  */
-export function payGolden(prev: GameState, id: GoldenId, res: Resource, index?: number): GameState {
+export function payGolden(prev: GameState, id: GoldenId, res: Resource, targets: number[] = []): GameState {
   if (!goldenReady(prev) || !goldenInPlay(prev).includes(id)) return prev;
-  if (id === "maelstrom" && (index === undefined || !prev.table[index])) return prev;
+  if (id === "maelstrom") {
+    const fair = targets.every((i, k) => !!prev.table[i] && targets.indexOf(i) === k);
+    if (targets.length !== maelstromCount(prev) || targets.length === 0 || !fair) return prev;
+  }
   const state: GameState = structuredClone(prev);
   const price = goldenPrice(state, id, res);
   const coop = (state.coop ??= coopOf(prev));
@@ -154,12 +164,12 @@ export function payGolden(prev: GameState, id: GoldenId, res: Resource, index?: 
   used[res] += 1;
   player.golden = { ...player.golden, [id]: (player.golden?.[id] ?? 0) + 1 };
   if (id === "maelstrom") {
-    const old = state.table[index!]!.id;
-    const fresh = sweep(state, index!);
+    const old = targets.map((i) => state.table[i]!.id);
+    const fresh = sweep(state, targets).filter((c): c is string => c !== null);
     state.log.unshift({
       round: state.round,
-      text: `${paid} to sweep ${cardOf(old).name} off the Table${fresh ? `; ${cardOf(fresh).name} takes its place` : ""}.`,
-      cards: fresh ? [old, fresh] : [old],
+      text: `${paid} to replace ${names(old)}${fresh.length ? ` with ${names(fresh)}` : ""}.`,
+      cards: [...old, ...fresh],
     });
     return state;
   }

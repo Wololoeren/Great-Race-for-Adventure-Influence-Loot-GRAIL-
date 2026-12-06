@@ -13,10 +13,11 @@ import {
   goalFor,
   goldenInPlay,
   goldenPrice,
+  maelstromCount,
   payGolden,
   vpGoal,
 } from "@/game/coop";
-import { GOLDEN_IDS } from "@/game/golden";
+import { GOLDEN_IDS, randomGolden } from "@/game/golden";
 import { DEFAULT_SLOTS, DIFFICULTIES, newGame, resolve, type GameState } from "@/game/engine";
 import { rewardTally } from "@/game/tally";
 
@@ -156,7 +157,7 @@ describe("the golden cards chosen at setup", () => {
 
   it("are the ones chosen, the Altar alone in older saves", () => {
     expect(goldenInPlay(coop())).toEqual(["renown"]);
-    expect(goldenInPlay(all())).toEqual(["renown", "maelstrom", "bazaar", "artifacts", "spells"]);
+    expect(goldenInPlay(all())).toEqual(["renown", "maelstrom", "bazaar", "artifacts", "spells", "abilities"]);
     const g = coop();
     g.settings.golden = ["spells"];
     expect(payGolden(g, "renown", "gold")).toBe(g);
@@ -190,17 +191,33 @@ describe("the golden cards chosen at setup", () => {
     );
   });
 
-  it("the Maelstrom sweeps a Table card to the discard pile and refills its slot", () => {
+  it("the Maelstrom replaces 2 Table cards: both are discarded, then refilled from the deck", () => {
     const g = all();
     g.table[1]!.pile = 3;
-    const gone = g.table[1]!.id;
+    const gone = [g.table[1]!.id, g.table[3]!.id];
+    // It needs 2 different cards on the Table.
     expect(payGolden(g, "maelstrom", "gold")).toBe(g);
-    const next = payGolden(g, "maelstrom", "gold", 1);
-    expect(next.discard).toContain(gone);
+    expect(payGolden(g, "maelstrom", "gold", [1])).toBe(g);
+    expect(payGolden(g, "maelstrom", "gold", [1, 1])).toBe(g);
+    const next = payGolden(g, "maelstrom", "gold", [1, 3]);
+    expect(next.discard).toEqual(expect.arrayContaining(gone));
     expect(next.table[1]).toEqual({ id: g.deck[0], pile: 0 });
+    expect(next.table[3]).toEqual({ id: g.deck[1], pile: 0 });
     expect(next.table.filter((t) => t !== null)).toHaveLength(g.table.length);
     expect(next.turn).toBe(0);
-    expect(next.log[0].cards).toEqual([gone, g.deck[0]]);
+    expect(next.log[0].cards).toEqual([...gone, g.deck[0], g.deck[1]]);
     expect(rewardTally(next.players[0])).toEqual([]);
+    // A Table of 1 card: the Maelstrom replaces that one.
+    const small = all();
+    small.table = [small.table[0]];
+    expect(maelstromCount(small)).toBe(1);
+    expect(payGolden(small, "maelstrom", "gold", [0]).table[0]!.id).toBe(small.deck[0]);
+  });
+
+  it("can be drawn at random for a game, the same for the same seed", () => {
+    expect(randomGolden("SEED", 3)).toHaveLength(3);
+    expect(new Set(randomGolden("SEED", 6))).toEqual(new Set(GOLDEN_IDS));
+    expect(randomGolden("SEED", 3)).toEqual(randomGolden("SEED", 3));
+    expect(randomGolden("SEED", 0)).toEqual([]);
   });
 });

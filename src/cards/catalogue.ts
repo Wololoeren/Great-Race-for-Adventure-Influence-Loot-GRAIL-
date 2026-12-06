@@ -494,7 +494,7 @@ const DECK: FamilyRows[] = [
       ["Dwarven Treasury", bankLoot([gold(18)], [gold(22)], [gold(29)]), bankFights("dwarven-treasury"), "dwarven_treasury"],
       [
         "Crypt",
-        bankLoot([treasureDice(4, 2), gold(8)], [treasureDice(4, 2), gold(10)], [treasureDice(4, 2), gold(14)]),
+        bankLoot([treasureDice(3, 2), gold(8)], [treasureDice(3, 2), gold(10)], [treasureDice(3, 2), gold(14)]),
         bankFights("crypt"),
         "crypt",
       ],

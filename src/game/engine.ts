@@ -434,18 +434,23 @@ function place(state: GameState, id: string) {
 }
 
 /**
- * The card at `index` of the Table goes to the discard pile, with the
- * treasure on it, and the top card of the deck takes its slot (the Maelstrom,
- * coop.ts). Returns the new card, if the deck had one.
+ * The cards at `indices` of the Table go to the discard pile, with the
+ * treasure on them, and new cards from the top of the deck take their slots
+ * (the Maelstrom, coop.ts). All are discarded before any is drawn, so none
+ * comes straight back. Returns the new cards, slot by slot.
  */
-export function sweep(state: GameState, index: number): string | null {
-  const t = state.table[index];
-  if (!t) return null;
-  state.discard.push(t.id);
-  state.table[index] = null;
-  const id = drawCard(state);
-  if (id !== null) state.table[index] = { id, pile: 0 };
-  return id;
+export function sweep(state: GameState, indices: number[]): (string | null)[] {
+  for (const i of indices) {
+    const t = state.table[i];
+    if (!t) continue;
+    state.discard.push(t.id);
+    state.table[i] = null;
+  }
+  return indices.map((i) => {
+    const id = drawCard(state);
+    if (id !== null) state.table[i] = { id, pile: 0 };
+    return id;
+  });
 }
 
 /**

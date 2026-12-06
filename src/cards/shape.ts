@@ -69,6 +69,8 @@ const STEP_NOW: Record<Resource, number> = { gold: 5, building: 2, valuable: 1 }
 
 /** At most 4 dice in a roll; anything bigger is paid in resources instead. */
 const MAX_KEEP = 3;
+/** The board game has only 3 Treasure dice: roll 3, resolve 2 at most. */
+export const TREASURE_DICE = 3;
 
 /**
  * Experience moves the level track fast, so a tier gives at most 3. Only a
@@ -154,7 +156,7 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number): Reward[] {
       return fill([{ kind: "dice", die: "resource", n: keep + 1, keep }], T, paid);
     }
     case "treasureDice": {
-      const keep = clamp(Math.round((T - 1.5) / 7), 1, MAX_KEEP);
+      const keep = clamp(Math.round((T - 1.5) / 7), 1, TREASURE_DICE - 1);
       return fill([{ kind: "dice", die: "treasure", n: keep + 1, keep }], T, paid);
     }
     case "exp":
