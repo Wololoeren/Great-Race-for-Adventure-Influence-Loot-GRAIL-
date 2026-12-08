@@ -89,6 +89,9 @@ export function rewardValue(r: Reward): number {
       return INCOME_STEP[r.res];
     case "handLimit":
       return 20;
+    case "permanentLimit":
+      // A second War Machine or School of Magic beside the first: strong.
+      return 25 * r.n;
     case "steal":
       return RES[r.res] * r.n * r.from * STEAL_SWING;
     case "stealIncome":
@@ -115,6 +118,12 @@ export function rewardsValue(rs: Reward[]): number {
 const ATTACK2: Record<number, number> = {
   3: 4, 4: 5, 5: 7, 6: 9, 7: 12, 8: 16, 9: 21, 10: 27, 11: 34, 12: 42, 13: 50,
 };
+/** Defense strength with 3 units. A unit's Defense is 0 to 3 (its Attack
+ * goes to 8), so each point is worth more than a point of Attack: 3 units
+ * reach 12 at the very best, without Stack tokens. */
+const DEFENSE3: Record<number, number> = {
+  1: 4, 2: 5, 3: 6.5, 4: 8, 5: 10, 6: 13, 7: 16, 8: 20, 9: 24, 10: 28, 11: 34, 12: 40, 13: 46, 14: 52,
+};
 const POWER: Record<number, number> = { 1: 3, 2: 6, 3: 9, 4: 13, 5: 18, 6: 24, 7: 31, 8: 39 };
 const HAND_CARD: Record<HandCard, number> = {
   statistic: 3,
@@ -132,20 +141,29 @@ export function costTarget(c: Cost): number {
   switch (c.kind) {
     case "combat":
       return 6 + 3.5 * fightWeight(c.level, c.difficulty);
-    case "attack":
-    case "defense": {
+    case "attack": {
       // A third unit adds its Attack and a die: about 3 more strength. But
       // early on you may only have 2 units, so a 3-unit test is never worth
       // less than a 2-unit test of 4.
       const t = c.units === 3 ? Math.max(c.power - 3, Math.min(c.power, 4)) : c.power;
       return ATTACK2[t] ?? NaN;
     }
+    case "defense":
+      // One unit fewer is about one point less to reach.
+      return DEFENSE3[c.units === 3 ? c.power : c.power + 1] ?? NaN;
     case "power":
       return POWER[c.power] ?? NaN;
     case "pay":
       return premium(RES[c.res] * c.n);
     case "discard":
       return premium(HAND_CARD[c.what] * c.n);
+    case "remove":
+      // Thinning your deck of weak cards is half the reward already, so
+      // the card only adds a little.
+      return 3 + 2 * c.n;
+    case "removeAbility":
+      // One Ability card, but exactly that one: few players have it.
+      return 11;
     case "sacrifice":
       return premium(UNIT_WORTH[c.tier]);
     case "bank":

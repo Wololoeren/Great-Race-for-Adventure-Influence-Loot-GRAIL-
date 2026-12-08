@@ -53,6 +53,8 @@ export type Shape =
    * the mine and tier III takes it with a little more. */
   | { f: "mine"; res: Resource; steps: 1 | 2 }
   | { f: "handLimit" }
+  /** +1 Permanent card limit; with `two`, +2 on the hardest tier. */
+  | { f: "permanentLimit"; two?: boolean }
   | { f: "empowered" }
   /** Swap 1 or 2 Statistic cards for their Empowered versions. */
   | { f: "statistic" }
@@ -272,6 +274,8 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number, T = costTar
       if (tier === 0) return shapeRewards({ f: shape.res }, cost, tier, T);
       return fill(mine, T, paid);
     }
+    case "permanentLimit":
+      return fill([{ kind: "permanentLimit", n: shape.two && tier === 2 ? 2 : 1 }], T, paid);
     case "handLimit":
       return fill([{ kind: "handLimit" }], T, paid);
     case "empowered":

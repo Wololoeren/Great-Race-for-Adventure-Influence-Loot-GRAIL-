@@ -55,7 +55,9 @@ and rebuilt by hand with `npm run data`.
   CC BY-NC-SA 4.0.
 - Card pictures (`public/locations/cards`, built by `scripts/make-card-art.py`):
   the rulebook rewrite's art plus the unit, hero, ability, artifact and spell
-  art of the [HoMM3 card creator](https://github.com/Wololoeren/homm3_card_creator).
+  art of the [HoMM3 card creator](https://github.com/Wololoeren/homm3_card_creator),
+  and one picture from the
+  [Fan-Made Mission Book](https://github.com/qwrtln/Homm3BG-mission-book), CC BY-NC-SA 4.0.
 - Faction and hero data: the
   [community card database](https://github.com/Mirzipan/Homm3_BG_Database)
   ([en.homm3bg.wiki](https://en.homm3bg.wiki/)).

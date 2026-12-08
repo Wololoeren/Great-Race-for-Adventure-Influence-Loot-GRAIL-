@@ -6,7 +6,7 @@ import {
   type AugmentationEffect,
 } from "@/cards/augmentations";
 import { CARDS, card as cardById } from "@/cards/catalogue";
-import { treasureKind, type TreasureKind } from "@/cards/text";
+import { isChoice, rowName, treasureKind, type TreasureKind } from "@/cards/text";
 import type { Card, Cost, Difficulty, Mode, Resource, Reward, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
 import type { Faction } from "./alliance";
@@ -24,7 +24,8 @@ import type { GoldenId } from "./golden";
  *
  * Meta-rule augmentations (MRAs) have their own deck. At the start of every
  * round the rules in play are discarded and `settings.rules` new ones are
- * drawn (1 to 4, or none); their effects add up. Two change the turn:
+ * drawn (1 to 4, or none); their effects add up. Winds of Change discards
+ * the whole Table when its round ends. Two change the turn:
  * Seer's Choice draws two cards per empty slot for the player to choose from
  * (`offer`), and Forced March lets a player pay to resolve a second card
  * (`resolved` counts them).
@@ -103,6 +104,8 @@ export interface Pick {
   kind: TreasureKind;
   /** A rule in play doubled this tier's reward. */
   doubled: boolean;
+  /** The resources whose rewards a rule in play doubled (see `pickReward`). */
+  rich?: Resource[];
   /** A steal card: the players stolen from, by index. */
   targets?: number[];
 }
@@ -293,7 +296,8 @@ function gain(state: GameState, c: Card): number {
 
 /** The tiers whose reward the rules in play double on this card. */
 export function doubledTiers(state: GameState, c: Card): number[] {
-  if (c.tiers.length !== 3) return [];
+  // Choices at one cost have no easier or harder tier to double.
+  if (c.tiers.length !== 3 || isChoice(c)) return [];
   return effects(state).flatMap((e) => (e.kind === "tier" ? [e.tier] : []));
 }
 
@@ -302,14 +306,33 @@ export function strengthShift(state: GameState, cost: "attack" | "defense" | "po
   return effects(state).reduce((sum, e) => sum + (e.kind === "strength" && e.cost === cost ? e.n : 0), 0);
 }
 
-/** The card as the rules in play make it: Attack or Power costs moved. */
+/** The resources whose rewards the rules in play double. */
+function richResources(state: GameState): Resource[] {
+  return effects(state).flatMap((e) => (e.kind === "reward" ? [e.res] : []));
+}
+
+/** A tier's reward with the amounts of these resources doubled. */
+function enrich(reward: Reward[], rich: Resource[]): Reward[] {
+  return reward.map((r) => (r.kind === "resource" && rich.includes(r.res) ? { ...r, n: r.n * 2 } : r));
+}
+
+/** What a resolved card gave, with the resources a rule doubled. A doubled
+ * tier (`pick.doubled`) gives all of it twice. */
+export function pickReward(pick: Pick): Reward[] {
+  return pick.tier === null ? [] : enrich(cardOf(pick.cardId).tiers[pick.tier].reward, pick.rich ?? []);
+}
+
+/** The card as the rules in play make it: Attack or Power costs moved, and
+ * the rewards of a resource doubled. */
 export function asPlayed(state: GameState, c: Card): Card {
+  const rich = richResources(state);
+  const gives = (t: Card["tiers"][number]) => t.reward.some((r) => r.kind === "resource" && rich.includes(r.res));
   const move = (cost: Cost): Cost =>
     (cost.kind === "attack" || cost.kind === "power") && strengthShift(state, cost.kind) !== 0
       ? { ...cost, power: Math.max(1, cost.power + strengthShift(state, cost.kind)) }
       : cost;
-  if (!c.tiers.some((t) => move(t.cost) !== t.cost)) return c;
-  return { ...c, tiers: c.tiers.map((t) => ({ ...t, cost: move(t.cost) })) };
+  if (!c.tiers.some((t) => move(t.cost) !== t.cost || gives(t))) return c;
+  return { ...c, tiers: c.tiers.map((t) => ({ ...t, cost: move(t.cost), reward: enrich(t.reward, rich) })) };
 }
 
 /* ---------------------------------------------------------------- setup */
@@ -601,6 +624,10 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
   // The player takes the pile and the card.
   if (taken.pile > 0) player.treasure[kind] = (player.treasure[kind] ?? 0) + taken.pile;
   const doubled = tier !== null && doubledTiers(state, c).includes(tier);
+  const rich =
+    tier === null
+      ? []
+      : richResources(state).filter((res) => c.tiers[tier].reward.some((r) => r.kind === "resource" && r.res === res));
   player.picks.push({
     round: state.round,
     cardId: c.id,
@@ -608,6 +635,7 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
     treasure: taken.pile,
     kind,
     doubled,
+    ...(rich.length > 0 && { rich }),
     ...(need > 0 && { targets: [...targets] }),
   });
   state.table[index] = null;
@@ -621,7 +649,7 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
     text:
       tier === null
         ? `${player.name} failed ${c.name}.`
-        : `${player.name} resolved ${c.name}${c.tiers.length > 1 ? `, tier ${TIER[tier]}` : ""}${doubled ? ", reward doubled" : ""}${
+        : `${player.name} resolved ${c.name}${c.tiers.length > 1 ? `, ${rowName(c, tier, true)}` : ""}${doubled ? ", reward doubled" : ""}${
             stolen.length ? `: stole ${stolen.join(", and ")}` : ""
           }${again > 0 ? ", and may pick another card" : ""}.`,
     cards: [c.id],
@@ -693,6 +721,14 @@ function endRound(state: GameState) {
     state.over = true;
     state.log.unshift({ round: state.round, text: "The adventure is over." });
     return;
+  }
+  // Winds of Change: everything goes, treasure too. The next player fills
+  // the Table, under the new round's rules.
+  if (effects(state).some((e) => e.kind === "replaceTable")) {
+    const gone = tableCards(state).map((t) => t.id);
+    state.discard.push(...gone);
+    state.table = [];
+    state.log.unshift({ round: state.round, text: "Winds of Change: all cards on the Table are replaced.", cards: gone });
   }
   state.round += 1;
   state.first = (state.first + 1) % state.players.length;

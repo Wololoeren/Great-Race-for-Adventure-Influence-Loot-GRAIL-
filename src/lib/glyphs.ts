@@ -39,6 +39,7 @@ export const GLYPHS: Record<string, GlyphDef> = {
   empower: { light: "empower", dark: "empower-yellow", label: "Empower" },
   expert: { light: "expert", dark: "expert-yellow", label: "Expert token" },
   hand: { light: "hand", dark: "hand-yellow", label: "Hand limit" },
+  permanent: { light: "permanent", dark: "permanent-yellow", label: "Permanent" },
   recruit: { light: "recruit", dark: "recruit-yellow", label: "Recruit" },
   reinforce: { light: "reinforce", dark: "reinforce-yellow", label: "Reinforce" },
   skill: { light: "skill", dark: "skill-yellow", label: "Ability" },

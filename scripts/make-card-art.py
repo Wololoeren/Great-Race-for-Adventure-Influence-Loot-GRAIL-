@@ -5,6 +5,7 @@ Usage: python make_art.py <source dir> <locations dir> <out dir>
 Sources (downloaded to <source dir>):
   bg-*  github.com/Heegu-sama/Homm3BG assets (CC BY-NC-SA 4.0)
   cc-*  github.com/Wololoeren/homm3_card_creator public/ and src/assets/
+  mb-*  github.com/qwrtln/Homm3BG-mission-book assets/images (CC BY-NC-SA 4.0)
 """
 import sys, os
 from PIL import Image, ImageFilter, ImageEnhance, ImageOps
@@ -340,6 +341,23 @@ ART = {
     "devils-gate": U(A("devil.jpg"), 0.2, FRAME),
     "rust-dragon-den": U(A("rust_dragon.jpg"), 0.2, FRAME),
     "azure-dragons-peak": U(A("azure_dragon.jpg"), 0.2, FRAME),
+    # permanent card limit
+    "grand-armoury": I(A("ammo_cart.png"), "dirt"),
+    "school-of-the-elements": G(A("tome_of_earth_magic.png"), "magic"),
+    "titans-workshop": U(A("titan.jpg"), 0.0, FRAME),
+    # remove cards
+    "hall-of-oblivion": I(A("sorrow.png"), "dark"),
+    "bonfire-of-vanities": I(SP("firewall"), "lava"),
+    "penitents-shrine": I(SP("resurrect"), "temple"),
+    "well-of-forgetting": I(SP("forgetfulness"), "water"),
+    "rune-smelter": G(A("tome_of_fire_magic.png"), "lava"),
+    # ability trades: the Ability's own picture
+    "sages-bargain": I(SK("wisdom"), "magic"),
+    "eagles-eyrie": I(SK("eagle_eye"), "snow"),
+    "foreign-embassy": I(A("diplomats_ring.png"), "library"),
+    "breached-wall": I("mb-ballistics.png", "dirt"),
+    "hidden-trail": I(SK("pathfinding"), "forest"),
+    "waystation": I(SK("logistics"), "sand"),
     # meta-rule augmentations
     "rule_more_1": I(AB("scouting"), "grass"),
     "rule_more_2": I(SK("pathfinding"), "grass"),
@@ -350,6 +368,10 @@ ART = {
     "rule_building": L("cc-public-adventure-cyclops_stockpile.png", 0.1, 0.9),
     "rule_valuable": L("crystal_mine.jpg"),
     "rule_cards": L("sea_chest.jpg"),
+    "rule_double_gold": G(A("leprechaun.png"), "gold"),
+    "rule_double_building": L(M("resource_symbol.jpg"), 0.1, 0.9),
+    "rule_double_valuable": U(A("diamond_golem.jpg"), 0.2, FRAME),
+    "rule_replace": I(SK("air_magic"), "snow"),
     "rule_tier_1": I(SP("fortune"), "magic"),
     "rule_tier_2": I(SP("bless"), "magic"),
     "rule_attack_up": I(SK("resistance"), "dirt"),

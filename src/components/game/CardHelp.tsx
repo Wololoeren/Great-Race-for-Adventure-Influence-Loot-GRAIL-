@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import RichText from "../RichText";
-import { costText, treasureText } from "@/cards/text";
+import { costText, isChoice, treasureText } from "@/cards/text";
 import { GOLDEN_BASE, STRENGTH_STEP, golden, type GoldenId } from "@/game/golden";
 import {
   HORDE_FIGHTS,
@@ -129,13 +129,21 @@ export function CardHelp({
         <section>
           <h3>How to cover the cost</h3>
           <p>
-            Every tier asks the same kind of cost, at three sizes: <RichText text={costText(cost)} /> for tier I.
+            {isChoice(c) ? (
+              <>
+                Every row asks the same: <RichText text={costText(cost)} />. They are three choices, not harder tiers.
+              </>
+            ) : (
+              <>
+                Every tier asks the same kind of cost, at three sizes: <RichText text={costText(cost)} /> for tier I.
+              </>
+            )}
           </p>
           <Rules html={costHelp[cost.kind]} />
         </section>
         <section>
           <h3>The rewards</h3>
-          <p>Gain the tier you paid or won, in the order written:</p>
+          <p>{isChoice(c) ? "Choose one:" : "Gain the tier you paid or won, in the order written:"}</p>
           <Tiers tiers={tierHelp(game, target.index)} />
           <p className="helpNote">
             <RichText text="Every card resolved also gives 1 :experience: experience." />

@@ -222,7 +222,8 @@ A card's treasure is never the resource it asks you to pay: a card paid in
 
 ## Costs
 
-A card's tiers all ask the same kind of cost, at three sizes.
+A card's tiers all ask the same kind of cost, at three sizes. (The Ability
+trades are the exception: see [Remove an Ability card](#remove-an-ability-card).)
 
 ### Fight
 
@@ -272,15 +273,16 @@ units**.
 
 ### Defense strength
 
-Like Attack strength, but your units hold the line: pick 2 units (or 3, as
-the ribbon says), roll 1 Attack die for each, and add the dice to the
-chosen units' **Defense**. If the total is equal to or higher than the
+Like Attack strength, but your units hold the line: pick as many units as
+the ribbon says (3 on the Table's cards, 2 on golden cards), roll 1 Attack
+die for each, and add the dice to the chosen units' **Defense**. If the total is equal to or higher than the
 tier's number, gain the reward. Tier I always asks 4 or less. If you fail,
 stun one of the units that took part, as for Attack strength (a stunned
 unit's Defense counts as 0 in its next test).
 
-> **Proposed:** Defense strength asks the same numbers as Attack strength.
-> If units' Defense runs lower than their Attack, its numbers come down.
+> **Proposed:** Tier I asks 2 to 4 (4 is rare), tier II 5 to 8 and tier III
+> 10 to 12. Units' Defense is only 0 to 3, so the cards use 3 units: 12 is
+> the most they reach without Stack tokens.
 
 ### Power strength
 
@@ -301,6 +303,24 @@ Pay the resources shown, such as 10 :gold:, to gain the reward.
 
 Discard the cards shown from your hand: Statistic, Specialty, Ability,
 Artifact or Spell cards, or any cards.
+
+### Remove cards
+
+**Remove** 1, 2 or 3 cards from your hand, your discard pile or both: they
+leave the game for good, and your deck gets thinner. Any of your cards will
+do. Getting rid of weak cards is half the reward, so these five cards add
+only a little on top.
+
+### Remove an Ability card
+
+Six special cards ask for **one named Ability card**: Wisdom, Eagle Eye,
+Diplomacy, Ballistics, Pathfinding or Logistics. Remove it from your hand or
+your discard pile: it leaves the game for good. The three rows all cost the
+same, so they are **choices**, not tiers that get harder: pick one. Rules in
+play that double a tier do not double them.
+
+Keep all Ability cards in the Ability deck for this, also the ones the
+official Battlefield rules take out (Diplomacy, Logistics).
 
 ### Sacrifice
 
@@ -334,7 +354,7 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | Card draw | Draw cards from your Might & Magic deck. |
 | Morale | Draw 1 card from the Positive :morale: or Negative :morale_negative: Morale deck. A reward never gives more than 1. |
 | Discard pile | Search (3) your discard pile: look at 3 cards of it, take 1 into your hand and put the others back. Some rewards search more than once. |
-| Pick another card | Pick and resolve another card from the Table this turn, paying its cost as usual. Every tier whose only reward is cards from your deck (draws, searches of your discard pile) gives it, so you can play the cards you drew this turn. |
+| Pick another card | Pick and resolve another card from the Table this turn, paying its cost as usual. Every tier whose only reward is cards from your deck (draws, searches of your discard pile) gives it, so you can play the cards you drew this turn; so does one choice of the Waystation. |
 | Recruit | Recruit :recruit: or reinforce :reinforce: one of your faction's units of the tier shown, at half price or for free. |
 | Neutrals | Reveal the neutral units shown and recruit 1 of them at the price shown. |
 | Named unit | Search the neutral deck for the unit named, such as Sharpshooters or Magi, and recruit it at the price shown. Shuffle the deck after. A card's tiers name better units as they climb: bronze, silver, golden. Griffins (Griffin Conservatory) are a bronze unit of the neutral deck. *Stacked*: put a Stack token on it. |
@@ -345,6 +365,7 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | War Machine Factory | Visit a War Machine Factory (below). |
 | Mine | Raise an income track and gain one step of it at once (below). |
 | Hand limit | *Permanent:* +1 :hand: Hand limit. |
+| Permanent card limit | *Permanent:* +1 :permanent: Permanent card limit, or very rarely +2 (below). |
 | Victory points | Points for the end of the game (below). Keep the card as a reminder. |
 | Steal | *Clash, if chosen:* take resources or an income step from other players (below). |
 
@@ -370,6 +391,14 @@ full price, such as the last tier of the Creature Den.
 **Hand limit cards** are permanent: keep them in front of you for the rest of
 the game. You may own any number of them. Every tier gives +1 :hand: Hand
 limit; the harder ones add a little more.
+
+**Permanent card limit.** By the rulebook you may have only **1** Permanent
+:permanent: card in play, such as a War Machine or a School of Magic:
+playing another discards the first. Each +1 lets you have one more in play
+at once. Three cards give it: the Grand Armoury, the School of the Elements
+and Titan's Workshop, whose last tier is the only +2. Keep the card in front
+of you as a reminder: it does not count towards the limit itself, and
+neither do Hand limit cards.
 
 **Stack tokens.** There are four: +1 Attack, +1 Defense, +1 Health and
 +2 Initiative. Choose one when you gain it. A unit keeps its tokens until it
@@ -462,10 +491,12 @@ its discard pile into a new one.
 | Fog of War, Mountain Pass | The Table holds 1 or 2 cards less. |
 | Gold Rush, Quarry Boom, Gem Fever | :gold: Gold, :building: building material or :valuable: valuable treasure piles up twice as fast: +2 every turn. |
 | Treasure Trove | Card treasure piles up twice as fast: Searches grow by 2 every turn, draws by 2 every round. |
+| King's Bounty, Masons' Guild, Jeweller's Eye | Every :gold: gold, :building: building material or :valuable: valuable reward is doubled. |
 | Fortune's Favour | The easiest tier of every card gives double its reward. |
 | Hero's Blessing | The middle tier of every card gives double its reward. |
 | Fortified Garrisons, Battle Cry | Every :attack: Attack strength cost is 1 higher, or 1 lower. |
 | Magic Ward, Ley Lines | Every :empower: Power strength cost is 1 higher, or 1 lower. |
+| Winds of Change | At the end of the round, replace all cards on the Table. The treasure on them is lost. |
 | Seer's Choice | When you fill the Table, draw 2 cards for each empty slot: place one and discard the other. |
 | Forced March | Once per turn, you may pay 5 :gold:, 1 :valuable: or 3 :building: to resolve 1 more card. |
 
@@ -477,10 +508,22 @@ Table holds between 2 and 7 cards.
 one card, every slot you empty stays empty: the next player fills them all
 at the start of their turn. Per-turn treasure still comes once per turn.
 
-**Doubled rewards** never apply to the hardest tier. With Fortune's Favour
-and Hero's Blessing both in play, the easiest and middle tiers are both
+**Replacing the Table.** Winds of Change comes after the last player's turn
+of the round. Every card still on the Table is discarded, and the first
+player of the next round fills the whole Table from the deck, under that
+round's rules. Nothing is replaced after the last round.
+
+**Doubled tiers.** Fortune's Favour and Hero's Blessing never double the
+hardest tier. With both in play, the easiest and middle tiers are both
 doubled. The app marks the doubled tiers ×2, and shows the changed strength
 costs on the cards themselves.
+
+**Doubled resources.** King's Bounty, Masons' Guild and Jeweller's Eye
+double the amounts a card gives as a reward, at every tier. The cards on
+the Table already show the doubled amounts, so take what they say. These
+rules do not double treasure, what your dice roll, income steps or what you
+steal. A tier marked ×2 gives its doubled amount twice: 4 times as much in
+all.
 
 > **Proposed:** 1 rule a round to start; more rules make a wilder game. Later
 > rule cards may last a week, change the direction of play, or affect a
@@ -728,6 +771,7 @@ has any.
 | :spellpower: | Spell power | Your Hero's Spell power. |
 | :expert: | Expert token | Spent for Expert effects; regained at the start of every round. |
 | :hand: | Hand limit | How many cards you draw up to. |
+| :permanent: | Permanent | A card that stays in play, such as a War Machine. You may have 1 at a time, plus your Permanent card limit rewards. |
 | :recruit: | Recruit | Recruit a unit into your army. |
 | :reinforce: | Reinforce | Reinforce a unit in your army. |
 | :skill: | Ability | An Ability card, or the Ability deck. |
@@ -760,4 +804,6 @@ art and icons are used under CC BY-NC-SA 4.0.
 The card pictures in `public/locations/cards` are built by
 `scripts/make-card-art.py` from that repo's art, spells, skills and map
 locations, and from the unit, hero, ability, artifact and spell pictures of the
-[HoMM3 card creator](https://github.com/Wololoeren/homm3_card_creator).
+[HoMM3 card creator](https://github.com/Wololoeren/homm3_card_creator). The
+Ballistics picture is from the
+[Fan-Made Mission Book](https://github.com/qwrtln/Homm3BG-mission-book) (CC BY-NC-SA 4.0).

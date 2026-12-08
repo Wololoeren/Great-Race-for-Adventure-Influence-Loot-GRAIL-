@@ -7,7 +7,7 @@ import { BANKS } from "@/cards/banks";
 import { fightUnits, isTileLadder } from "@/cards/difficulty";
 import { maxExp } from "@/cards/shape";
 import { NEUTRAL_UNITS } from "@/cards/units";
-import { costText, rewardText, rewardsText, treasureText } from "@/cards/text";
+import { costText, isChoice, rewardText, rewardsText, treasureText } from "@/cards/text";
 import { BALANCE_RANGE, costTarget, rewardsValue } from "@/cards/value";
 import { GLYPHS } from "@/lib/glyphs";
 import { locationPath } from "@/lib/locations";
@@ -33,9 +33,9 @@ const tiers = CARDS.flatMap((card) => card.tiers.map((tier, i) => ({ card, tier,
 const label = (name: string, i: number) => `${name} tier ${i + 1}`;
 
 describe("the adventure deck", () => {
-  it("has 220 cards plus one per creature bank, 40 Victory point cards and 12 steal cards, with unique ids", () => {
+  it("has 234 cards plus one per creature bank, 40 Victory point cards and 12 steal cards, with unique ids", () => {
     const special = ["bank", "victory", "steal"];
-    expect(CARDS.filter((c) => !special.includes(c.family))).toHaveLength(220);
+    expect(CARDS.filter((c) => !special.includes(c.family))).toHaveLength(234);
     expect(CARDS.filter((c) => c.family === "steal")).toHaveLength(12);
     expect(CARDS.filter((c) => c.family === "victory")).toHaveLength(40);
     expect(CARDS.filter((c) => c.family === "bank").map((c) => c.id)).toEqual(BANKS.map((b) => b.id));
@@ -54,7 +54,7 @@ describe("the adventure deck", () => {
   });
 
   it("gives every card 3 tiers of one cost type, getting harder", () => {
-    for (const c of CARDS) {
+    for (const c of CARDS.filter((c) => !isChoice(c))) {
       // Always an easy and a hard choice, so the Table never offers only hard ones.
       expect(c.tiers, c.name).toHaveLength(3);
       expect(new Set(c.tiers.map((t) => t.cost.kind)).size, c.name).toBe(1);
@@ -63,8 +63,8 @@ describe("the adventure deck", () => {
     }
   });
 
-  it("keeps only Hand limit cards, which give +1 Hand limit on every tier", () => {
-    for (const c of CARDS) expect(c.permanent, c.name).toBe(c.family === "handLimit");
+  it("keeps only the limit cards; the Hand limit ones give +1 Hand limit on every tier", () => {
+    for (const c of CARDS) expect(c.permanent, c.name).toBe(c.family === "handLimit" || c.family === "permanentLimit");
     for (const c of CARDS.filter((c) => c.family === "handLimit")) {
       expect(c.tiers.every((t) => t.reward[0].kind === "handLimit"), c.name).toBe(true);
     }
@@ -114,11 +114,23 @@ describe("the adventure deck", () => {
     }
   });
 
-  it("has Defense strength cards, priced as Attack strength", () => {
+  it("asks 2–4, 5–8 and 10–12 Defense of 3 units, 4 the rarest start", () => {
     const defense = CARDS.filter((c) => c.tiers[0].cost.kind === "defense");
     expect(defense).toHaveLength(10);
-    const atk = { kind: "attack", units: 2, power: 7 } as const;
-    expect(costTarget({ ...atk, kind: "defense" })).toBe(costTarget(atk));
+    // 12 is the most 3 units reach: Defense 3 each, and +1 on every die.
+    const ranges = [[2, 4], [5, 8], [10, 12]];
+    const first: number[] = [];
+    for (const c of defense) {
+      c.tiers.forEach(({ cost }, i) => {
+        if (cost.kind !== "defense") throw new Error(c.name);
+        expect(cost.units, c.name).toBe(3);
+        expect(cost.power, label(c.name, i)).toBeGreaterThanOrEqual(ranges[i][0]);
+        expect(cost.power, label(c.name, i)).toBeLessThanOrEqual(ranges[i][1]);
+        if (i === 0) first.push(cost.power);
+      });
+    }
+    const starts = (n: number) => first.filter((p) => p === n).length;
+    expect(starts(4)).toBeLessThan(Math.min(starts(2), starts(3)));
     expect(costText({ kind: "defense", units: 3, power: 8 })).toBe("Defense strength 8 with 3 units");
   });
 
@@ -179,6 +191,38 @@ describe("the adventure deck", () => {
     }
   });
 
+  it("has 5 cards that remove 1, 2 or 3 cards, and 6 that trade one named Ability for one of 3 choices", () => {
+    const remove = CARDS.filter((c) => c.family === "remove");
+    expect(remove).toHaveLength(5);
+    for (const c of remove) expect(c.tiers.map((t) => t.cost), c.name).toEqual([1, 2, 3].map((n) => ({ kind: "remove", n })));
+    const trades = CARDS.filter(isChoice);
+    expect(trades.map((c) => (c.tiers[0].cost.kind === "removeAbility" ? c.tiers[0].cost.ability : ""))).toEqual([
+      "Wisdom",
+      "Eagle Eye",
+      "Diplomacy",
+      "Ballistics",
+      "Pathfinding",
+      "Logistics",
+    ]);
+    for (const c of trades) {
+      expect(c.tiers, c.name).toHaveLength(3);
+      for (const t of c.tiers) expect(t.cost, c.name).toEqual(c.tiers[0].cost);
+    }
+    expect(trades[0].tiers.map((t) => rewardsText(t.reward))).toEqual([
+      "Search (5) :skill: Abilities",
+      "Search (5) Spells",
+      "Search (5) :artifact: Artifacts",
+    ]);
+  });
+
+  it("raises the Permanent card limit from 3 cards, by 2 on one tier only", () => {
+    const cards = CARDS.filter((c) => c.tiers.some((t) => t.reward.some((r) => r.kind === "permanentLimit")));
+    expect(cards).toHaveLength(3);
+    const steps = cards.flatMap((c) => c.tiers.flatMap((t) => t.reward.flatMap((r) => (r.kind === "permanentLimit" ? [r.n] : []))));
+    expect(steps).toHaveLength(9);
+    expect(steps.filter((n) => n === 2)).toHaveLength(1);
+  });
+
   it("sends you to a War Machine Factory from 4 cards, one of each cost type, mixed with other rewards", () => {
     const cards = CARDS.filter((c) => c.tiers.some((t) => t.reward.some((r) => r.kind === "warMachine")));
     expect(cards).toHaveLength(4);
@@ -209,7 +253,7 @@ describe("balance", () => {
   });
 
   it("makes every next tier worth more", () => {
-    for (const c of CARDS.filter((c) => !AZURE_FULL.includes(c.id))) {
+    for (const c of CARDS.filter((c) => !AZURE_FULL.includes(c.id) && !isChoice(c))) {
       const values = c.tiers.map((t) => rewardsValue(t.reward));
       for (let i = 1; i < values.length; i++) expect(values[i], label(c.name, i)).toBeGreaterThan(values[i - 1]);
     }

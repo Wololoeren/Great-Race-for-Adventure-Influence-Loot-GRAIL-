@@ -56,7 +56,7 @@ describe("Extra help steps", () => {
 describe("card help", () => {
   it("has the rules' explanation of every cost", () => {
     const help = loadCostHelp();
-    for (const kind of ["combat", "attack", "defense", "power", "pay", "discard", "sacrifice", "bank"] as const) {
+    for (const kind of ["combat", "attack", "defense", "power", "pay", "discard", "remove", "removeAbility", "sacrifice", "bank"] as const) {
       expect(help[kind], kind).toMatch(/<p>/);
     }
     expect(help.attack).toContain("Paralysis token");

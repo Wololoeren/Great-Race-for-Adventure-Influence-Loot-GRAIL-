@@ -1,5 +1,5 @@
 import { NEUTRAL_UNITS } from "@/cards/units";
-import { costText, incomeStep, pileText, treasureKind, type TreasureKind } from "@/cards/text";
+import { costText, incomeStep, pileText, rowName, treasureKind, type TreasureKind } from "@/cards/text";
 import type { Cost, Resource, Reward, SearchDeck, UnitTier } from "@/cards/types";
 import { goldenCard, goldenPrice, isCoop } from "./coop";
 import {
@@ -110,6 +110,8 @@ export function rewardSteps(r: Reward): string[] {
       return [
         `Raise your ${RES[r.res]} income track ${plural(r.steps, "1 step", `${r.steps} steps`)} on your Town board, and take one step's worth from the bank at once: ${incomeStep(r.res)}.`,
       ];
+    case "permanentLimit":
+      return [`Raise your :permanent: Permanent card limit by ${r.n} for the rest of the game: you may have ${r.n} more Permanent ${plural(r.n, "card", "cards")} in play at once.`];
     case "handLimit":
       return ["Raise your :hand: Hand limit by 1 for the rest of the game."];
     case "vp":
@@ -146,6 +148,9 @@ function payStep(cost: Cost): string | null {
       return `Discard ${cost.n} ${
         cost.what === "any" ? plural(cost.n, "card", "cards") : `${cost.what} ${plural(cost.n, "card", "cards")}`
       } from your hand.`;
+    case "remove":
+    case "removeAbility":
+      return `${costText(cost)}: ${cost.kind === "remove" && cost.n > 1 ? "they leave" : "it leaves"} the game for good.`;
     case "sacrifice":
       return `Remove one of your ${UNIT(cost.tier)} units from your army; its Stack tokens go with it.`;
     default:
@@ -270,7 +275,7 @@ export function tierHelp(state: GameState, index: number): TierHelp[] {
   const c = asPlayed(state, cardOf(t.id));
   const doubled = doubledTiers(state, c);
   return c.tiers.map((tier, i) => ({
-    label: c.tiers.length > 1 ? `Tier ${TIER[i]}` : "Reward",
+    label: c.tiers.length > 1 ? rowName(c, i) : "Reward",
     cost: costLine(tier.cost),
     steps: [...(payStep(tier.cost) ? [payStep(tier.cost)!] : []), ...tier.reward.flatMap(rewardSteps)],
     doubled: doubled.includes(i),

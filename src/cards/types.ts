@@ -34,6 +34,11 @@ export type Cost =
   | { kind: "pay"; res: Resource; n: number }
   /** Discard cards of a kind from your hand. */
   | { kind: "discard"; what: HandCard; n: number }
+  /** Remove any cards in your hand or discard pile from the game. */
+  | { kind: "remove"; n: 1 | 2 | 3 }
+  /** Remove one named Ability card in your hand or discard pile from the
+   * game. Every tier asks the same: they are choices, not steps. */
+  | { kind: "removeAbility"; ability: string }
   /** Remove one of your units of this tier from your army. */
   | { kind: "sacrifice"; tier: Exclude<UnitTier, "azure"> }
   /** Fight a creature bank's guards (see banks.ts), `stacked` of them
@@ -84,6 +89,9 @@ export type Reward =
   | { kind: "income"; res: Resource }
   /** Permanent: +1 Hand limit. */
   | { kind: "handLimit" }
+  /** +`n` Permanent card limit: the Permanent cards you may have in play
+   * at once (1, by the rulebook). */
+  | { kind: "permanentLimit"; n: 1 | 2 }
   /** Victory points, counted at the end of the game. */
   | { kind: "vp"; n: number }
   /** Clash: take `n` of a resource from each of `from` other players (from
@@ -113,6 +121,9 @@ export interface Treasure {
 export type Family =
   | "mine"
   | "handLimit"
+  | "permanentLimit"
+  | "remove"
+  | "ability"
   | "empowered"
   | "statistic"
   | "search"
@@ -140,11 +151,11 @@ export interface Card {
   /** Its picture in public/locations: a location from the rulebook, or
    * cards/<id> for art made for the card (scripts/make-card-art.py). */
   art: string;
-  /** 3 tiers, easiest first. */
+  /** 3 tiers, easiest first (or 3 choices at one cost: `isChoice`). */
   tiers: CardTier[];
   /** Gained while the card waits on the Table. */
   treasure: Treasure;
-  /** Kept in front of you for the rest of the game (Hand limit). */
+  /** Kept in front of you for the rest of the game (Hand limit, Permanent card limit). */
   permanent: boolean;
   modes: Mode[];
   /** Copies in the deck. Tuned in playtests. */

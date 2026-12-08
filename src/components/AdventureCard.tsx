@@ -10,6 +10,7 @@ import {
   costText,
   discardWhat,
   rewardsText,
+  rowName,
   pileText,
   treasureKind,
   treasureText,
@@ -34,6 +35,8 @@ const TONE: Record<string, string> = {
   power: "event power",
   pay: "event pay",
   discard: "event",
+  remove: "event",
+  removeAbility: "event",
   sacrifice: "combat",
   bank: "combat",
 };
@@ -77,7 +80,7 @@ export default function AdventureCard({
           <h4>{card.name}</h4>
           <span className="acFamily">
             {golden ? golden.family : family.name}
-            {card.permanent && " · Permanent"}
+            {card.permanent && card.family !== "permanentLimit" && " · Permanent"}
           </span>
         </header>
         <div className="gcArt">
@@ -97,7 +100,7 @@ export default function AdventureCard({
                 {...(onTier && {
                   role: "button",
                   tabIndex: 0,
-                  "aria-label": `Resolve tier ${["I", "II", "III"][i] ?? i + 1}`,
+                  "aria-label": `Resolve ${rowName(card, i)}`,
                   onClick: () => onTier(i),
                   onKeyDown: (e: KeyboardEvent) => {
                     if (e.key === "Enter" || e.key === " ") {

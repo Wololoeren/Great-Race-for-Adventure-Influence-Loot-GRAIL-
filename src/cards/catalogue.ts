@@ -36,12 +36,16 @@ export function fight(...cells: string[]): Cost[] {
 }
 const atk = (...p: number[]): Cost[] => p.map((power) => ({ kind: "attack", units: 2, power }));
 const atk3 = (...p: number[]): Cost[] => p.map((power) => ({ kind: "attack", units: 3, power }));
-/* Defense strength: like Attack strength, with the units' Defense. */
-const def = (...p: number[]): Cost[] => p.map((power) => ({ kind: "defense", units: 2, power }));
+/* Defense strength, always with 3 units: a unit's Defense is 0 to 3, so 2
+ * units never reach a tier III. Tier I asks 2 to 4 (4 is rare), tier II 5
+ * to 8, tier III 10 to 12: 3 units reach 12 at best, before Stack tokens. */
 const def3 = (...p: number[]): Cost[] => p.map((power) => ({ kind: "defense", units: 3, power }));
 const pow = (...p: number[]): Cost[] => p.map((power) => ({ kind: "power", power }));
 const pay = (res: Resource, ...n: number[]): Cost[] => n.map((k) => ({ kind: "pay", res, n: k }));
 const disc = (what: HandCard, ...n: number[]): Cost[] => n.map((k) => ({ kind: "discard", what, n: k }));
+const REMOVE: Cost[] = ([1, 2, 3] as const).map((n) => ({ kind: "remove", n }));
+/* Three choices for one named Ability card. */
+const trade = (ability: string): Cost[] => [0, 1, 2].map(() => ({ kind: "removeAbility", ability }));
 const sac = (...tiers: ("bronze" | "silver" | "golden")[]): Cost[] =>
   (tiers.length ? tiers : (["bronze", "silver", "golden"] as const)).map((tier) => ({ kind: "sacrifice", tier }));
 
@@ -111,6 +115,8 @@ const S = {
   stackAzure: { f: "stack", azure: true },
   trade: { f: "trade" },
   handLimit: { f: "handLimit" },
+  permanentLimit: { f: "permanentLimit" },
+  permanentLimit2: { f: "permanentLimit", two: true },
   empowered: { f: "empowered" },
   statistic: { f: "statistic" },
   vp: { f: "vp", rare: false },
@@ -148,6 +154,7 @@ const val = (n: number): Reward => ({ kind: "resource", res: "valuable", n });
 const morale: Reward = { kind: "morale", positive: true, n: 1 };
 const find = (unit: string, stacked = false): Reward => ({ kind: "unit", unit, price: "free", ...(stacked && { stacked }) });
 const search = (deck: SearchDeck, reveal: number, times = 1): Reward => ({ kind: "search", deck, reveal, times });
+const draw = (n: number): Reward => ({ kind: "draw", n });
 const treasureDice = (n: number, keep: number): Reward => ({ kind: "dice", die: "treasure", n, keep });
 /* Steal `n` of a resource from 1 player, or from each of 2; an income step. */
 const steal = (res: Resource, n: number, from: 1 | 2 = 1): Reward => ({ kind: "steal", res, n, from });
@@ -196,6 +203,66 @@ const DECK: FamilyRows[] = [
       ["Cartographer", S.handLimit, pay("gold", 12, 16, 20)],
       ["Seer's Hut", S.handLimit, pay("valuable", 2, 3, 4)],
       ["Scriptorium", S.handLimit, disc("artifact", 2, 3, 4)],
+    ],
+  },
+  {
+    // Permanent cards (War Machines, Schools of Magic) are 1 in play by the
+    // rulebook. +2 is very rare: one tier of one card.
+    family: "permanentLimit",
+    permanent: true,
+    rows: [
+      ["Grand Armoury", S.permanentLimit, pay("gold", 16, 20, 25)],
+      ["School of the Elements", S.permanentLimit, pow(6, 7, 8)],
+      ["Titan's Workshop", S.permanentLimit2, F[10]],
+    ],
+  },
+  {
+    // Remove 1, 2 or 3 cards from the game: a thinner deck is half the
+    // reward, so the cards add only a little.
+    family: "remove",
+    rows: [
+      ["Hall of Oblivion", S.gold, REMOVE],
+      ["Bonfire of Vanities", S.building, REMOVE],
+      ["Penitent's Shrine", fixed([xp(1)], [xp(1), gold(2)], [xp(1), gold(4)]), REMOVE],
+      ["Well of Forgetting", fixed([draw(1), gold(2)], [draw(2), gold(2)], [draw(3), gold(2)]), REMOVE],
+      ["Rune Smelter", fixed([search("spell", 1)], [search("spell", 2)], [search("spell", 3), gold(2)]), REMOVE],
+    ],
+  },
+  {
+    // One named Ability card for one of three rewards: the rows all cost the
+    // same, so they are choices, worth about the same.
+    family: "ability",
+    rows: [
+      [
+        "Sage's Bargain",
+        fixed([search("ability", 5)], [search("spell", 5)], [search("artifact", 5)]),
+        trade("Wisdom"),
+      ],
+      [
+        "Eagle's Eyrie",
+        fixed([search("spell", 2, 2)], [{ kind: "recall", n: 3 }], [search("ability", 3), gold(3)]),
+        trade("Eagle Eye"),
+      ],
+      [
+        "Foreign Embassy",
+        fixed(
+          [{ kind: "neutral", tier: "silver", choices: 3, price: "free" }],
+          [neutralHalf("golden", 3)],
+          [{ kind: "trade" }, gold(8)],
+        ),
+        trade("Diplomacy"),
+      ],
+      ["Breached Wall", fixed([bm(6)], [val(2)], [reinforce("golden"), gold(2)]), trade("Ballistics")],
+      [
+        "Hidden Trail",
+        fixed([treasureDice(3, 1), gold(2)], [search("artifact", 3), gold(3)], [draw(4)]),
+        trade("Pathfinding"),
+      ],
+      [
+        "Waystation",
+        fixed([gold(10), { kind: "again" }], [{ kind: "dice", die: "resource", n: 3, keep: 2 }], [xp(2), bm(1)]),
+        trade("Logistics"),
+      ],
     ],
   },
   {
@@ -261,7 +328,7 @@ const DECK: FamilyRows[] = [
       ["Lich Sepulchre", spells(2), F[12]],
       ["Shipwreck Survivor", artifacts(2), atk(4, 8, 10), "shipwreck_survivor"],
       ["Black Market", artifacts(5), pay("gold", 6, 12, 18), "black_market"],
-      ["Ruined Keep", artifacts(2), def(3, 6, 9)],
+      ["Ruined Keep", artifacts(2), def3(2, 6, 10)],
       ["Relic Vault", artifacts(6), pow(4, 6, 8)],
       ["Buried Cache", artifacts(3), atk3(4, 10, 13)],
       ["Shrine of Magic Incantation", spells(2), disc("statistic", 1, 2, 3), "shrine_of_magic_incantation"],
@@ -297,7 +364,7 @@ const DECK: FamilyRows[] = [
       ["Abandoned Quarry", S.building, F[13]],
       ["Wagon", S.building, pay("gold", 3, 6, 10)],
       ["Wood Elf Glade", S.building, disc("statistic", 1, 2, 3)],
-      ["Ore Cart", S.building, def3(4, 8, 11)],
+      ["Ore Cart", S.building, def3(2, 5, 10)],
       ["Mystical Garden", S.valuable, pow(3, 4, 5), "mystical_garden"],
       ["Gem Cache", S.valuable, F[4]],
       ["Sulfur Vent", S.valuable, atk(4, 8, 11)],
@@ -306,7 +373,7 @@ const DECK: FamilyRows[] = [
       ["Windmill", S.windmill, atk3(4, 9, 13), "windmill"],
       ["Goblin Cache", S.mixed, F[2]],
       ["Dwarven Vault", S.mixed, F[7]],
-      ["Ore Stockpile", S.mixed, def(4, 7, 10)],
+      ["Ore Stockpile", S.mixed, def3(3, 6, 11)],
       ["Gorgon Cellars", S.mixed, F[14]],
       ["Gremlin Workshop", warMachine(S.building), F[1]],
       ["Wyvern Cliffs", fixed([gold(4)], [val(2), gold(2)], [val(4), gold(2)]), F[5]],
@@ -314,7 +381,7 @@ const DECK: FamilyRows[] = [
       ["Sunken Vault", S.mixed, F[8]],
       ["Sea Barrel", S.resDice, pay("building", 2, 4, 6), "sea_barrel"],
       ["Abandoned Wagon", S.resDice, disc("any", 1, 3, 5)],
-      ["Windswept Ruins", S.resDice, def(4, 7, 10)],
+      ["Windswept Ruins", S.resDice, def3(2, 6, 10)],
       ["Catacombs", S.treasureDice, F[5]],
       ["Dragon Graveyard", S.treasureDice, F[10]],
       ["Lost Barrow", S.treasureDice, pow(3, 4, 5)],
@@ -329,7 +396,7 @@ const DECK: FamilyRows[] = [
       ["Monolith", S.exp, atk(3, 5, 7)],
       ["Duelist's Ring", S.exp, atk(4, 7, 9)],
       ["Battlefield", S.exp, F[2]],
-      ["Garrison Drill", S.exp, def3(4, 8, 11)],
+      ["Garrison Drill", S.exp, def3(3, 7, 10)],
       ["Old Mentor", S.exp, disc("specialty", 1, 2, 3)],
       ["Hero's Statue", S.exp, pay("building", 2, 4, 6)],
       ["Ancient Tome", S.exp, disc("spell", 1, 2, 3)],
@@ -342,7 +409,7 @@ const DECK: FamilyRows[] = [
       ["Gnoll Den", { f: "exp", levels: [1, 2, 3] }, F[12]],
       ["Wyvern Nest", S.exp, F[14]],
       ["Bone Fields", S.exp, F[17]],
-      ["Lizard Swamp", S.exp, def(4, 7, 10)],
+      ["Lizard Swamp", S.exp, def3(2, 5, 10)],
       ["Hall of Heroes", S.exp, pow(3, 5, 7)],
       ["Battle Memorial", S.exp, sac()],
     ],
@@ -359,7 +426,7 @@ const DECK: FamilyRows[] = [
       ["Mirror Lake", S.drawRecall, disc("spell", 1, 2, 3)],
       ["Redwood Observatory", S.drawExp, pow(2, 4, 6), "redwood_observatory"],
       ["Signal Fire", S.drawExp, F[2]],
-      ["Strategist's Tent", S.drawExp, def3(4, 9, 13)],
+      ["Strategist's Tent", S.drawExp, def3(3, 8, 12)],
       ["Explorer's Lodge", S.drawExp, pay("gold", 3, 6, 10)],
       ["Tavern", S.drawMorale, pay("gold", 4, 8, 12), "tavern"],
       ["Bard's Rest", S.drawMorale, pow(2, 3, 5)],
@@ -408,7 +475,7 @@ const DECK: FamilyRows[] = [
     family: "recruit",
     rows: [
       ["Refugee Camp", S.recruitHalf, pay("gold", 4, 8, 12)],
-      ["Barracks", warMachine(S.recruitHalf), def(4, 6, 8)],
+      ["Barracks", warMachine(S.recruitHalf), def3(3, 6, 10)],
       ["Militia Muster", S.recruitHalf, disc("any", 2, 3, 4)],
       ["Recruiting Tent", S.recruitHalf, pow(2, 4, 6)],
       ["Garrison", S.recruitFree, F[2]],
@@ -429,7 +496,7 @@ const DECK: FamilyRows[] = [
     rows: [
       ["Elemental Conflux", S.neutral3Azure, F[6], "elemental_conflux"],
       ["Wandering Band", S.neutral2, pay("gold", 5, 10, 15)],
-      ["Mercenary Outpost", S.neutral2, def(4, 7, 9)],
+      ["Mercenary Outpost", S.neutral2, def3(2, 5, 10)],
       ["Creature Den", S.neutral3Azure, F[4]],
       ["Beast Pens", S.neutral3, atk(4, 8, 10)],
       ["Mercenary Guild", S.neutral3, pay("building", 2, 4, 6)],
@@ -447,7 +514,7 @@ const DECK: FamilyRows[] = [
       ["Mercenary Camp", S.stack, F[5]],
       ["Sentinel Tower", S.stack, F[3]],
       ["Fencing Hall", S.stack, atk(4, 8, 12)],
-      ["Shield Wall", S.stack, def(4, 7, 11)],
+      ["Shield Wall", S.stack, def3(4, 7, 11)],
       ["Swiftwind Shrine", S.stack, pow(2, 4, 6)],
       ["Healer's Hut", S.stack, pay("gold", 3, 8, 22)],
       ["Gladiator Pit", S.stack, F[7]],

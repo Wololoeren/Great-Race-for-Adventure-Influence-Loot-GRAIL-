@@ -16,6 +16,8 @@ const COSTS: { kind: CostKind; label: string }[] = [
   { kind: "power", label: "Power" },
   { kind: "pay", label: "Pay" },
   { kind: "discard", label: "Discard" },
+  { kind: "remove", label: "Remove cards" },
+  { kind: "removeAbility", label: "Remove an Ability" },
   { kind: "sacrifice", label: "Sacrifice" },
   { kind: "bank", label: "Creature bank" },
 ];

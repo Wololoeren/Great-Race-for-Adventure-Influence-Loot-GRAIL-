@@ -114,6 +114,8 @@ const COST_SECTIONS: Record<Cost["kind"], string> = {
   power: "Power strength",
   pay: "Pay",
   discard: "Discard",
+  remove: "Remove cards",
+  removeAbility: "Remove an Ability card",
   sacrifice: "Sacrifice",
   bank: "Creature bank",
 };

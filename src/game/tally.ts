@@ -1,13 +1,13 @@
 import type { TreasureKind } from "@/cards/text";
 import type { Resource, Reward } from "@/cards/types";
-import { cardOf, type Loss, type Player } from "./engine";
+import { pickReward, type Loss, type Player } from "./engine";
 import { golden, goldenReward, type GoldenId } from "./golden";
 
 /**
  * What a player has gained over the game: every reward of every tier they
- * resolved, added up by kind (doubled when a rule in play doubled the tier),
- * 1 experience for every card resolved, and the treasure piles they took. Dice count the dice resolved, not what
- * they rolled.
+ * resolved, added up by kind (doubled when a rule in play doubled the tier
+ * or the resource), 1 experience for every card resolved, and the treasure
+ * piles they took. Dice count the dice resolved, not what they rolled.
  */
 
 export interface TallyLine {
@@ -82,6 +82,8 @@ function line(r: Reward): { key: string; n: number; text: (n: number) => string 
       return line({ kind: "mine", res: r.res, steps: 1 });
     case "mine":
       return { key: `mine-${r.res}`, n: r.steps, text: (n) => `+${n} ${RES_GLYPH[r.res]} income ${plural(n, "step", "steps")}` };
+    case "permanentLimit":
+      return { key: "permanentLimit", n: r.n, text: (n) => `+${n} :permanent: Permanent card limit` };
     case "handLimit":
       return { key: "handLimit", n: 1, text: (n) => `+${n} :hand: Hand limit` };
     case "steal":
@@ -121,6 +123,7 @@ const ORDER = [
   "statistic",
   "statEmpowered",
   "handLimit",
+  "permanentLimit",
   "trade",
   "warMachine",
   "again",
@@ -151,7 +154,7 @@ export function rewardTally(player: Player): TallyLine[] {
   };
   for (const pick of player.picks) {
     if (pick.tier === null) continue;
-    for (const r of cardOf(pick.cardId).tiers[pick.tier].reward) add(r, pick.doubled ? 2 : 1);
+    for (const r of pickReward(pick)) add(r, pick.doubled ? 2 : 1);
     // Every card resolved gives 1 experience, never doubled.
     add({ kind: "exp", n: RESOLVED_EXP });
   }

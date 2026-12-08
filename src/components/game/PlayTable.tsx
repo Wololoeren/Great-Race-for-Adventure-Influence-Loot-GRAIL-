@@ -12,7 +12,7 @@ import { goldenInPlay, isCoop, partyVp, vpGoal } from "@/game/coop";
 import { nextSteps, resolveSteps } from "@/game/help";
 import type { CostHelp } from "@/lib/rules";
 import RichText from "../RichText";
-import { pileText, treasureKind } from "@/cards/text";
+import { pileText, rowName, treasureKind } from "@/cards/text";
 import {
   TIER,
   allowance,
@@ -277,7 +277,7 @@ export default function PlayTable({
             const c = cardOf(game.table[focus]!.id);
             act(
               resolve(game, focus, tier, targets),
-              tier === null ? `${c.name}: failed` : `${c.name}${c.tiers.length > 1 ? `, tier ${TIER[tier]}` : ""}`,
+              tier === null ? `${c.name}: failed` : `${c.name}${c.tiers.length > 1 ? `, ${rowName(c, tier, true)}` : ""}`,
               resolveSteps(game, focus, tier),
             );
           }}
@@ -371,7 +371,7 @@ function Focus({
             <span>Resolve</span>
             {c.tiers.map((_, i) => (
               <button key={i} className="btnResolve" aria-pressed={stealing === i} onClick={() => pickTier(i)}>
-                {c.tiers.length > 1 ? `Tier ${TIER[i]}` : "Done"}
+                {c.tiers.length > 1 ? rowName(c, i) : "Done"}
               </button>
             ))}
             <button className="btnResolve failed" onClick={() => onResolve(null)}>
@@ -491,8 +491,13 @@ function PlayerPanel({ player, seat, active }: { player: Player; seat: number; a
               return (
                 <li key={i}>
                   <span className="muted">R{p.round}</span> <CardName id={c.id} />
-                  {p.tier === null ? " · failed" : c.tiers.length > 1 ? ` · tier ${TIER[p.tier]}` : ""}
+                  {p.tier === null ? " · failed" : c.tiers.length > 1 ? ` · ${rowName(c, p.tier, true)}` : ""}
                   {p.doubled && <b className="acDouble">×2</b>}
+                  {p.rich?.map((res) => (
+                    <b key={res} className="acDouble">
+                      ×2 <RichText text={`:${res}:`} />
+                    </b>
+                  ))}
                   {p.treasure > 0 && (
                     <>
                       {" · "}

@@ -52,6 +52,10 @@ export function costKind(c: Cost): string {
       return "Pay";
     case "discard":
       return "Discard";
+    case "remove":
+      return "Remove · hand or discard";
+    case "removeAbility":
+      return `Remove ${c.ability}`;
     case "sacrifice":
       return "Sacrifice";
   }
@@ -69,7 +73,10 @@ export function costChip(c: Cost): string {
     case "pay":
       return `${c.n} ${RES[c.res]}`;
     case "discard":
+    case "remove":
       return `${c.n}`;
+    case "removeAbility":
+      return ":skill:";
     case "sacrifice":
       return UNIT(c.tier);
     case "bank":
@@ -92,6 +99,10 @@ export function costText(c: Cost): string {
       return `Pay ${c.n} ${RES[c.res]}`;
     case "discard":
       return `Discard ${c.n} ${HAND[c.what][c.n === 1 ? 0 : 1]}`;
+    case "remove":
+      return `Remove ${c.n} ${c.n === 1 ? "card" : "cards"} from your hand or discard pile`;
+    case "removeAbility":
+      return `Remove ${/^[AEIOU]/.test(c.ability) ? "an" : "a"} ${c.ability} :skill: card from your hand or discard pile`;
     case "sacrifice":
       return `Remove ${an(c.tier)} ${UNIT(c.tier)} unit from your army`;
     case "bank":
@@ -102,6 +113,18 @@ export function costText(c: Cost): string {
 /** What a discard ladder asks for, shown once on the card. */
 export function discardWhat(c: Cost): string | null {
   return c.kind === "discard" ? HAND[c.what][1] : null;
+}
+
+/** The card's three rows are choices at one cost, not tiers that climb. */
+export function isChoice(c: Card): boolean {
+  return c.tiers[0].cost.kind === "removeAbility";
+}
+
+/** What a row of the card is called: "Tier II" or "Choice II"; "tier II"
+ * inside a sentence. */
+export function rowName(c: Card, i: number, inline = false): string {
+  const word = isChoice(c) ? "Choice" : "Tier";
+  return `${inline ? word.toLowerCase() : word} ${["I", "II", "III"][i]}`;
 }
 
 /* ---------------------------------------------------------------- rewards */
@@ -160,6 +183,8 @@ export function rewardText(r: Reward): string {
       return `${RES[r.res]} income +1 step`;
     case "handLimit":
       return "+1 :hand: Hand limit";
+    case "permanentLimit":
+      return `+${r.n} :permanent: Permanent card limit`;
     case "vp":
       return r.n === 1 ? "1 Victory point" : `${r.n} Victory points`;
     case "steal":
@@ -237,6 +262,9 @@ export function incomeStep(res: Resource): string {
 export const FAMILY: Record<Family, { name: string; glyph: string }> = {
   mine: { name: "Mines", glyph: "gold" },
   handLimit: { name: "Hand limit", glyph: "hand" },
+  permanentLimit: { name: "Permanent limit", glyph: "permanent" },
+  remove: { name: "Remove cards", glyph: "hand" },
+  ability: { name: "Ability trades", glyph: "skill" },
   empowered: { name: "Empowered", glyph: "skill" },
   statistic: { name: "Statistics", glyph: "spellpower" },
   search: { name: "Search", glyph: "artifact" },

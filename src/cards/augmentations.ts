@@ -7,16 +7,23 @@
  * the slot cards keep the Table between 2 and 7 cards.
  */
 
+import type { Resource } from "./types";
+
 export type AugmentationEffect =
   /** The Table holds `n` more (or fewer) cards. */
   | { kind: "slots"; n: number }
   /** Treasure of this kind piles up twice as fast: one resource, or cards
    * (Searches and draws). */
   | { kind: "treasure"; of: "gold" | "building" | "valuable" | "cards" }
+  /** Every reward of this resource on the cards is doubled. Not treasure,
+   * dice, income steps or what is stolen. */
+  | { kind: "reward"; res: Resource }
   /** The reward of this tier (0 easiest, 1 medium) of every card is doubled. */
   | { kind: "tier"; tier: 0 | 1 }
   /** Every Attack (or Power) strength cost is `n` higher. */
   | { kind: "strength"; cost: "attack" | "power"; n: 1 | -1 }
+  /** At the end of the round, the whole Table is discarded and dealt anew. */
+  | { kind: "replaceTable" }
   /** Fill each empty slot by drawing 2 cards: place one, discard the other. */
   | { kind: "chooseCard" }
   /** Pay 5 gold, 1 valuable or 3 building materials to resolve a second card in a turn. */
@@ -47,12 +54,16 @@ const ART: Record<string, string> = {
   "rich-building": "rule_building",
   "rich-valuable": "rule_valuable",
   "rich-cards": "rule_cards",
+  "double-gold": "rule_double_gold",
+  "double-building": "rule_double_building",
+  "double-valuable": "rule_double_valuable",
   "easy-double": "rule_tier_1",
   "medium-double": "rule_tier_2",
   "attack+1": "rule_attack_up",
   "attack-1": "rule_attack_down",
   "power+1": "rule_power_up",
   "power-1": "rule_power_down",
+  "replace-table": "rule_replace",
   "choose-card": "rule_choose",
   "extra-card": "rule_extra",
 };
@@ -105,6 +116,30 @@ export const AUGMENTATIONS: Augmentation[] = [
     "artifact",
   ),
   A(
+    "double-gold",
+    "King's Bounty",
+    { kind: "reward", res: "gold" },
+    "Every :gold: gold reward is doubled. The cards on the Table show the doubled amounts.",
+    "×2",
+    "gold",
+  ),
+  A(
+    "double-building",
+    "Masons' Guild",
+    { kind: "reward", res: "building" },
+    "Every :building: building material reward is doubled. The cards on the Table show the doubled amounts.",
+    "×2",
+    "building",
+  ),
+  A(
+    "double-valuable",
+    "Jeweller's Eye",
+    { kind: "reward", res: "valuable" },
+    "Every :valuable: valuable reward is doubled. The cards on the Table show the doubled amounts.",
+    "×2",
+    "valuable",
+  ),
+  A(
     "easy-double",
     "Fortune's Favour",
     { kind: "tier", tier: 0 },
@@ -151,6 +186,13 @@ export const AUGMENTATIONS: Augmentation[] = [
     "empower",
   ),
   A(
+    "replace-table",
+    "Winds of Change",
+    { kind: "replaceTable" },
+    "At the end of the round, replace all cards on the Table. The treasure on them is lost.",
+    "All",
+  ),
+  A(
     "choose-card",
     "Seer's Choice",
     { kind: "chooseCard" },
@@ -181,10 +223,14 @@ export function augmentationKind(a: Augmentation): string {
       return "Table size";
     case "treasure":
       return "Treasure";
+    case "reward":
+      return "Rewards";
     case "tier":
       return "Blessing";
     case "strength":
       return a.effect.cost === "attack" ? "Attack strength" : "Power strength";
+    case "replaceTable":
+      return "Table";
     case "chooseCard":
       return "Scouting";
     case "extraCard":

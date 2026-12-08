@@ -180,12 +180,13 @@ the engine understands, not free text:
 
 Durations: `instant | untilEndOfRound | untilEndOfWeek | permanent`.
 
-**Built so far** (`src/cards/augmentations.ts`): 17 rule cards in a deck of
+**Built so far** (`src/cards/augmentations.ts`): 21 rule cards in a deck of
 their own; 1 to 4 (chosen at setup) are drawn at the start of every round
 and add up, never two that clash. Table size +1/+2/+3 and −1/−2 (2–7
 cards from the standard 4), double gold, building material, valuable or
-card treasure, double the
-easiest or middle tier, Attack or Power strength costs ±1, Seer's Choice
+card treasure, double gold, building material or valuable rewards, double the
+easiest or middle tier, Attack or Power strength costs ±1, Winds of Change
+(replace the whole Table at the end of the round), Seer's Choice
 (draw 2 per empty slot, place 1) and Forced March (pay to resolve a second
 card).
 
@@ -229,7 +230,7 @@ Built in `src/cards/` (see the code for the details):
   Every number is a dial for playtests.
 - **`shape.ts`:** turns a target value into rewards that read naturally
   ("2 :experience: and 3 :gold:"), never paying back what a tier costs.
-- **`catalogue.ts`:** the deck: **220 cards plus 12 creature banks and 40
+- **`catalogue.ts`:** the deck: **234 cards plus 12 creature banks and 40
   Victory point cards** (124 of them fights, of which a game deals 30
   from the chosen difficulties), one line each (name, reward
   shape, cost ladder, art), named and pictured after what the location does
@@ -349,6 +350,7 @@ into `catalogue.ts`.
 - [ ] Rounds and weeks: income prompts, Astrologer weeks.
 - [x] The rule in play for the first 15 MRAs (tests per kind).
 - [x] The next player fills the Table; Seer's Choice (draw 2, place 1) and Forced March (pay to resolve a second card): 17 MRAs.
+- [x] Double gold, building material or valuable rewards, and Winds of Change (replace the Table at the end of the round): 21 MRAs.
 - [ ] MRA executor for the rest of §3.4, with durations (tests per op).
 - [x] Undo, save and resume in this browser (localStorage).
 - [ ] A share code, to move a game to another device.

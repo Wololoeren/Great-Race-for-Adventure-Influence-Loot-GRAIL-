@@ -27,6 +27,7 @@ import {
   type GameState,
   type Settings,
 } from "@/game/engine";
+import { rewardTally } from "@/game/tally";
 
 const settings = (over: Partial<Settings> = {}): Settings => ({
   players: ["Ann", "Bo", "Cy"],
@@ -246,6 +247,51 @@ describe("meta-rule augmentations", () => {
     expect(doubledTiers({ ...g, rules: [] }, CARDS[0])).toEqual([]);
     const both = resolve({ ...g, rules: ["rule:easy-double", "rule:medium-double"] }, 0, 0);
     expect(both.players[0].picks[0].doubled).toBe(true);
+  });
+
+  it("double the rewards of one resource, on the card and in the tally", () => {
+    const c = CARDS.find(
+      (x) =>
+        x.tiers.length === 3 &&
+        x.modes.includes("clash") &&
+        x.tiers.every((t) => t.reward.some((r) => r.kind === "resource" && r.res === "gold")),
+    )!;
+    const gold = (card: typeof c, tier: number) =>
+      card.tiers[tier].reward.reduce((n, r) => n + (r.kind === "resource" && r.res === "gold" ? r.n : 0), 0);
+    const g = rigged([c.id, ...perTurn.slice(0, 3)], perTurn.slice(3, 8), { rules: ["rule:double-gold"] });
+    const got = (s: typeof g) => rewardTally(s.players[0]).find((t) => t.key === "res-gold")?.n;
+    for (const tier of [0, 1, 2]) {
+      expect(gold(asPlayed(g, c), tier)).toBe(2 * gold(c, tier));
+      expect(got(resolve(g, 0, tier))).toBe(2 * gold(c, tier));
+    }
+    // With a doubled tier as well: 4 times as much.
+    expect(got(resolve({ ...g, rules: ["rule:double-gold", "rule:easy-double"] }, 0, 0))).toBe(4 * gold(c, 0));
+    // Another resource, a failed card and the treasure are left alone.
+    expect(gold(asPlayed({ ...g, rules: ["rule:double-valuable"] }, c), 0)).toBe(gold(c, 0));
+    const piled = { ...g, table: g.table.map((t, i) => (i === 0 ? { ...t!, pile: 3 } : t)) };
+    const failed = resolve(piled, 0, null).players[0];
+    expect(failed.picks[0].rich).toBeUndefined();
+    expect(failed.picks[0].treasure).toBe(3);
+  });
+
+  it("Winds of Change: the whole Table is replaced when the round ends, not before", () => {
+    const [a, b, c, d, ...deck] = perTurn;
+    let g = rigged([a, b, c, d], deck.slice(0, 12), { rules: ["rule:replace-table"], round: 2 });
+    const seats = g.players.length;
+    for (let i = 0; i < seats - 1; i++) g = resolve(g, 0, 0);
+    expect(g.round).toBe(2);
+    expect(g.table.map((t) => t?.id)).toContain(d);
+    const left = g.table.slice(1).map((t) => t!.id);
+    const next = g.deck.slice(0, 4);
+    g = resolve(g, 0, 0);
+    expect(g.round).toBe(3);
+    expect(g.table).toEqual(next.map((id) => ({ id, pile: 0 })));
+    expect(g.discard).toEqual(expect.arrayContaining(left));
+    // Nothing is replaced when the game is over.
+    let last = rigged([a, b, c, d], deck.slice(0, 12), { rules: ["rule:replace-table"], round: LENGTHS.short });
+    for (let i = 0; i < seats; i++) last = resolve(last, 0, 0);
+    expect(last.over).toBe(true);
+    expect(last.table.some((t) => t?.id === d)).toBe(true);
   });
 
   it("add up: two rules in play both apply", () => {
