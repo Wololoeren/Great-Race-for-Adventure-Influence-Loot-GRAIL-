@@ -1,13 +1,16 @@
 import type { Difficulty } from "@/cards/types";
-import { rngFor, sample } from "@/lib/rng";
+import { rngFor, shuffle } from "@/lib/rng";
 import type { Length } from "./engine";
 
 /**
  * Coop's other final battle: the Faction Alliance. At setup the players say
- * which factions they own and which they play; three of the factions left
- * over are drawn to stand against the party. Each is one free fight against
- * an army of that faction's units, as big as the game's length and its
- * hardest fight difficulty make it. Beat all three and the party wins.
+ * which factions they own and which they play, and choose the final battle:
+ * the Neutral Horde, the Faction Alliance, or one at random. The factions
+ * left over are shuffled; three of them stand against the party at a time.
+ * Each fight is free, against an army of that faction's units, as big as
+ * the game's length and its hardest fight difficulty make it. The party
+ * must win one fight per player. While three or more fights are left after
+ * a win, the next faction drawn takes the beaten one's place.
  * Without three factions to spare, the final battle is the Neutral Horde.
  */
 
@@ -26,7 +29,7 @@ export const FACTIONS = [
 ] as const;
 export type Faction = (typeof FACTIONS)[number];
 
-/** How many factions the Alliance holds. */
+/** How many Alliance factions stand at a time. */
 export const ALLIANCE_SIZE = 3;
 
 /** An Alliance army: a faction's units of these levels as a Pack, one level
@@ -69,9 +72,21 @@ export function availableFactions(owned: readonly Faction[], playing: readonly F
   return FACTIONS.filter((f) => owned.includes(f) && !playing.includes(f));
 }
 
-/** The Alliance for a game: ALLIANCE_SIZE of the available factions, drawn
- * from the seed, or none if fewer are available (the Neutral Horde then). */
+/** The Alliance for a game: every available faction, shuffled from the
+ * seed (the first ALLIANCE_SIZE stand first, the rest replace the beaten),
+ * or none if fewer than ALLIANCE_SIZE are available (the Neutral Horde then). */
 export function drawAlliance(seed: string, available: readonly Faction[]): Faction[] | undefined {
   if (available.length < ALLIANCE_SIZE) return undefined;
-  return sample(rngFor(seed, "alliance"), available, ALLIANCE_SIZE);
+  return shuffle(rngFor(seed, "alliance"), available);
+}
+
+/** The final battle the players chose at setup. */
+export type FinalChoice = "horde" | "alliance" | "random";
+
+/** The Alliance for a game with this choice: drawn when the players chose
+ * the Faction Alliance, or chose at random and the draw fell on it; none
+ * (the Neutral Horde) otherwise, or with too few factions available. */
+export function chooseFinal(seed: string, choice: FinalChoice, available: readonly Faction[]): Faction[] | undefined {
+  const alliance = choice === "alliance" || (choice === "random" && rngFor(seed, "final")() < 0.5);
+  return alliance ? drawAlliance(seed, available) : undefined;
 }

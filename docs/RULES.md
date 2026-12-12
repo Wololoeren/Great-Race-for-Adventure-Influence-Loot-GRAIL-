@@ -547,14 +547,22 @@ round's rules. Nothing is replaced after the last round.
 hardest tier. With both in play, the easiest and middle tiers are both
 doubled. The rules that double the cards of one cost (Spoils of War and the
 others) double every tier of those cards, the hardest too. A tier is done
-twice at most, however many rules double it. The app marks the doubled tiers
+twice at most, however many rules double it.
+
+**Recruiting, doubled or halved.** A unit to recruit is never doubled into
+two units: its price moves a step instead. Doubled, a full-price unit comes
+at half price and a half-price unit for free (a free unit stays free).
+Halved, a free unit costs half price and a half-price unit its full price (a
+full-price unit stays at full price). The cards on the Table show the new
+price. The app marks the doubled tiers
 ×2, and shows the changed strength costs on the cards themselves.
 
 **Halved rewards.** Scorched Earth and the others halve every amount on the
 cards of their cost: resources, experience, victory points, cards drawn,
 Searches, Stack tokens, dice, income steps and so on, each rounded down but
-never below 1. Rewards without an amount (recruiting a unit, a Trading Post
-visit), steals and negative Morale stay as they are. The cards on the Table
+never below 1. A unit to recruit costs a step more (see above). Other
+rewards without an amount (a Trading Post visit), steals and negative Morale
+stay as they are. The cards on the Table
 show the halved amounts, marked ½.
 
 **Bonus Stack tokens.** Veteran Ranks and Legion's Muster add their Stack
@@ -641,8 +649,8 @@ army as it was.
 ### Coop: gather renown, then win the final battle
 
 The party wins together by beating the **final battle** before the last
-round ends: the **Faction Alliance** if three factions are free for it, or
-else the **Neutral Horde** (see *Choosing the final battle*, below).
+round ends: the **Neutral Horde** or the **Faction Alliance**, as chosen at
+setup (see *Choosing the final battle*, below).
 Beside the Table in Coop lie the final battle and the **golden cards** chosen at setup. They take no slot and never
 leave.
 
@@ -740,19 +748,28 @@ they go back and the stack is shuffled. Either way your turn's pick is
 spent. **Empty the stack and the party wins** at once. If the last round
 ends first, the party loses.
 
-**Choosing the final battle.** At setup, mark the factions you own (all
-are marked to start with: untick the ones you lack), and which of them the
-players are using. The factions you own and nobody plays are **available**. With 3 or
-more available, the final battle is the Faction Alliance: the app draws 3
-of them at random when the game starts. With fewer, it is the Neutral Horde.
+**Choosing the final battle.** At setup, choose the **Neutral Horde**, the
+**Faction Alliance**, or **Random** (the app draws one of the two when the
+game starts). For the Alliance, mark the factions you own (all are marked to
+start with: untick the ones you lack), and which of them the players are
+using. The factions you own and nobody plays are **available**. The Alliance
+needs 3 or more available; with fewer, the final battle is the Neutral
+Horde.
 
-**The final battle: the Faction Alliance.** Three armies, one for each
-faction drawn. Like the Horde, **fighting one army is your pick for the
-turn**, and you may still use a golden card before or after. Each fight is
-**free**. Choose an army not yet beaten, build it from that faction's unit
-cards and fight it on the Battlefield. **Won:** the app checks that faction
-off. **Lost:** nothing changes; try again on a later turn. **Beat all three
-and the party wins** at once.
+**The final battle: the Faction Alliance.** The party must win **one fight
+per player** (4 fights with 4 players). The app shuffles the available
+factions; **3 armies stand at a time**, and you choose which to fight. Like
+the Horde, **fighting one army is your pick for the turn**, and you may still
+use a golden card before or after. Each fight is **free**. Build the army
+from that faction's unit cards and fight it on the Battlefield.
+
+- **Won:** one fight is won. While **3 or more** fights are still left to
+  win, the next faction drawn takes the beaten one's place, so 3 armies
+  stand again. After that the beaten armies are not replaced: with 2 fights
+  left you choose from 2 armies, with 1 left from 1. If every available
+  faction has already stood, a beaten one comes back.
+- **Lost:** nothing changes; try again on a later turn.
+- **Win the last fight and the party wins** at once.
 
 Every army is the same size, set by the hardest fight difficulty chosen at
 setup and the game's length. *Pack* and *Few* are the two sides of a unit

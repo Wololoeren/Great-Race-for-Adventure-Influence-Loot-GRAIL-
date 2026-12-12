@@ -23,9 +23,10 @@ import { armyText } from "@/game/alliance";
 import { HelpButton, type HelpTarget } from "./CardHelp";
 import {
   HORDE_FIGHTS,
-  alliedBeaten,
   allianceArmy,
-  allianceFactions,
+  allianceFights,
+  allianceFront,
+  allianceWins,
   fightAlliance,
   fightHorde,
   finalBattle,
@@ -130,12 +131,13 @@ function HordeCard({ game }: { game: GameState }) {
   );
 }
 
-/** The other final battle: the Faction Alliance, three free fights against
- * the armies of three factions nobody plays. A faction beaten is checked off. */
+/** The other final battle: the Faction Alliance, one free fight per player
+ * against the armies of factions nobody plays, three standing at a time. */
 function AllianceCard({ game }: { game: GameState }) {
   const open = hordeUnlocked(game);
-  const beaten = alliedBeaten(game);
-  const factions = allianceFactions(game);
+  const wins = allianceWins(game).length;
+  const total = allianceFights(game);
+  const front = allianceFront(game);
   return (
     <article
       className={`gameCard adventureCard finalBattle${open ? "" : " locked"}`}
@@ -149,19 +151,27 @@ function AllianceCard({ game }: { game: GameState }) {
         <div className="gcArt">
           <img src={locationImage("cards/citadel-of-kings")} alt="" loading="lazy" />
           <span className="gcType">
-            {open ? `${factions.length - beaten.length} of ${factions.length} left` : "Locked"}
+            {open ? `${wins} of ${total} won` : `${total} fights to win`}
           </span>
         </div>
         <div className="gcBody">
           <ol className="acTiers">
-            {factions.map((f, i) => (
-              <li key={f} className={beaten.includes(i) ? "allianceBeaten" : undefined}>
-                <span className="acCost" aria-label={beaten.includes(i) ? "Beaten" : "Free"}>
-                  {beaten.includes(i) ? "✓" : "0"}
+            {front.map((f) => (
+              <li key={f}>
+                <span className="acCost" aria-label="Free">
+                  0
                 </span>
                 <span>Fight the {f} army</span>
               </li>
             ))}
+            {wins > 0 && (
+              <li className="allianceBeaten">
+                <span className="acCost" aria-label="Beaten">
+                  ✓
+                </span>
+                <span>Beaten: {allianceWins(game).join(", ")}</span>
+              </li>
+            )}
           </ol>
           <p className="acTreasure">
             {open
@@ -311,42 +321,42 @@ export function GoldenCards({
               free, then say how it went.
             </p>
             <div className="allianceFights" role="group" aria-label="Alliance fights">
-              {allianceFactions(game).map((f, i) =>
-                alliedBeaten(game).includes(i) ? (
-                  <p key={f} className="allianceRow">
-                    <span>✓ {f}</span> <small>beaten</small>
-                  </p>
-                ) : (
-                  <div key={f} className="allianceRow">
-                    <span>{f}</span>
-                    <button
-                      className="btnResolve"
-                      onClick={() => {
-                        setFocus(null);
-                        onPlay(fightAlliance(game, i, true));
-                      }}
-                    >
-                      Won
-                    </button>
-                    <button
-                      className="btnResolve failed"
-                      onClick={() => {
-                        setFocus(null);
-                        onPlay(fightAlliance(game, i, false));
-                      }}
-                    >
-                      Lost
-                    </button>
-                  </div>
-                ),
+              {allianceWins(game).length > 0 && (
+                <p className="allianceRow">
+                  <span>✓ {allianceWins(game).join(", ")}</span> <small>beaten</small>
+                </p>
               )}
+              {allianceFront(game).map((f) => (
+                <div key={f} className="allianceRow">
+                  <span>{f}</span>
+                  <button
+                    className="btnResolve"
+                    onClick={() => {
+                      setFocus(null);
+                      onPlay(fightAlliance(game, f, true));
+                    }}
+                  >
+                    Won
+                  </button>
+                  <button
+                    className="btnResolve failed"
+                    onClick={() => {
+                      setFocus(null);
+                      onPlay(fightAlliance(game, f, false));
+                    }}
+                  >
+                    Lost
+                  </button>
+                </div>
+              ))}
             </div>
             <button className="btnGhost" onClick={() => setFocus(null)} autoFocus>
               Decline
             </button>
             <p className="setupHint">
               Fighting one army is your pick for the turn, instead of a card from the Table; you may still use a
-              golden card before or after. Beat all three and the party wins.
+              golden card before or after. Win {allianceFights(game)} fights, one per player, and the party wins.
+              While 3 or more are left after a win, a new faction takes the beaten one&apos;s place.
             </p>
           </div>
         </div>
@@ -503,7 +513,7 @@ export function CoopResult({ game }: { game: GameState }) {
   const alliance = finalBattle(game) === "alliance";
   const foe = alliance ? "Faction Alliance" : "Neutral Horde";
   const left = alliance
-    ? `${allianceFactions(game).length - alliedBeaten(game).length} armies of the Alliance unbeaten`
+    ? `${allianceFights(game) - allianceWins(game).length} Alliance fights left to win`
     : `${hordeStack(game).length} units of the Horde left`;
   return (
     <section className="panel coopResult" aria-label="Coop result">

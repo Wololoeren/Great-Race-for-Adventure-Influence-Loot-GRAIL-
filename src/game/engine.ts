@@ -87,8 +87,9 @@ export interface Settings {
   /** Coop: the golden cards beside the Table (golden.ts). Saves from
    * before the choice have the Altar of Renown. */
   golden?: GoldenId[];
-  /** Coop: the three factions of the Faction Alliance, the final battle
-   * (alliance.ts); without them the final battle is the Neutral Horde. */
+  /** Coop: the factions of the Faction Alliance, the final battle, in the
+   * order drawn (alliance.ts); without them the final battle is the
+   * Neutral Horde. */
   alliance?: Faction[];
 }
 
@@ -203,7 +204,9 @@ export interface CoopState {
   drawn?: number;
   /** Battles fought against the Horde, so each reshuffle has its own seed. */
   fights: number;
-  /** The Faction Alliance's factions the party has beaten, by index. */
+  /** The Faction Alliance armies the party has beaten, in order. */
+  beaten?: Faction[];
+  /** Saves from before: the factions beaten, by index in the Alliance. */
   allied?: number[];
   /** The party won the final battle. */
   won?: boolean;
@@ -353,6 +356,8 @@ interface RewardMod {
   rich: Resource[];
   half: boolean;
   stack: number;
+  /** The tier is doubled: a recruit gets a step cheaper (and is done once). */
+  doubled?: boolean;
 }
 
 function rewardMod(state: GameState, cost: Cost): RewardMod {
@@ -364,13 +369,34 @@ function rewardMod(state: GameState, cost: Cost): RewardMod {
   };
 }
 
+/** A reward that recruits a unit at a price. */
+type Priced = Extract<Reward, { kind: "recruit" | "neutral" | "unit" }>;
+
+export const isPriced = (r: Reward): r is Priced => r.kind === "recruit" || r.kind === "neutral" || r.kind === "unit";
+
+const PRICES = ["full", "half", "free"] as const;
+
+/** A recruit reward with its price moved a step: cheaper (1: full to half,
+ * half to free) or dearer (-1: free to half, half to full). Free stays
+ * free and full stays full. Any other reward is left as it is. */
+function reprice(r: Reward, by: 1 | -1): Reward {
+  if (!isPriced(r)) return r;
+  const i = Math.min(PRICES.length - 1, Math.max(0, PRICES.indexOf(r.price) + by));
+  return { ...r, price: PRICES[i] };
+}
+
 /** Half an amount, rounded down, but at least 1. */
 const halve = (n: number) => Math.max(1, Math.floor(n / 2));
 
-/** A reward with its amounts halved (rounded down, at least 1). Rewards without an amount,
- * steals and negative Morale stay as they are. */
+/** A reward with its amounts halved (rounded down, at least 1), and a
+ * recruit a step dearer. Other rewards without an amount, steals and
+ * negative Morale stay as they are. */
 function halved(r: Reward): Reward {
   switch (r.kind) {
+    case "recruit":
+    case "neutral":
+    case "unit":
+      return reprice(r, -1);
     case "resource":
     case "exp":
     case "vp":
@@ -397,12 +423,12 @@ function halved(r: Reward): Reward {
   }
 }
 
-/** A tier's reward as the rules make it: halved, resources doubled, then
- * Stack tokens added. */
+/** A tier's reward as the rules make it: halved, a doubled tier's
+ * recruits a step cheaper, resources doubled, then Stack tokens added. */
 function playReward(reward: Reward[], mod: RewardMod): Reward[] {
-  const out = (mod.half ? reward.map(halved) : reward).map((r) =>
-    r.kind === "resource" && mod.rich.includes(r.res) ? { ...r, n: r.n * 2 } : r,
-  );
+  const out = (mod.half ? reward.map(halved) : reward)
+    .map((r) => (mod.doubled ? reprice(r, 1) : r))
+    .map((r) => (r.kind === "resource" && mod.rich.includes(r.res) ? { ...r, n: r.n * 2 } : r));
   return mod.stack > 0 ? [...out, { kind: "stack", tier: "any", n: mod.stack }] : out;
 }
 
@@ -418,13 +444,14 @@ function richResources(state: GameState): Resource[] {
 
 /** What a resolved card gave, as the rules in play then made it (halved,
  * resources doubled, Stack tokens added). A doubled tier (`pick.doubled`)
- * gives all of it twice. */
+ * gives all of it twice, but its recruits once, a step cheaper. */
 export function pickReward(pick: Pick): Reward[] {
   if (pick.tier === null) return [];
   return playReward(cardOf(pick.cardId).tiers[pick.tier].reward, {
     rich: pick.rich ?? [],
     half: !!pick.half,
     stack: pick.stack ?? 0,
+    doubled: pick.doubled,
   });
 }
 
@@ -435,7 +462,11 @@ export function asPlayed(state: GameState, c: Card): Card {
     (cost.kind === "attack" || cost.kind === "power") && strengthShift(state, cost.kind) !== 0
       ? { ...cost, power: Math.max(1, cost.power + strengthShift(state, cost.kind)) }
       : cost;
-  const tiers = c.tiers.map((t) => ({ cost: move(t.cost), reward: playReward(t.reward, rewardMod(state, t.cost)) }));
+  const doubled = doubledTiers(state, c);
+  const tiers = c.tiers.map((t, i) => ({
+    cost: move(t.cost),
+    reward: playReward(t.reward, { ...rewardMod(state, t.cost), doubled: doubled.includes(i) }),
+  }));
   const same = tiers.every(
     (t, i) => t.cost === c.tiers[i].cost && JSON.stringify(t.reward) === JSON.stringify(c.tiers[i].reward),
   );
@@ -461,10 +492,16 @@ export function cardMods(state: GameState, c: Card): CardMods {
   const played = asPlayed(state, c);
   const rich = richResources(state);
   const closed = closedTiers(state, c);
+  const doubled = doubledTiers(state, c);
   const power = (cost: Cost) => (cost.kind === "attack" || cost.kind === "power" ? cost.power : 0);
   return {
     cost: c.tiers.map((t, i) => Math.sign(power(played.tiers[i].cost) - power(t.cost))),
-    rich: c.tiers.map((t) => t.reward.some((r) => r.kind === "resource" && rich.includes(r.res))),
+    // A doubled tier's recruit is cheaper: it shimmers like a doubled resource.
+    rich: c.tiers.map(
+      (t, i) =>
+        t.reward.some((r) => r.kind === "resource" && rich.includes(r.res)) ||
+        (doubled.includes(i) && t.reward.some((r) => isPriced(r) && r.price !== "free")),
+    ),
     half: c.tiers.map((t) => rewardMod(state, t.cost).half),
     bonus: c.tiers.map((t) => rewardMod(state, t.cost).stack > 0),
     closed: c.tiers.map((_, i) => closed.includes(i)),

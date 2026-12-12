@@ -7,8 +7,8 @@ import { GOLDEN_BASE, STRENGTH_STEP, golden, type GoldenId } from "@/game/golden
 import {
   HORDE_FIGHTS,
   allianceArmy,
-  allianceFactions,
-  alliedBeaten,
+  allianceFights,
+  allianceFront,
   goldenPrice,
   hordeStack,
   hordeUnlocked,
@@ -87,7 +87,7 @@ function Tiers({ tiers }: { tiers: TierHelp[] }) {
             {t.doubled && <b className="acDouble">×2</b>}
           </h4>
           <Steps steps={t.steps} />
-          {t.doubled && <p className="helpNote">A rule in play doubles this tier: do its reward twice.</p>}
+          {t.doubled && <p className="helpNote">A rule in play doubles this tier: do its reward twice. A unit to recruit comes once, a step cheaper (shown above).</p>}
         </div>
       ))}
     </div>
@@ -252,9 +252,7 @@ export function CardHelp({
           </p>
           <Steps
             steps={[
-              `Choose one of the armies not yet beaten: ${allianceFactions(game)
-                .filter((_, i) => !alliedBeaten(game).includes(i))
-                .join(", ")}.`,
+              `Choose one of the armies standing: ${allianceFront(game).join(", ")}.`,
               `Build its army from that faction's unit cards: ${army}.`,
               "Fight it on the Battlefield with the normal combat rules.",
             ]}
@@ -263,8 +261,9 @@ export function CardHelp({
         <section>
           <h3>The reward</h3>
           <p>
-            Won: the faction is checked off. Lost: nothing changes; try again on a later turn. Beat all three and
-            the party wins.
+            Won: one fight is won. While 3 or more are left to win, a new faction drawn at random takes the beaten
+            one&apos;s place; after that the beaten armies are not replaced. Lost: nothing changes; try again on a
+            later turn. Win {allianceFights(game)} fights, one per player, and the party wins.
           </p>
         </section>
         <section>

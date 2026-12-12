@@ -1,6 +1,6 @@
 import type { TreasureKind } from "@/cards/text";
 import type { Resource, Reward } from "@/cards/types";
-import { pickReward, type Loss, type Player } from "./engine";
+import { isPriced, pickReward, type Loss, type Player } from "./engine";
 import { golden, goldenReward, type GoldenId } from "./golden";
 
 /**
@@ -154,7 +154,8 @@ export function rewardTally(player: Player): TallyLine[] {
   };
   for (const pick of player.picks) {
     if (pick.tier === null) continue;
-    for (const r of pickReward(pick)) add(r, pick.doubled ? 2 : 1);
+    // A doubled tier's recruits come once, a step cheaper (pickReward).
+    for (const r of pickReward(pick)) add(r, pick.doubled && !isPriced(r) ? 2 : 1);
     // Every card resolved gives 1 experience, never doubled.
     add({ kind: "exp", n: RESOLVED_EXP });
   }

@@ -21,6 +21,10 @@ export type HandCard = "statistic" | "specialty" | "ability" | "artifact" | "spe
 /** Decks a reward can Search. */
 export type SearchDeck = "artifact" | "spell" | "ability";
 
+/** What recruiting a unit costs: its full price, half or nothing. The
+ * cards print half or free; a rule may move the price a step. */
+export type Price = "full" | "half" | "free";
+
 export type Cost =
   /** Fight neutral units on the Combat board: one cell of the difficulty table. */
   | { kind: "combat"; level: Level; difficulty: Difficulty }
@@ -61,12 +65,12 @@ export type Reward =
    * one into your hand. */
   | { kind: "recall"; n: number }
   /** Recruit (or reinforce) one of your faction's units of this tier. */
-  | { kind: "recruit"; tier: Exclude<UnitTier, "azure">; price: "free" | "half"; reinforce: boolean }
+  | { kind: "recruit"; tier: Exclude<UnitTier, "azure">; price: Price; reinforce: boolean }
   /** Recruit one neutral unit of this tier, from `choices` revealed. */
-  | { kind: "neutral"; tier: UnitTier; choices: number; price: "full" | "half" | "free" }
+  | { kind: "neutral"; tier: UnitTier; choices: number; price: Price }
   /** Search the neutral deck for one named unit and recruit it, with a
    * Stack token on it if `stacked`. */
-  | { kind: "unit"; unit: string; price: "half" | "free"; stacked?: boolean }
+  | { kind: "unit"; unit: string; price: Price; stacked?: boolean }
   /** Put Stack tokens on one of your units of this tier. */
   /** Stack tokens on a unit of this tier in your army; `orAzure`: a golden
    * or an azure unit. */

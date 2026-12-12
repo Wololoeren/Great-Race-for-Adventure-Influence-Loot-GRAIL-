@@ -9,6 +9,7 @@ import {
   cardOf,
   closedTiers,
   doubledTiers,
+  isPriced,
   picksLeft,
   takeable,
   type GameState,
@@ -190,10 +191,15 @@ export function resolveSteps(state: GameState, index: number, tier: number | nul
     if (pay) steps.push(pay);
     const doubled = doubledTiers(state, c).includes(tier);
     for (const r of reward) steps.push(...rewardSteps(r));
-    // A rule in play doubles the reward ("Pick another card" never is).
+    // A rule in play doubles the reward ("Pick another card" never is, and
+    // a recruit is a step cheaper instead: already in the step above).
     if (doubled) {
+      if (reward.some(isPriced)) {
+        steps.push("Doubled: you recruit the unit once, a step cheaper (full price to half, half price to free), as written above.");
+      }
       for (const r of reward) {
-        if (r.kind !== "again") steps.push(...rewardSteps(r).map((s) => `Doubled: ${s[0].toLowerCase()}${s.slice(1)}`));
+        if (r.kind !== "again" && !isPriced(r))
+          steps.push(...rewardSteps(r).map((s) => `Doubled: ${s[0].toLowerCase()}${s.slice(1)}`));
       }
     }
     steps.push(`Gain ${RESOLVED_EXP} :experience: experience for resolving the card.`);

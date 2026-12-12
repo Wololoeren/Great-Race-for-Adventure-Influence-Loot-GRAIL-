@@ -28,7 +28,14 @@ import {
   type Settings,
 } from "@/game/engine";
 import { makeSeed } from "@/lib/rng";
-import { ALLIANCE_SIZE, FACTIONS, availableFactions, drawAlliance, type Faction } from "@/game/alliance";
+import {
+  ALLIANCE_SIZE,
+  FACTIONS,
+  availableFactions,
+  chooseFinal,
+  type Faction,
+  type FinalChoice,
+} from "@/game/alliance";
 
 const LENGTH_NAMES: Record<Length, string> = { short: "Short", medium: "Medium", long: "Long" };
 const DIFFICULTY_NAMES: Record<Difficulty, string> = {
@@ -82,8 +89,9 @@ export default function Setup({
   const toggleGolden = (id: GoldenId) =>
     setGolden((old) => (old.includes(id) ? old.filter((x) => x !== id) : [...old, id].slice(-goldenCount)));
   const goldenMissing = mode === "coop" && goldenWay === "specific" ? goldenCount - golden.length : 0;
-  // Coop: the factions the players own and play. Three left over make the
-  // Faction Alliance the final battle.
+  // Coop: the final battle, and the factions the players own and play. The
+  // Faction Alliance needs three left over.
+  const [final, setFinal] = useState<FinalChoice>("alliance");
   // Every faction owned to start with: untick the ones you lack.
   const [owned, setOwned] = useState<Faction[]>([...FACTIONS]);
   const [playing, setPlaying] = useState<Faction[]>([]);
@@ -166,7 +174,7 @@ export default function Setup({
             ...(mode === "clash" && fair && { fair: true }),
             ...(mode === "coop" && {
               golden: goldenWay === "random" ? randomGolden(seed, goldenCount) : golden,
-              alliance: drawAlliance(seed, available),
+              alliance: chooseFinal(seed, final, available),
             }),
           });
         }}
@@ -355,43 +363,79 @@ export default function Setup({
                     }, and the final battle. Each of the ${GOLDEN.length / 4} rewards comes in 4 costs: Pay (5 gold, 3 building materials or 1 valuable, each price rising every time it is paid), or an Attack, Defense or Power strength test of 3 tiers, each tier rising by 2 every time it is won.`}
               </p>
               <p className="eyebrow setupSub">Final battle</p>
-              <p className="setupHint">Factions you own:</p>
-              <div className="filterRow" role="group" aria-label="Factions you own">
-                {FACTIONS.map((f) => (
+              <div className="filterRow" role="group" aria-label="Final battle">
+                {(
+                  [
+                    ["horde", "Neutral Horde"],
+                    ["alliance", "Faction Alliance"],
+                    ["random", "Random"],
+                  ] as const
+                ).map(([id, label]) => (
                   <button
-                    key={f}
+                    key={id}
                     type="button"
                     className="chip"
-                    aria-pressed={owned.includes(f)}
-                    onClick={() => toggleOwned(f)}
+                    aria-pressed={final === id}
+                    onClick={() => setFinal(id)}
                   >
-                    {f}
+                    {label}
                   </button>
                 ))}
               </div>
-              {owned.length > 0 && (
+              <p className="setupHint">
+                {final === "horde"
+                  ? "The Neutral Horde: a stack of neutral units to fight down, a few at a time."
+                  : `${
+                      final === "random"
+                        ? "The Neutral Horde or the Faction Alliance, drawn at random when the game starts. "
+                        : ""
+                    }The Faction Alliance: win ${names.length} fights, one per player, against the armies of factions nobody plays. ${ALLIANCE_SIZE} stand at a time; while ${ALLIANCE_SIZE} or more fights are left after a win, a new faction drawn at random takes the beaten one's place.`}
+              </p>
+              {final !== "horde" && (
                 <>
-                  <p className="setupHint">Of those, in use by a player:</p>
-                  <div className="filterRow" role="group" aria-label="Factions in use">
-                    {owned.map((f) => (
+                  <p className="setupHint">Factions you own:</p>
+                  <div className="filterRow" role="group" aria-label="Factions you own">
+                    {FACTIONS.map((f) => (
                       <button
                         key={f}
                         type="button"
                         className="chip"
-                        aria-pressed={playing.includes(f)}
-                        onClick={() => togglePlaying(f)}
+                        aria-pressed={owned.includes(f)}
+                        onClick={() => toggleOwned(f)}
                       >
                         {f}
                       </button>
                     ))}
                   </div>
+                  {owned.length > 0 && (
+                    <>
+                      <p className="setupHint">Of those, in use by a player:</p>
+                      <div className="filterRow" role="group" aria-label="Factions in use">
+                        {owned.map((f) => (
+                          <button
+                            key={f}
+                            type="button"
+                            className="chip"
+                            aria-pressed={playing.includes(f)}
+                            onClick={() => togglePlaying(f)}
+                          >
+                            {f}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  <p className="setupHint">
+                    {available.length >= ALLIANCE_SIZE
+                      ? `${available.length} factions available (${available.join(", ")}): the Alliance draws from them in a random order.${
+                          available.length < names.length
+                            ? " Fewer than the players: once every one has stood, a faction beaten before comes back."
+                            : ""
+                        }`
+                      : `Only ${available.length} ${available.length === 1 ? "faction" : "factions"} available (owned, not in use): the Faction Alliance needs ${ALLIANCE_SIZE}, so the final battle will be the Neutral Horde.`}
+                  </p>
                 </>
               )}
-              <p className="setupHint">
-                {available.length >= ALLIANCE_SIZE
-                  ? `The Faction Alliance: ${ALLIANCE_SIZE} of the ${available.length} available factions (${available.join(", ")}) are drawn at random when the game starts. Beat an army of each, free to fight, to win.`
-                  : `The Neutral Horde. Mark the factions you own and the ones in use: with ${ALLIANCE_SIZE} or more available (owned, not in use), the final battle is the Faction Alliance instead.`}
-              </p>
             </>
           )}
           {mode === "clash" && (

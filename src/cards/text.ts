@@ -10,6 +10,7 @@ import type { Card, Cost, Family, HandCard, Resource, Reward, SearchDeck, Treasu
 
 const RES: Record<Resource, string> = { gold: ":gold:", building: ":building:", valuable: ":valuable:" };
 const UNIT = (t: UnitTier) => `:${t}:`;
+const PRICE_TEXT = { free: "for free", half: "at half price", full: "at full price" } as const;
 const HAND: Record<HandCard, [string, string]> = {
   statistic: ["Statistic card", "Statistic cards"],
   specialty: ["Specialty card", "Specialty cards"],
@@ -147,16 +148,16 @@ export function rewardText(r: Reward): string {
       return `${times(r.n)}Search (3) your discard pile`;
     case "recruit": {
       const verb = r.reinforce ? ":reinforce: Reinforce" : ":recruit: Recruit";
-      const price = r.price === "free" ? "for free" : "at half price";
+      const price = PRICE_TEXT[r.price];
       return `${verb} ${an(r.tier)} ${UNIT(r.tier)} unit ${price}`;
     }
     case "neutral": {
-      const price = r.price === "free" ? "for free" : r.price === "half" ? "at half price" : "at full price";
+      const price = PRICE_TEXT[r.price];
       return `Reveal ${r.choices} neutral ${UNIT(r.tier)} units, recruit 1 ${price}`;
     }
     case "unit": {
       const u = NEUTRAL_UNITS[r.unit];
-      const price = r.price === "free" ? "for free" : "at half price";
+      const price = PRICE_TEXT[r.price];
       return `Find ${r.stacked ? "Stacked " : ""}${u.name} ${UNIT(u.tier)}, recruit ${price}`;
     }
     case "stack":

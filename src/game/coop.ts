@@ -29,7 +29,7 @@ import {
   type GoldenId,
 } from "./golden";
 import { vpFromCards } from "./scoring";
-import { ALLIANCE_ARMY, type AllianceArmy, type Faction } from "./alliance";
+import { ALLIANCE_ARMY, ALLIANCE_SIZE, type AllianceArmy, type Faction } from "./alliance";
 
 /**
  * Coop: the party gathers victory points together, from Victory point cards
@@ -112,7 +112,7 @@ export function hordeUnlocked(state: GameState): boolean {
   const coop = coopOf(state);
   return (
     isCoop(state) &&
-    (coop.stack !== undefined || (coop.allied?.length ?? 0) > 0 || partyVp(state) >= vpGoal(state))
+    (coop.stack !== undefined || allianceWins(state).length > 0 || partyVp(state) >= vpGoal(state))
   );
 }
 
@@ -127,9 +127,37 @@ export function allianceArmy(state: GameState): AllianceArmy {
   return ALLIANCE_ARMY[hardest(state)][state.settings.length];
 }
 
-/** The Alliance factions the party has beaten, by index. */
-export function alliedBeaten(state: GameState): number[] {
-  return coopOf(state).allied ?? [];
+/** How many Alliance fights the party must win: one per player. */
+export function allianceFights(state: GameState): number {
+  return state.players.length;
+}
+
+/** The Alliance armies the party has beaten, in order. */
+export function allianceWins(state: GameState): Faction[] {
+  const coop = coopOf(state);
+  return coop.beaten ?? (coop.allied ?? []).flatMap((i) => allianceFactions(state)[i] ?? []);
+}
+
+/** The Alliance armies standing now, to choose from: the first
+ * ALLIANCE_SIZE factions drawn. After each win, while ALLIANCE_SIZE or more
+ * fights are left, the next faction drawn takes the beaten one's place (one
+ * beaten before comes back if no other is left); after that the beaten
+ * ones are not replaced. */
+export function allianceFront(state: GameState): Faction[] {
+  const order = allianceFactions(state);
+  const total = allianceFights(state);
+  let front = order.slice(0, ALLIANCE_SIZE);
+  let next = front.length;
+  allianceWins(state).forEach((beaten, k) => {
+    front = front.filter((f) => f !== beaten);
+    if (total - (k + 1) < ALLIANCE_SIZE || order.length === 0) return;
+    for (let tries = 0; tries < order.length; tries++) {
+      const f = order[next++ % order.length];
+      if (!front.includes(f) && f !== beaten) return void front.push(f);
+    }
+    front.push(beaten);
+  });
+  return allianceWins(state).length >= total ? [] : front;
 }
 
 /** The hardest fight difficulty in play (Normal if no fights were chosen). */
@@ -351,25 +379,30 @@ export function hordeResult(prev: GameState, won: boolean): GameState {
 }
 
 /**
- * The player whose turn it is fought faction `index` of the Faction
- * Alliance, for free: `won` or not. A win checks that faction off, and the
- * last one wins the game. Either way the fight was the player's pick: the
- * turn goes on as after a card from the Table.
+ * The player whose turn it is fought the `faction` army of the Faction
+ * Alliance, one of those standing, for free: `won` or not. A win counts
+ * one of the fights the party must win (and may bring a new faction in);
+ * the last one wins the game. Either way the fight was the player's pick:
+ * the turn goes on as after a card from the Table.
  */
-export function fightAlliance(prev: GameState, index: number, won: boolean): GameState {
-  const faction = allianceFactions(prev)[index];
-  if (!faction || finalBattle(prev) !== "alliance" || !hordeReady(prev) || alliedBeaten(prev).includes(index)) {
+export function fightAlliance(prev: GameState, faction: Faction, won: boolean): GameState {
+  if (finalBattle(prev) !== "alliance" || !hordeReady(prev) || !allianceFront(prev).includes(faction)) {
     return prev;
   }
   const state: GameState = structuredClone(prev);
   const coop = (state.coop ??= coopOf(prev));
   const player = state.players[state.turn];
   if (won) {
-    coop.allied = [...(coop.allied ?? []), index];
-    const left = allianceFactions(state).length - coop.allied.length;
+    const before = allianceFront(state);
+    coop.beaten = [...allianceWins(state), faction];
+    delete coop.allied;
+    const left = allianceFights(state) - coop.beaten.length;
+    const joined = allianceFront(state).filter((f) => !before.includes(f) || f === faction);
     state.log.unshift({
       round: state.round,
-      text: `${player.name} beat the ${faction} army of the Faction Alliance: ${left} left.`,
+      text: `${player.name} beat the ${faction} army of the Faction Alliance: ${left} ${left === 1 ? "fight" : "fights"} left.${
+        joined.length > 0 && left > 0 ? ` The ${joined[0]} army takes its place.` : ""
+      }`,
     });
     if (left === 0) {
       coop.won = true;

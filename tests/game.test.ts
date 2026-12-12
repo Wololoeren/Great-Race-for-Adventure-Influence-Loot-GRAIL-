@@ -496,6 +496,32 @@ describe("rules on rewards by cost, Stack tokens and closed tiers", () => {
     }
   });
 
+  it("move a recruit's price a step instead of doubling or halving the unit", () => {
+    const priced = (c: (typeof CARDS)[number], i: number) =>
+      c.tiers[i].reward.find((r) => r.kind === "recruit" || r.kind === "neutral" || r.kind === "unit") as
+        | { price: string }
+        | undefined;
+    const half = CARDS.find(
+      (c) =>
+        c.modes.includes("clash") &&
+        ["attack", "pay"].includes(c.tiers[0].cost.kind) &&
+        c.tiers.every((t, i) => t.cost.kind === c.tiers[0].cost.kind && priced(c, i)?.price === "half"),
+    )!;
+    const kind = half.tiers[0].cost.kind;
+    const up = on(half, [`rule:${kind}-double`]);
+    expect(half.tiers.map((_, i) => priced(asPlayed(up, half), i)?.price)).toEqual(half.tiers.map(() => "free"));
+    const down = on(half, [`rule:${kind}-half`]);
+    expect(half.tiers.map((_, i) => priced(asPlayed(down, half), i)?.price)).toEqual(half.tiers.map(() => "full"));
+    // Doubled: one unit, for free, in the tally too.
+    const p = resolve(up, 0, 0).players[0];
+    expect(pickReward(p.picks[0]).find((r) => r.kind === "recruit" || r.kind === "neutral" || r.kind === "unit")).toMatchObject({
+      price: "free",
+    });
+    const units = (pl: typeof p) =>
+      rewardTally(pl).filter((l) => l.key === "units" || l.key === "reinforce").reduce((n, l) => n + l.n, 0);
+    expect(units(p)).toBe(1);
+  });
+
   it("give every tier of a Combat card Stack tokens, on any unit", () => {
     const fight = CARDS.find((c) => c.tiers.length === 3 && c.tiers[0].cost.kind === "combat")!;
     const g = on(fight, ["rule:combat-stack-2"]);
