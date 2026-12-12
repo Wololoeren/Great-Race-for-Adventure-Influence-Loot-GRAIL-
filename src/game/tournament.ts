@@ -18,7 +18,7 @@ import type { GameState } from "./engine";
  */
 
 /** Victory points for each battle won. */
-export const BATTLE_VP = 2;
+export const BATTLE_VP = 6;
 
 /** Who fights in a battle: a seeded player, or the winner of an earlier battle. */
 export type Side = { player: number } | { winnerOf: number };

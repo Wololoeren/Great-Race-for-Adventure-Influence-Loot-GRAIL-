@@ -26,7 +26,7 @@ export type Shape =
    * hand, the rest topped up. */
   | { f: "exp"; levels?: number[] }
   /** Search (`reveal`) a deck once, twice or three times. `curse` adds a
-   * Negative Morale card and a richer reward. */
+   * Negative Morale token and a richer reward. */
   | { f: "search"; deck: SearchDeck; reveal: number; curse?: boolean }
   | { f: "draw"; extra: "gold" | "recall" | "exp" | "morale" }
   | { f: "morale" }
@@ -187,14 +187,14 @@ export function shapeRewards(shape: Shape, cost: Cost, tier: number, T = costTar
       return fill(main, T, paid);
     }
     case "morale": {
-      // Morale is one card at most: a second one on top of Positive Morale is lost.
+      // Morale is one token at most: you may only hold one Positive token.
       const main: Reward[] = [{ kind: "morale", positive: true, n: 1 }];
       const rest = T - 4;
       if (rest >= 5) main.push(exp(Math.floor(rest / 5)));
       return fill(main, T, paid);
     }
     case "moraleRisk": {
-      // A rich reward with a price: a Negative Morale card on top.
+      // A rich reward with a price: a Negative Morale token on top.
       const bad = 1;
       const gross = T + 4 * bad;
       const v = Math.max(1, Math.floor((gross * 0.5) / RES.valuable));

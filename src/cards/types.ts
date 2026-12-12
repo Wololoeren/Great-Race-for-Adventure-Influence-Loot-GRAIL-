@@ -54,7 +54,8 @@ export type Reward =
   | { kind: "search"; deck: SearchDeck; reveal: number; times: number }
   /** Draw cards from your Might & Magic deck. */
   | { kind: "draw"; n: number }
-  /** Draw Morale cards: positive is a boon, negative a price. */
+  /** Gain (positive) or lose Morale: a Morale token, as in the rulebook,
+   * or a Morale card for players who opt in to the Morale decks. */
   | { kind: "morale"; positive: boolean; n: number }
   /** Search (3) your discard pile, `n` times: look at 3 cards of it and take
    * one into your hand. */
@@ -69,7 +70,7 @@ export type Reward =
   /** Put Stack tokens on one of your units of this tier. */
   /** Stack tokens on a unit of this tier in your army; `orAzure`: a golden
    * or an azure unit. */
-  | { kind: "stack"; tier: UnitTier; n: number; orAzure?: boolean }
+  | { kind: "stack"; tier: UnitTier | "any"; n: number; orAzure?: boolean }
   /** An Empowered Ability token: swap an Ability card for its Empowered version. */
   | { kind: "empowered"; n?: number }
   /** Swap `n` of your Statistic cards for their Empowered versions. */

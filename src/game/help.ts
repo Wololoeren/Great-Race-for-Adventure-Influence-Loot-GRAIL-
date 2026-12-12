@@ -7,9 +7,10 @@ import {
   allowance,
   asPlayed,
   cardOf,
+  closedTiers,
   doubledTiers,
   picksLeft,
-  tableCards,
+  takeable,
   type GameState,
 } from "./engine";
 import { RESOURCES, golden, type GoldenId } from "./golden";
@@ -57,8 +58,11 @@ export function rewardSteps(r: Reward): string[] {
     case "draw":
       return [`Draw ${r.n} ${plural(r.n, "card", "cards")} from your Might & Magic deck.`];
     case "morale":
+      // GRAIL plays Morale with the tokens; the Morale cards are an opt-in.
       return [
-        `Draw ${r.n} ${plural(r.n, "card", "cards")} from the ${r.positive ? "Positive :morale:" : "Negative :morale_negative:"} Morale deck.`,
+        r.positive
+          ? "Gain Morale: take a Positive :morale: Morale token. If you have a Negative :morale_negative: Morale token, discard it instead. You may only have one Positive token: if you already have one, you may spend it first. (Playing with the Morale cards? Draw a Positive Morale card instead.)"
+          : "Lose Morale: discard your Positive :morale: Morale token if you have one; otherwise take a Negative :morale_negative: Morale token. If you already have one, discard your hand of cards the next time you end your turn instead. (Playing with the Morale cards? Draw a Negative Morale card instead.)",
       ];
     case "recall":
       return again(r.n, "Look at 3 cards of your discard pile: take 1 into your hand and put the others back.");
@@ -80,9 +84,9 @@ export function rewardSteps(r: Reward): string[] {
     }
     case "stack":
       return [
-        `Put ${r.n === 1 ? "a Stack token" : `${r.n} Stack tokens`} on one of your ${UNIT(r.tier)}${
-          r.orAzure ? " or :azure: azure" : ""
-        } units: +1 Attack, +1 Defense, +1 Health or +2 Initiative, your choice.`,
+        `Put ${r.n === 1 ? "a Stack token" : `${r.n} Stack tokens`} on ${
+          r.tier === "any" ? "any of your units" : `one of your ${UNIT(r.tier)}${r.orAzure ? " or :azure: azure" : ""} units`
+        }: +1 Attack, +1 Defense, +1 Health or +2 Initiative, your choice.`,
       ];
     case "empowered": {
       const n = r.n ?? 1;
@@ -248,7 +252,7 @@ export function nextSteps(after: GameState, seat: number): string[] {
   const steps: string[] = [];
   const resolved = after.resolved ?? 0;
   if (resolved === 0) steps.push("Now pick a card from the Table.");
-  else if (picksLeft(after) && tableCards(after).length > 0) {
+  else if (picksLeft(after) && takeable(after).length > 0) {
     steps.push(`You may pick ${allowance(after) - resolved === 1 ? "another card" : "more cards"} from the Table.`);
   }
   if (isCoop(after) && !after.coop?.usedThisTurn && (after.settings.golden ?? ["renown"]).length > 0) {
@@ -274,10 +278,13 @@ export function tierHelp(state: GameState, index: number): TierHelp[] {
   if (!t) return [];
   const c = asPlayed(state, cardOf(t.id));
   const doubled = doubledTiers(state, c);
+  const closed = closedTiers(state, c);
   return c.tiers.map((tier, i) => ({
-    label: c.tiers.length > 1 ? rowName(c, i) : "Reward",
+    label: c.tiers.length > 1 ? `${rowName(c, i)}${closed.includes(i) ? " (closed this round)" : ""}` : "Reward",
     cost: costLine(tier.cost),
-    steps: [...(payStep(tier.cost) ? [payStep(tier.cost)!] : []), ...tier.reward.flatMap(rewardSteps)],
+    steps: closed.includes(i)
+      ? ["A rule in play closes this tier: resolve a harder tier, or fail."]
+      : [...(payStep(tier.cost) ? [payStep(tier.cost)!] : []), ...tier.reward.flatMap(rewardSteps)],
     doubled: doubled.includes(i),
   }));
 }

@@ -9,6 +9,9 @@
 
 import type { Resource } from "./types";
 
+/** The kinds of card a rule can double or halve the rewards of: by cost. */
+export type RewardCost = "combat" | "attack" | "defense" | "power" | "pay";
+
 export type AugmentationEffect =
   /** The Table holds `n` more (or fewer) cards. */
   | { kind: "slots"; n: number }
@@ -22,6 +25,16 @@ export type AugmentationEffect =
   | { kind: "tier"; tier: 0 | 1 }
   /** Every Attack (or Power) strength cost is `n` higher. */
   | { kind: "strength"; cost: "attack" | "power"; n: 1 | -1 }
+  /** Cards stay on the Table until the round ends: each player may resolve
+   * each card once (as in Improved fairness). */
+  | { kind: "standing" }
+  /** Every tier of a Combat card gives `n` Stack tokens more. */
+  | { kind: "combatStack"; n: 1 | 2 }
+  /** The easiest tier of every three-tier card is closed. */
+  | { kind: "closeTier" }
+  /** The rewards of every tier with this cost are doubled (done twice) or
+   * halved (amounts, rounded down, at least 1). Never the treasure. */
+  | { kind: "costReward"; cost: RewardCost; double: boolean }
   /** At the end of the round, the whole Table is discarded and dealt anew. */
   | { kind: "replaceTable" }
   /** Fill each empty slot by drawing 2 cards: place one, discard the other. */
@@ -64,7 +77,21 @@ const ART: Record<string, string> = {
   "power+1": "rule_power_up",
   "power-1": "rule_power_down",
   "replace-table": "rule_replace",
+  "shared-spoils": "rule_standing",
   "choose-card": "rule_choose",
+  "combat-stack-1": "rule_stack_1",
+  "combat-stack-2": "rule_stack_2",
+  "close-tier": "rule_close",
+  "combat-double": "rule_combat_up",
+  "combat-half": "rule_combat_down",
+  "attack-double": "rule_attackrew_up",
+  "attack-half": "rule_attackrew_down",
+  "defense-double": "rule_defense_up",
+  "defense-half": "rule_defense_down",
+  "power-double": "rule_powerrew_up",
+  "power-half": "rule_powerrew_down",
+  "pay-double": "rule_pay_up",
+  "pay-half": "rule_pay_down",
   "extra-card": "rule_extra",
 };
 
@@ -76,6 +103,27 @@ const A = (
   badge: string,
   glyph?: string,
 ): Augmentation => ({ id: `rule:${slug}`, name, effect, text, badge, glyph, art: `cards/${ART[slug]}` });
+
+/** The cards a cost rule names, in card text. */
+const COST_CARDS: Record<RewardCost, [string, string | undefined]> = {
+  combat: ["Combat card (a fight)", undefined],
+  attack: [":attack: Attack strength card", "attack"],
+  defense: ["Defense strength card", undefined],
+  power: [":empower: Power strength card", "empower"],
+  pay: [":pay: Pay card", "pay"],
+};
+
+const costRule = (slug: string, name: string, cost: RewardCost, double: boolean) =>
+  A(
+    `${cost}-${double ? "double" : "half"}`,
+    name,
+    { kind: "costReward", cost, double },
+    double
+      ? `The reward of every ${COST_CARDS[cost][0]} is doubled: do it twice. Not the treasure.`
+      : `The reward of every ${COST_CARDS[cost][0]} is halved: every amount, rounded down but at least 1. Not the treasure.`,
+    double ? "×2" : "½",
+    COST_CARDS[cost][1],
+  );
 
 export const AUGMENTATIONS: Augmentation[] = [
   A("slots+1", "Scouts' Report", { kind: "slots", n: 1 }, "The Table holds 1 more card.", "+1"),
@@ -193,6 +241,13 @@ export const AUGMENTATIONS: Augmentation[] = [
     "All",
   ),
   A(
+    "shared-spoils",
+    "Shared Spoils",
+    { kind: "standing" },
+    "Cards stay on the Table until the round ends. Each player may resolve each card once, and takes its treasure in full.",
+    "Stay",
+  ),
+  A(
     "choose-card",
     "Seer's Choice",
     { kind: "chooseCard" },
@@ -206,6 +261,37 @@ export const AUGMENTATIONS: Augmentation[] = [
     "Once per turn, you may pay 5 :gold:, 1 :valuable: or 3 :building: to resolve 1 more card.",
     "+1",
   ),
+  A(
+    "combat-stack-1",
+    "Veteran Ranks",
+    { kind: "combatStack", n: 1 },
+    "Every tier of a Combat card (a fight) also gives a Stack token, on any unit in your army.",
+    "+1",
+  ),
+  A(
+    "combat-stack-2",
+    "Legion's Muster",
+    { kind: "combatStack", n: 2 },
+    "Every tier of a Combat card (a fight) also gives 2 Stack tokens, on any units in your army.",
+    "+2",
+  ),
+  A(
+    "close-tier",
+    "Trial by Fire",
+    { kind: "closeTier" },
+    "The easiest tier of every card is closed: resolve a harder tier, or fail.",
+    "✕ I",
+  ),
+  costRule("combat-double", "Spoils of War", "combat", true),
+  costRule("combat-half", "Scorched Earth", "combat", false),
+  costRule("attack-double", "Bloodlust", "attack", true),
+  costRule("attack-half", "Battle Fatigue", "attack", false),
+  costRule("defense-double", "Stalwart Hearts", "defense", true),
+  costRule("defense-half", "Broken Shields", "defense", false),
+  costRule("power-double", "Arcane Surge", "power", true),
+  costRule("power-half", "Mana Drought", "power", false),
+  costRule("pay-double", "Merchant's Boon", "pay", true),
+  costRule("pay-half", "Heavy Tariffs", "pay", false),
 ];
 
 const BY_ID = new Map(AUGMENTATIONS.map((a) => [a.id, a]));
@@ -227,9 +313,16 @@ export function augmentationKind(a: Augmentation): string {
       return "Rewards";
     case "tier":
       return "Blessing";
+    case "closeTier":
+      return "Challenge";
+    case "combatStack":
+      return "Combat";
+    case "costReward":
+      return "Rewards";
     case "strength":
       return a.effect.cost === "attack" ? "Attack strength" : "Power strength";
     case "replaceTable":
+    case "standing":
       return "Table";
     case "chooseCard":
       return "Scouting";

@@ -66,6 +66,8 @@ export default function Setup({
   const recommended = mode === "coop" ? coopSlots(names.length) : DEFAULT_SLOTS;
   const slots = chosenSlots ?? recommended;
   const [steal, setSteal] = useState(false);
+  // Clash: Improved fairness, cards stay the round.
+  const [fair, setFair] = useState(false);
   // Coop: how many golden cards, and whether they are drawn at random or chosen.
   const [goldenCount, setGoldenCount] = useState(3);
   const [goldenWay, setGoldenWay] = useState<"random" | "specific">("random");
@@ -161,6 +163,7 @@ export default function Setup({
             difficulties,
             seed,
             ...(mode === "clash" && steal && { steal: true }),
+            ...(mode === "clash" && fair && { fair: true }),
             ...(mode === "coop" && {
               golden: goldenWay === "random" ? randomGolden(seed, goldenCount) : golden,
               alliance: drawAlliance(seed, available),
@@ -411,6 +414,24 @@ export default function Setup({
                 {steal
                   ? `${STEAL_CARDS.length} steal cards join the deck: take gold, building materials or valuables from other players, and a few take an income step.`
                   : "Steal cards take resources from other players. Leave them out for a friendlier race."}
+              </p>
+              <div className="filterRow" role="group" aria-label="Fairness">
+                {[false, true].map((on) => (
+                  <button
+                    key={String(on)}
+                    type="button"
+                    className="chip"
+                    aria-pressed={fair === on}
+                    onClick={() => setFair(on)}
+                  >
+                    {on ? "Improved fairness" : "Standard Table"}
+                  </button>
+                ))}
+              </div>
+              <p className="setupHint">
+                {fair
+                  ? "For highly competitive games. Cards stay on the Table until the round ends, so every player may resolve the same card, once each, and takes its whole treasure. The cards resolved are discarded when the round ends, and the Table starts full."
+                  : "Each card you resolve leaves the Table, so whoever picks first takes it. Improved fairness keeps the cards there for the whole round."}
               </p>
             </>
           )}

@@ -12,6 +12,13 @@ import {
   LENGTHS,
   MAX_RULES,
   asPlayed,
+  canTake,
+  cardMods,
+  closedTiers,
+  pickReward,
+  picksLeft,
+  extraSlot,
+  standing,
   buildDeck,
   cardOf,
   choose,
@@ -192,7 +199,8 @@ describe("meta-rule augmentations", () => {
     for (let n = 1; n <= MAX_RULES; n++) {
       let g = newGame(settings({ rules: n, players: ["Ann", "Bo"], seed: `RULES${n}` }));
       const seen: string[][] = [];
-      while (!g.over) {
+      let guard = 500;
+      while (!g.over && guard-- > 0) {
         seen[g.round - 1] = g.rules;
         expect(g.rules).toHaveLength(n);
         const effects = g.rules.map((id) => AUGMENTATIONS.find((a) => a.id === id)!.effect);
@@ -200,9 +208,17 @@ describe("meta-rule augmentations", () => {
         for (const cost of ["attack", "power"]) {
           expect(effects.filter((e) => e.kind === "strength" && e.cost === cost).length).toBeLessThanOrEqual(1);
         }
-        g = g.offer ? choose(g, g.offer[0]) : g.table.some((t) => t) ? resolve(g, g.table.findIndex((t) => t), 0) : endTurn(g);
+        // The hardest tier: a rule may close the easiest. A card the player
+        // took this round (Shared Spoils) can't be taken again.
+        const i = g.table.findIndex((t) => canTake(g, t));
+        g = g.offer
+          ? choose(g, g.offer[0])
+          : i >= 0 && picksLeft(g)
+            ? resolve(g, i, cardOf(g.table[i]!.id).tiers.length - 1)
+            : endTurn(g);
         if ((g.resolved ?? 0) > 0) g = endTurn(g);
       }
+      expect(g.over).toBe(true);
       expect(seen).toHaveLength(LENGTHS.short);
       // A new set every round: the rules of one round are discarded the next.
       for (let r = 1; r < seen.length; r++) expect(seen[r].some((id) => seen[r - 1].includes(id))).toBe(false);
@@ -351,6 +367,180 @@ describe("meta-rule augmentations", () => {
     expect(after).toEqual(before.map((p) => p + 1));
     const power = CARDS.find((c) => c.tiers[0].cost.kind === "power")!;
     expect(asPlayed(g, power)).toBe(power);
+  });
+});
+
+describe("cards that stay the round", () => {
+  const stay = (over: Partial<GameState> = {}) => {
+    const [a, b, c, d, ...deck] = perTurn;
+    const g = rigged([a, b, c, d], deck.slice(0, 12), { round: 2, ...over });
+    return { g, a, b, c, d, next: deck.slice(0, 4) };
+  };
+
+  it("Improved fairness: every player may resolve the same card once, and takes its whole treasure", () => {
+    const { g: base, a, b } = stay();
+    let g: GameState = { ...base, settings: { ...base.settings, fair: true }, table: base.table.map((t) => ({ ...t!, pile: 2 })) };
+    expect(standing(g)).toBe(true);
+    g = resolve(g, 0, 0);
+    expect(g.table[0]).toEqual({ id: a, pile: 2, took: [0] });
+    expect(g.players[0].picks[0].treasure).toBe(2);
+    // Treasure waits for the end of the round.
+    expect(g.table[1]).toEqual({ id: b, pile: 2 });
+    g = resolve(g, 0, 0);
+    expect(g.players[1].picks[0]).toMatchObject({ cardId: a, treasure: 2 });
+    expect(g.table[0]!.took).toEqual([0, 1]);
+    // Nobody resolves a card twice in a round.
+    expect(resolve({ ...g, turn: 0 }, 0, 0)).toEqual({ ...g, turn: 0 });
+  });
+
+  it("Improved fairness: the cards resolved go when the round ends; the others gain a round's treasure", () => {
+    const { g: base, a, b, c, d, next } = stay();
+    let g: GameState = { ...base, settings: { ...base.settings, fair: true } };
+    g = resolve(g, 0, 0);
+    g = resolve(g, 0, 0);
+    g = resolve(g, 1, 0);
+    expect(g.round).toBe(3);
+    expect(g.discard).toEqual(expect.arrayContaining([a, b]));
+    expect(g.table.map((t) => t?.id)).toEqual([next[0], next[1], c, d]);
+    // A per-turn card that waited the whole round: once per player.
+    expect(g.table.slice(2).map((t) => t!.pile)).toEqual([3, 3]);
+    expect(g.table.every((t) => !t!.took)).toBe(true);
+  });
+
+  it("Improved fairness: no ramp in the first round, and no Shared Spoils in the rule deck", () => {
+    const fair = newGame(settings({ fair: true, mode: "clash", slots: 6, rules: 0 }));
+    expect(fair.table).toHaveLength(6);
+    expect(newGame(settings({ fair: true, rules: 1 })).ruleDeck).not.toContain("rule:shared-spoils");
+    expect(newGame(settings({ rules: 1 })).ruleDeck.length).toBe(AUGMENTATIONS.length - 1);
+    expect(newGame(settings({ mode: "clash", slots: 6, rules: 0 })).table).toHaveLength(3);
+    // Coop ignores the setting.
+    expect(standing({ ...fair, settings: { ...fair.settings, mode: "coop" } })).toBe(false);
+  });
+
+  it("Shared Spoils: cards stay for the round it is in play", () => {
+    const { g: base, a } = stay({ rules: ["rule:shared-spoils"] });
+    const g = resolve(base, 0, 0);
+    expect(g.table[0]).toMatchObject({ id: a, took: [0] });
+    expect(g.turn).toBe(1);
+  });
+
+  it("Forced March still gives a second, different card", () => {
+    const { g: base } = stay({ rules: ["rule:shared-spoils", "rule:extra-card"] });
+    let g = resolve(base, 0, 0);
+    expect(g.turn).toBe(0);
+    expect(resolve(g, 0, 0)).toBe(g);
+    g = resolve(g, 1, 0);
+    expect(g.turn).toBe(1);
+    expect(g.table.slice(0, 2).map((t) => t!.took)).toEqual([[0], [0]]);
+  });
+});
+
+describe("rules on rewards by cost, Stack tokens and closed tiers", () => {
+  const three = (kind: string) =>
+    CARDS.find((c) => c.tiers.length === 3 && c.modes.includes("clash") && c.tiers.every((t) => t.cost.kind === kind))!;
+  const on = (c: (typeof CARDS)[number], rules: string[]) =>
+    rigged([c.id, ...perTurn.filter((id) => id !== c.id).slice(0, 3)], perTurn.slice(10, 16), { rules });
+
+  it("double every tier of the cards with that cost, the hardest too, and never the treasure", () => {
+    const c = three("attack");
+    const g = on(c, ["rule:attack-double"]);
+    expect(doubledTiers(g, c)).toEqual([0, 1, 2]);
+    expect(doubledTiers(g, three("power"))).toEqual([]);
+    const piled = { ...g, table: g.table.map((t, i) => (i === 0 ? { ...t!, pile: 3 } : t)) };
+    const p = resolve(piled, 0, 2).players[0];
+    expect(p.picks[0]).toMatchObject({ doubled: true, treasure: 3 });
+    // With Hero's Blessing too, a tier is still done twice, not 4 times.
+    expect(doubledTiers({ ...g, rules: ["rule:attack-double", "rule:medium-double"] }, c)).toEqual([0, 1, 2]);
+  });
+
+  it("halve every amount, rounded down but at least 1, on the card and in the tally", () => {
+    const c = CARDS.find(
+      (x) =>
+        x.tiers[0].cost.kind === "pay" &&
+        x.modes.includes("clash") &&
+        x.tiers.some((t) => t.reward.some((r) => r.kind === "resource" && r.n >= 3)),
+    )!;
+    const g = on(c, ["rule:pay-half"]);
+    const played = asPlayed(g, c);
+    c.tiers.forEach((t, i) =>
+      t.reward.forEach((r, k) => {
+        const h = played.tiers[i].reward[k];
+        if (r.kind === "resource" && h.kind === "resource") expect(h.n).toBe(Math.max(1, Math.floor(r.n / 2)));
+      }),
+    );
+    const tier = c.tiers.findIndex((t) => t.reward.some((r) => r.kind === "resource" && r.n >= 3));
+    const p = resolve(g, 0, tier).players[0];
+    expect(p.picks[0].half).toBe(true);
+    expect(pickReward(p.picks[0])).toEqual(played.tiers[tier].reward);
+    expect(cardMods(g, c).half.every(Boolean)).toBe(true);
+  });
+
+  it("never halve a 1, and never put halving and doubling of the same cards in play together", () => {
+    const g = rigged(perTurn.slice(0, 4), [], { rules: ["rule:combat-half"] });
+    const fight = CARDS.find((c) => c.tiers[0].cost.kind === "combat" && c.tiers[0].reward.some((r) => r.kind === "exp" && r.n === 1));
+    if (fight) {
+      const exp = asPlayed(g, fight).tiers[0].reward.find((r) => r.kind === "exp");
+      expect(exp).toMatchObject({ n: 1 });
+    }
+    for (let n = 1; n <= MAX_RULES; n++) {
+      let s = newGame(settings({ rules: 4, seed: `CLASH${n}` }));
+      for (let r = 0; r < 12 && !s.over; r++) {
+        const fx = s.rules.map((id) => AUGMENTATIONS.find((a) => a.id === id)!.effect);
+        const costs = fx.flatMap((e) => (e.kind === "costReward" ? [e.cost] : []));
+        expect(new Set(costs).size).toBe(costs.length);
+        expect(fx.filter((e) => e.kind === "combatStack").length).toBeLessThanOrEqual(1);
+        expect(fx.some((e) => e.kind === "closeTier") && fx.some((e) => e.kind === "tier" && e.tier === 0)).toBe(false);
+        s = { ...s, turn: (s.first + s.players.length - 1) % s.players.length };
+        s = endTurn({ ...s, resolved: 1 });
+      }
+    }
+  });
+
+  it("give every tier of a Combat card Stack tokens, on any unit", () => {
+    const fight = CARDS.find((c) => c.tiers.length === 3 && c.tiers[0].cost.kind === "combat")!;
+    const g = on(fight, ["rule:combat-stack-2"]);
+    for (const t of asPlayed(g, fight).tiers) expect(t.reward.at(-1)).toEqual({ kind: "stack", tier: "any", n: 2 });
+    expect(asPlayed(g, three("attack"))).toBe(three("attack"));
+    const p = resolve(g, 0, 1).players[0];
+    expect(p.picks[0].stack).toBe(2);
+    expect(rewardTally(p).find((l) => l.key === "stack")?.n).toBeGreaterThanOrEqual(2);
+  });
+
+  it("Trial by Fire closes the easiest tier: it can't be resolved, a harder one can", () => {
+    const c = three("attack");
+    const g = on(c, ["rule:close-tier"]);
+    expect(closedTiers(g, c)).toEqual([0]);
+    expect(cardMods(g, c).closed).toEqual([true, false, false]);
+    expect(resolve(g, 0, 0)).toBe(g);
+    expect(resolve(g, 0, 1).players[0].picks[0].tier).toBe(1);
+    expect(resolve(g, 0, null).players[0].picks[0].tier).toBe(null);
+  });
+});
+
+describe("what the rules change, shown on the cards", () => {
+  it("marks lowered and raised costs, doubled rewards and faster treasure", () => {
+    const attack = CARDS.find((c) => c.tiers.every((t) => t.cost.kind === "attack" && t.cost.power > 1))!;
+    const g = rigged(perTurn.slice(0, 4), [], { rules: ["rule:attack-1"] });
+    expect(cardMods(g, attack).cost).toEqual([-1, -1, -1]);
+    expect(cardMods({ ...g, rules: ["rule:attack+1"] }, attack).cost).toEqual([1, 1, 1]);
+    expect(cardMods({ ...g, rules: [] }, attack)).toEqual({
+      cost: [0, 0, 0],
+      rich: [false, false, false],
+      half: [false, false, false],
+      bonus: [false, false, false],
+      closed: [false, false, false],
+      treasure: false,
+    });
+    const gold = CARDS.find((c) => c.tiers[0].reward.some((r) => r.kind === "resource" && r.res === "gold"))!;
+    expect(cardMods({ ...g, rules: ["rule:double-gold"] }, gold).rich[0]).toBe(true);
+    const golden = CARDS.find((c) => c.treasure.reward.kind === "resource" && c.treasure.reward.res === "gold")!;
+    expect(cardMods({ ...g, rules: ["rule:rich-gold"] }, golden).treasure).toBe(true);
+  });
+
+  it("marks the slots a rule added", () => {
+    const g = rigged(perTurn.slice(0, 6), [], { rules: ["rule:slots+2"], round: 2 });
+    expect(g.table.map((_, i) => extraSlot(g, i))).toEqual([false, false, false, false, true, true]);
+    expect(extraSlot({ ...g, rules: ["rule:slots-1"] }, 4)).toBe(false);
   });
 });
 

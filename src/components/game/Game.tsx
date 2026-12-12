@@ -70,6 +70,7 @@ export default function Game({ costHelp }: { costHelp: CostHelp }) {
       onEdit={(next) => setGame(next)}
       costHelp={costHelp}
       extraHelp={extraHelp}
+      onExtraHelp={toggleHelp}
       canUndo={history.length > 0}
       onUndo={() => {
         setGame(history[history.length - 1]);

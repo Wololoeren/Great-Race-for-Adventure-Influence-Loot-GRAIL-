@@ -17,9 +17,13 @@ import {
   TIER,
   allowance,
   asPlayed,
+  canTake,
+  cardMods,
   cardOf,
   choose,
+  closedTiers,
   doubledTiers,
+  extraSlot,
   endTurn,
   freePicks,
   midTurn,
@@ -29,8 +33,10 @@ import {
   rounds,
   rulesOf,
   slotCount,
+  standing,
   stealTargets,
   tableCards,
+  takeable,
   type GameState,
   type Player,
 } from "@/game/engine";
@@ -46,6 +52,7 @@ export default function PlayTable({
   onLeave,
   costHelp,
   extraHelp,
+  onExtraHelp,
 }: {
   game: GameState;
   /** A move was made: the game moves on to `next`. */
@@ -54,6 +61,7 @@ export default function PlayTable({
   costHelp: CostHelp;
   /** Extra help is on: after every card, the steps to do at the table. */
   extraHelp: boolean;
+  onExtraHelp: (on: boolean) => void;
   /** Something was written down (the score table): saved, but not a move to undo. */
   onEdit: (next: GameState) => void;
   canUndo: boolean;
@@ -67,6 +75,10 @@ export default function PlayTable({
   const player = game.players[game.turn];
   const mid = midTurn(game);
   const cards = tableCards(game).length;
+  // Cards the player may still pick: while cards stay the round, not the
+  // ones they already resolved.
+  const open = takeable(game).length;
+  const stays = standing(game);
   const empty = game.table.length - cards;
   const seats = game.players.length;
   const played = playedThisRound(game);
@@ -95,7 +107,7 @@ export default function PlayTable({
                 ? "fills the Table"
                 : !mid
                   ? "to pick"
-                  : canPick && cards > 0
+                  : canPick && open > 0
                     ? "may pick another"
                     : goldenLeft
                       ? "may use a golden card"
@@ -117,7 +129,20 @@ export default function PlayTable({
               {rules.length === 1 ? "Rule" : "Rules"}: {rules.map((r) => r.name).join(" · ")}
             </a>
           )}
+          {game.settings.fair && !isCoop(game) && (
+            <span className="hudChip hudFair" title="Cards stay the round: each player may resolve each card once">
+              Improved fairness
+            </span>
+          )}
           <span className="hudTools">
+            <button
+              className="chip"
+              aria-pressed={extraHelp}
+              title="Extra help: after every card you resolve, what to do at the table, step by step"
+              onClick={() => onExtraHelp(!extraHelp)}
+            >
+              Extra help: {extraHelp ? "On" : "Off"}
+            </button>
             <button className="chip" onClick={onUndo} disabled={!canUndo}>
               ↶ Undo
             </button>
@@ -155,28 +180,53 @@ export default function PlayTable({
                 );
               }
               const c = cardOf(t.id);
+              const mine = !canTake(game, t);
+              const can = canPick && !mine;
+              const extra = extraSlot(game, i);
               return (
                 <div
                   key={`${t.id}-${i}`}
-                  className={`tableSlot${canPick ? "" : " inert"}${mid && !canPick ? " spent" : ""}`}
+                  className={`tableSlot${can ? "" : " inert"}${(mid && !canPick) || mine ? " spent" : ""}${
+                    extra ? " extraSlot" : ""
+                  }`}
                   role="button"
-                  tabIndex={canPick ? 0 : -1}
-                  aria-disabled={!canPick}
+                  tabIndex={can ? 0 : -1}
+                  aria-disabled={!can}
                   aria-label={
-                    canPick
+                    can
                       ? `Pick ${c.name}${t.pile ? `, ${t.pile} treasure on it` : ""}`
-                      : `${c.name}, you have resolved your card this turn`
+                      : mine
+                        ? `${c.name}, you have resolved it this round`
+                        : `${c.name}, you have resolved your card this turn`
                   }
-                  onClick={() => canPick && setFocus(i)}
+                  onClick={() => can && setFocus(i)}
                   onKeyDown={(e) => {
-                    if (canPick && (e.key === "Enter" || e.key === " ")) {
+                    if (can && (e.key === "Enter" || e.key === " ")) {
                       e.preventDefault();
                       setFocus(i);
                     }
                   }}
                 >
-                  <AdventureCard card={asPlayed(game, c)} pile={t.pile} doubled={doubledTiers(game, c)} />
+                  <AdventureCard
+                    card={asPlayed(game, c)}
+                    pile={t.pile}
+                    doubled={doubledTiers(game, c)}
+                    mods={cardMods(game, c)}
+                  />
                   <HelpButton name={c.name} onOpen={() => setHelp({ kind: "table", index: i })} />
+                  {(extra || (t.took?.length ?? 0) > 0) && (
+                    <span className="slotTags">
+                      {extra && <span className="slotTag extraTag">Extra card</span>}
+                      {(t.took?.length ?? 0) > 0 && (
+                        <span className="slotTag tookTag" title="Resolved this round by">
+                          {mine ? "You took it" : "Taken by"}
+                          {t.took!.map((p) => (
+                            <span key={p} className="playerDot" data-seat={p} aria-label={game.players[p].name} />
+                          ))}
+                        </span>
+                      )}
+                    </span>
+                  )}
                 </div>
               );
             })}
@@ -196,7 +246,7 @@ export default function PlayTable({
             <p>
               <RichText
                 text={
-                  !canPick || cards === 0
+                  !canPick || open === 0
                     ? `${player.name} may still use a golden card, or end the turn.`
                     : (freePicks(game) > 0
                         ? `${player.name} may pick another card from the Table, for the card draw reward${
@@ -217,6 +267,7 @@ export default function PlayTable({
 
         <p className="boardCaption">
           {cards} cards on the Table
+          {stays && " · they stay until the round ends"}
           {empty > 0
             ? `, ${empty} empty for the next player to fill`
             : cards !== slotCount(game) && `, settling to ${slotCount(game)}`}{" "}
@@ -350,6 +401,7 @@ function Focus({
             card={asPlayed(game, c)}
             pile={t.pile}
             doubled={doubledTiers(game, c)}
+            mods={cardMods(game, c)}
             onTier={pickTier}
             picked={stealing}
           />
@@ -369,11 +421,13 @@ function Focus({
           </button>
           <div className="focusResolve" role="group" aria-label="Resolve">
             <span>Resolve</span>
-            {c.tiers.map((_, i) => (
-              <button key={i} className="btnResolve" aria-pressed={stealing === i} onClick={() => pickTier(i)}>
-                {c.tiers.length > 1 ? rowName(c, i) : "Done"}
-              </button>
-            ))}
+            {c.tiers.map((_, i) =>
+              closedTiers(game, c).includes(i) ? null : (
+                <button key={i} className="btnResolve" aria-pressed={stealing === i} onClick={() => pickTier(i)}>
+                  {c.tiers.length > 1 ? rowName(c, i) : "Done"}
+                </button>
+              ),
+            )}
             <button className="btnResolve failed" onClick={() => onResolve(null)}>
               Failed
             </button>
@@ -410,7 +464,10 @@ function Focus({
         )}
         <p className="setupHint">
           Decline puts the card back. Resolve gives the tier&apos;s reward in the order written, 1 experience,
-          and the treasure last, then discards the card; the next player fills its slot.
+          and the treasure last,{" "}
+          {standing(game)
+            ? "and the card stays on the Table, treasure and all, for the other players until the round ends."
+            : "then discards the card; the next player fills its slot."}
         </p>
       </div>
     </div>

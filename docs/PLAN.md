@@ -180,15 +180,18 @@ the engine understands, not free text:
 
 Durations: `instant | untilEndOfRound | untilEndOfWeek | permanent`.
 
-**Built so far** (`src/cards/augmentations.ts`): 21 rule cards in a deck of
+**Built so far** (`src/cards/augmentations.ts`): 35 rule cards in a deck of
 their own; 1 to 4 (chosen at setup) are drawn at the start of every round
 and add up, never two that clash. Table size +1/+2/+3 and −1/−2 (2–7
 cards from the standard 4), double gold, building material, valuable or
 card treasure, double gold, building material or valuable rewards, double the
 easiest or middle tier, Attack or Power strength costs ±1, Winds of Change
-(replace the whole Table at the end of the round), Seer's Choice
-(draw 2 per empty slot, place 1) and Forced March (pay to resolve a second
-card).
+(replace the whole Table at the end of the round), Shared Spoils (cards stay
+the round, once per player), Seer's Choice
+(draw 2 per empty slot, place 1), Forced March (pay to resolve a second
+card), bonus Stack tokens on Combat cards, Trial by Fire (the easiest tier
+closed), and double or halve the rewards of Combat, Attack, Defense, Power
+or Pay cards.
 
 ### 3.5 Mode-exclusive cards
 Every card has `modes: ["clash", "coop"]`, and the app filters by it.
@@ -201,7 +204,7 @@ Every card has `modes: ["clash", "coop"]`, and the app filters by it.
 ### 3.6 Endgames (your four variants)
 | Mode | Endgame | What the app does |
 |---|---|---|
-| Clash | **Tournament, then victory points** | Seeds at random; a knockout for 4 or 8 players, a ring (everybody fights twice) for the rest; records winners, 2 VP per battle won, then the score table. Most VP wins. |
+| Clash | **Tournament, then victory points** | Seeds at random; a knockout for 4 or 8 players, a ring (everybody fights twice) for the rest; records winners, 6 VP per battle won, then the score table. Most VP wins. |
 | Coop | **Victory points** | The party gathers (rounds − 3) × players ÷ 2 VP (cards + the Altar of Renown golden card) to unlock the final battle. |
 | Coop | **Final battle: the Neutral Horde** | A golden card: a stack of neutral units (VII/VI fights of the hardest difficulty, alternating per player). Pay 1/2/3 :valuable: to fight 5/4/3 of them; empty the stack to win. |
 
@@ -351,6 +354,8 @@ into `catalogue.ts`.
 - [x] The rule in play for the first 15 MRAs (tests per kind).
 - [x] The next player fills the Table; Seer's Choice (draw 2, place 1) and Forced March (pay to resolve a second card): 17 MRAs.
 - [x] Double gold, building material or valuable rewards, and Winds of Change (replace the Table at the end of the round): 21 MRAs.
+- [x] Shared Spoils and the Clash setting Improved fairness: cards stay the round, each player resolves each card once: 22 MRAs.
+- [x] Bonus Stack tokens on Combat cards (+1, +2), Trial by Fire (close the easiest tier), and double or halve the rewards of Combat, Attack, Defense, Power or Pay cards: 35 MRAs.
 - [ ] MRA executor for the rest of §3.4, with durations (tests per op).
 - [x] Undo, save and resume in this browser (localStorage).
 - [ ] A share code, to move a game to another device.

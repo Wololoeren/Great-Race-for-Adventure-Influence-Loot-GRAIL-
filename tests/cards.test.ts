@@ -287,7 +287,7 @@ describe("balance", () => {
     }
   });
 
-  it("gives at most 1 Morale card of each kind, since a second one is lost", () => {
+  it("gives at most 1 Morale token of each kind, since you may only hold one", () => {
     for (const { card, tier, i } of tiers) {
       for (const r of tier.reward) if (r.kind === "morale") expect(r.n, label(card.name, i)).toBe(1);
     }

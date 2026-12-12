@@ -160,9 +160,11 @@ export function rewardText(r: Reward): string {
       return `Find ${r.stacked ? "Stacked " : ""}${u.name} ${UNIT(u.tier)}, recruit ${price}`;
     }
     case "stack":
-      return `Put ${r.n === 1 ? "a Stack token" : `${r.n} Stack tokens`} on ${an(r.tier)} ${UNIT(r.tier)}${
-        r.orAzure ? " or :azure:" : ""
-      } unit in your army`;
+      return r.tier === "any"
+        ? `Put ${r.n === 1 ? "a Stack token" : `${r.n} Stack tokens`} on any unit in your army`
+        : `Put ${r.n === 1 ? "a Stack token" : `${r.n} Stack tokens`} on ${an(r.tier)} ${UNIT(r.tier)}${
+            r.orAzure ? " or :azure:" : ""
+          } unit in your army`;
     case "empowered":
       return (r.n ?? 1) === 1 ? "Empowered Ability token :skill:" : `${r.n} Empowered Ability tokens :skill:`;
     case "statistic":

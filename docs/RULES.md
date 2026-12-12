@@ -140,7 +140,7 @@ The app shows whose turn it is.
    until the next player's turn. A failed card gives the treasure but no
    reward and no experience.
 6. **Act.** At any time during your turn you may build in your Town, recruit
-   units, play cards from your hand, use Morale cards and resolve level-ups,
+   units, play cards from your hand, spend your Morale token and resolve level-ups,
    as in a normal game.
 7. **End your turn.** When you have nothing left to do, the app moves on:
    every card left on the Table gains its treasure and the next player's
@@ -182,7 +182,7 @@ change its size while they are in play.
 with 3. Each player after the first fills it up to one card more: in the
 first round of a 6-card game, the first player picks from 3, the second
 from 4, the third from 5, and from then on everybody sees 6. The first
-players can't skim the best of a full Table before the others get a turn.
+players can't skim the best of a full Table before the others get a turn. With [Improved fairness](#clash) or Shared Spoils the Table starts full.
 
 > **Proposed:** 4 cards in Clash for any number of players. Try 3 for a lean
 > game, or 5 or 6 for a rich one.
@@ -352,7 +352,7 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | Experience | Move up the experience track; level up as normal. |
 | Search | Search (*n*) the Artifact, Spell or Ability deck: draw *n* cards, take 1 into your hand and put the rest on that deck's discard pile, in any order you like. A count in front repeats only that Search: "2× Search (5)" is two Searches of 5, not the whole tier twice. |
 | Card draw | Draw cards from your Might & Magic deck. |
-| Morale | Draw 1 card from the Positive :morale: or Negative :morale_negative: Morale deck. A reward never gives more than 1. |
+| Morale | Gain Morale (a Positive :morale: Morale token) or lose it (a Negative :morale_negative: one), as in the rulebook. A reward never gives more than 1. |
 | Discard pile | Search (3) your discard pile: look at 3 cards of it, take 1 into your hand and put the others back. Some rewards search more than once. |
 | Pick another card | Pick and resolve another card from the Table this turn, paying its cost as usual. Every tier whose only reward is cards from your deck (draws, searches of your discard pile) gives it, so you can play the cards you drew this turn; so does one choice of the Waystation. |
 | Recruit | Recruit :recruit: or reinforce :reinforce: one of your faction's units of the tier shown, at half price or for free. |
@@ -408,11 +408,22 @@ leaves your army.
 certain Hero levels. Spent tokens come back at the start of every round, up
 to the number your Hero has; no card gives them back.
 
-**Morale.** Use a Positive Morale card as in a normal game: draw cards, or
-discard cards and draw as many. Negative Morale cards are the price some
-rich rewards ask. Your morale is Positive, neutral or Negative, so a second
-Positive Morale card on top of the first is lost: it only counts when it
-cancels a Negative one. That is why a reward gives at most 1 Morale card.
+**Morale.** GRAIL plays Morale with the **Morale tokens**, as the rulebook
+does. When a reward gives :morale: Morale, take a Positive Morale token; if
+you have a Negative one, discard it instead. You may only have one Positive
+token (if you are about to gain a second, you may spend the first one
+before). Spend it at any time to draw a card, to discard any number of cards
+and draw as many, or to reroll a die you threw.
+
+:morale_negative: is the price some rich rewards ask: you lose Morale.
+Discard your Positive token if you have one; otherwise take a Negative
+token. With a second Negative token you must instead discard your hand of
+cards the next time you end your turn. Since you only ever hold one token,
+a reward gives at most 1 Morale.
+
+> **Opt in:** if your group likes the Morale cards, play with them instead
+> of the tokens, as the rulebook allows: draw a Positive or Negative Morale
+> card wherever GRAIL gives or takes Morale.
 
 **Trading Post.** During the rest of your turn you may:
 
@@ -481,7 +492,9 @@ the round ends.
 
 Rules in play add up: two of them both apply. Two rules that would cancel
 out or blur each other are never in play together: at most one Table size
-card, one Attack strength card and one Power strength card. A rule is never
+card, one Attack strength card, one Power strength card and one Stack token
+card; never a rule that doubles and one that halves the same cards; and
+never Trial by Fire with Fortune's Favour. A rule is never
 in play two rounds running. When the rule deck runs out, the app shuffles
 its discard pile into a new one.
 
@@ -497,6 +510,11 @@ its discard pile into a new one.
 | Fortified Garrisons, Battle Cry | Every :attack: Attack strength cost is 1 higher, or 1 lower. |
 | Magic Ward, Ley Lines | Every :empower: Power strength cost is 1 higher, or 1 lower. |
 | Winds of Change | At the end of the round, replace all cards on the Table. The treasure on them is lost. |
+| Shared Spoils | Cards stay on the Table until the round ends. Each player may resolve each card once, and takes its treasure in full. |
+| Veteran Ranks, Legion's Muster | Every tier of a Combat card (a fight) also gives 1 or 2 Stack tokens, on any unit in your army. |
+| Trial by Fire | The easiest tier of every card is closed: resolve a harder tier, or fail. |
+| Spoils of War, Bloodlust, Stalwart Hearts, Arcane Surge, Merchant's Boon | The reward of every Combat, :attack: Attack strength, Defense strength, :empower: Power strength or :pay: Pay card is doubled: do it twice. Not the treasure. |
+| Scorched Earth, Battle Fatigue, Broken Shields, Mana Drought, Heavy Tariffs | The reward of every Combat, :attack: Attack strength, Defense strength, :empower: Power strength or :pay: Pay card is halved: every amount, rounded down but at least 1. Not the treasure. |
 | Seer's Choice | When you fill the Table, draw 2 cards for each empty slot: place one and discard the other. |
 | Forced March | Once per turn, you may pay 5 :gold:, 1 :valuable: or 3 :building: to resolve 1 more card. |
 
@@ -508,6 +526,18 @@ Table holds between 2 and 7 cards.
 one card, every slot you empty stays empty: the next player fills them all
 at the start of their turn. Per-turn treasure still comes once per turn.
 
+**Cards that stay.** Shared Spoils plays the round as
+[Improved fairness](#clash) does: nobody takes a card off the Table, every
+player may resolve each card once, and the cards resolved are discarded when
+the round ends.
+
+**What the rules change, on the cards.** The app lights up what a rule
+changed: a lowered strength cost glows green (▼), a raised one red (▲), a
+doubled reward or treasure shimmers gold, a halved reward glows red (½),
+bonus Stack tokens glow teal, a doubled tier glows blue, a closed tier is
+struck through, and a card in a slot a rule added glows blue with an
+*Extra card* tag.
+
 **Replacing the Table.** Winds of Change comes after the last player's turn
 of the round. Every card still on the Table is discarded, and the first
 player of the next round fills the whole Table from the deck, under that
@@ -515,8 +545,25 @@ round's rules. Nothing is replaced after the last round.
 
 **Doubled tiers.** Fortune's Favour and Hero's Blessing never double the
 hardest tier. With both in play, the easiest and middle tiers are both
-doubled. The app marks the doubled tiers ×2, and shows the changed strength
-costs on the cards themselves.
+doubled. The rules that double the cards of one cost (Spoils of War and the
+others) double every tier of those cards, the hardest too. A tier is done
+twice at most, however many rules double it. The app marks the doubled tiers
+×2, and shows the changed strength costs on the cards themselves.
+
+**Halved rewards.** Scorched Earth and the others halve every amount on the
+cards of their cost: resources, experience, victory points, cards drawn,
+Searches, Stack tokens, dice, income steps and so on, each rounded down but
+never below 1. Rewards without an amount (recruiting a unit, a Trading Post
+visit), steals and negative Morale stay as they are. The cards on the Table
+show the halved amounts, marked ½.
+
+**Bonus Stack tokens.** Veteran Ranks and Legion's Muster add their Stack
+tokens to the reward of every tier of a Combat card, so a doubled tier gives
+them twice. Put them on any unit in your army.
+
+**Closed tiers.** Under Trial by Fire the easiest tier of every three-tier
+card is struck through: you can't resolve it, only a harder tier, or fail.
+Cards with fewer tiers are not touched.
 
 **Doubled resources.** King's Bounty, Masons' Guild and Jeweller's Eye
 double the amounts a card gives as a reward, at every tier. The cards on
@@ -536,6 +583,21 @@ all.
 Every Hero for themselves. If you choose, the [steal cards](#steal-cards)
 join the deck: they take resources from other players.
 
+**Improved fairness.** For highly competitive games, choose Improved
+fairness at setup. Cards stay on the Table until the round ends, so every
+player sees the same cards and may resolve the same card, **once each**:
+
+- Resolving a card does not take it off the Table. Every player who
+  resolves it takes its whole treasure pile.
+- Treasure does not grow during the round. When the round ends, the cards
+  nobody resolved gain a whole round's treasure (a per-turn card gains once
+  for every player).
+- When the round ends, the cards resolved that round are discarded, and the
+  first player of the next round fills their slots.
+- The Table starts full: no first-round ramp.
+- The Shared Spoils rule card is left out of the rule deck, as it would
+  change nothing.
+
 ### Coop
 
 All Heroes together against the neutrals: gather victory points as a party,
@@ -547,7 +609,7 @@ then win the final battle (see [Coop](#coop-gather-renown-then-win-the-final-bat
 
 Clash has one way to win: **the most victory points**. After the last
 round, the Heroes fight a tournament of one-on-one battles, and every
-battle won is worth **2 victory points**. Then everybody scores (see
+battle won is worth **6 victory points**. Then everybody scores (see
 [Victory points](#victory-points)).
 
 The app shows the tournament before the score table: the seeds (drawn at
@@ -573,7 +635,7 @@ battle, not only the first.
 they were before it: the winner goes on to the next battle with their whole
 army as it was.
 
-> **Proposed:** 2 victory points per battle won, and the ring for player
+> **Proposed:** 6 victory points per battle won, and the ring for player
 > counts without a full bracket. To be balanced in playtests.
 
 ### Coop: gather renown, then win the final battle
@@ -721,13 +783,12 @@ table. Fill in each player's numbers; the app adds up the points:
 | Category | Points |
 |---|---|
 | Victory point cards | The points on the cards you resolved (the app fills this in). |
-| Tournament battles won | 2 points per battle (Clash; the app fills this in). |
+| Tournament battles won | 6 points per battle (Clash; the app fills this in). |
 | Hero level | 1 point per level. |
 | Town | 1 point per building in your Town. |
 | Most :gold: earned | 1 point. |
 | Most :building: earned | 1 point. |
 | Most :valuable: earned | 1 point. |
-| Most cards gained from adventure cards | 1 point. |
 | Most :gold: held at the end | 1 point. |
 | Most :building: held at the end | 1 point. |
 | Most :valuable: held at the end | 1 point. |
@@ -736,8 +797,7 @@ table. Fill in each player's numbers; the app adds up the points:
 rewards and the treasure piled on them, not your income. The app adds up
 each player's treasure and the rewards of every tier they resolved, and
 fills in the *earned* rows from them; add what dice rolled, which it cannot
-know. *Cards gained from adventure cards* are the Artifact,
-Spell, Ability and Might & Magic cards an adventure card gave you. For a
+know. For a
 *most* row, every tied player scores the point; nobody scores it if nobody
 has any.
 
@@ -761,8 +821,8 @@ has any.
 | :resource: | Resource die | Roll a Resource die and resolve it. |
 | :might: | Might | A might Hero, or a might effect. |
 | :magic: | Magic | A magic Hero, or a magic effect. |
-| :morale: | Positive Morale | Draw from the Positive Morale deck. |
-| :morale_negative: | Negative Morale | Draw from the Negative Morale deck. |
+| :morale: | Positive Morale | Gain Morale: take a Positive Morale token. |
+| :morale_negative: | Negative Morale | Lose Morale: discard your Positive token, or take a Negative one. |
 | :bronze: | Bronze unit | A bronze unit: the weakest tier. |
 | :silver: | Silver unit | A silver unit. |
 | :golden: | Golden unit | A golden unit. |

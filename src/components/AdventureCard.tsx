@@ -16,6 +16,7 @@ import {
   treasureText,
 } from "@/cards/text";
 import type { Card } from "@/cards/types";
+import type { CardMods } from "@/game/engine";
 
 /**
  * A GRAIL adventure card, drawn from the card model (src/cards).
@@ -49,6 +50,7 @@ export default function AdventureCard({
   onTier,
   picked,
   golden,
+  mods,
 }: {
   card: Card;
   /** Treasure piled up on the card while it waited: shown on the coin. */
@@ -60,6 +62,8 @@ export default function AdventureCard({
   onTier?: (tier: number) => void;
   /** The tier picked so far, highlighted. */
   picked?: number | null;
+  /** What the rules in play change on the card: those parts glow. */
+  mods?: CardMods;
   /** A Coop golden card drawn as a card: its family line, its reward text
    * (the same on every tier; without it, each tier's own) and the line
    * under the tiers in place of the treasure. */
@@ -71,7 +75,7 @@ export default function AdventureCard({
   const per = card.treasure.per;
   return (
     <article
-      className={`gameCard adventureCard ${TONE[first.kind]}${golden ? " goldenCard" : ""}`}
+      className={`gameCard adventureCard ${TONE[first.kind]}${golden ? " goldenCard" : " silverCard"}`}
       style={{ "--tilt": `${tilt}deg` } as CSSProperties}
       aria-label={card.name}
     >
@@ -93,27 +97,44 @@ export default function AdventureCard({
               <li
                 key={i}
                 className={
-                  [doubled?.includes(i) && "acDoubled", onTier && "acPick", picked === i && "acPicked"]
+                  [
+                    doubled?.includes(i) && "acDoubled",
+                    onTier && !mods?.closed[i] && "acPick",
+                    picked === i && "acPicked",
+                    mods?.closed[i] && "acClosed",
+                  ]
                     .filter(Boolean)
                     .join(" ") || undefined
                 }
-                {...(onTier && {
-                  role: "button",
-                  tabIndex: 0,
-                  "aria-label": `Resolve ${rowName(card, i)}`,
-                  onClick: () => onTier(i),
-                  onKeyDown: (e: KeyboardEvent) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onTier(i);
-                    }
-                  },
-                })}
+                {...(onTier &&
+                  !mods?.closed[i] && {
+                    role: "button",
+                    tabIndex: 0,
+                    "aria-label": `Resolve ${rowName(card, i)}`,
+                    onClick: () => onTier(i),
+                    onKeyDown: (e: KeyboardEvent) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onTier(i);
+                      }
+                    },
+                  })}
               >
-                <span className="acCost" title={costText(t.cost).replace(/:[a-z_]+:/g, "").trim()}>
+                <span
+                  className={`acCost${mods?.cost[i] ? (mods.cost[i] < 0 ? " modDown" : " modUp") : ""}`}
+                  title={costText(t.cost).replace(/:[a-z_]+:/g, "").trim()}
+                >
                   <RichText text={costChip(t.cost)} />
                 </span>
-                <span>
+                <span
+                  className={
+                    [mods?.rich[i] && "modRich", mods?.half[i] && "modPoor", mods?.bonus[i] && "modBonus"]
+                      .filter(Boolean)
+                      .join(" ") || undefined
+                  }
+                >
+                  {mods?.closed[i] && <b className="acClosedTag">Closed</b>}
+                  {mods?.half[i] && <b className="acHalf">½</b>}
                   {doubled?.includes(i) && <b className="acDouble">×2</b>}
                   <RichText text={golden?.reward ?? rewardsText(t.reward)} />
                 </span>
@@ -125,7 +146,7 @@ export default function AdventureCard({
               <RichText text={golden.footer} />
             </p>
           ) : (
-            <p className="acTreasure" title={`Gained for every ${per} this card waits on the Table`}>
+            <p className={`acTreasure${mods?.treasure ? " modRich" : ""}`} title={`Gained for every ${per} this card waits on the Table`}>
               <span>Treasure</span> <RichText text={treasureText(card.treasure)} />
             </p>
           )}

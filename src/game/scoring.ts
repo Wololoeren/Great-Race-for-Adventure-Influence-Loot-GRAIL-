@@ -1,5 +1,5 @@
 import type { Resource } from "@/cards/types";
-import { cardOf, type GameState } from "./engine";
+import { pickReward, type GameState } from "./engine";
 import { rewardTally } from "./tally";
 import { BATTLE_VP, wins } from "./tournament";
 
@@ -19,7 +19,6 @@ export type ScoreKey =
   | "goldEarned"
   | "buildingEarned"
   | "valuableEarned"
-  | "cardsGained"
   | "goldHeld"
   | "buildingHeld"
   | "valuableHeld";
@@ -42,7 +41,6 @@ export const SCORE_ROWS: ScoreRow[] = [
   { key: "goldEarned", label: "Most :gold: earned", kind: "most" },
   { key: "buildingEarned", label: "Most :building: earned", kind: "most" },
   { key: "valuableEarned", label: "Most :valuable: earned", kind: "most" },
-  { key: "cardsGained", label: "Most cards gained from adventure cards", kind: "most" },
   { key: "goldHeld", label: "Most :gold: held at the end", kind: "most" },
   { key: "buildingHeld", label: "Most :building: held at the end", kind: "most" },
   { key: "valuableHeld", label: "Most :valuable: held at the end", kind: "most" },
@@ -58,7 +56,7 @@ export function vpFromCards(state: GameState): number[] {
   return state.players.map((p) =>
     p.picks.reduce((sum, pick) => {
       if (pick.tier === null) return sum;
-      const vp = cardOf(pick.cardId).tiers[pick.tier].reward.reduce((n, r) => n + (r.kind === "vp" ? r.n : 0), 0);
+      const vp = pickReward(pick).reduce((n, r) => n + (r.kind === "vp" ? r.n : 0), 0);
       return sum + vp * (pick.doubled ? 2 : 1);
     }, 0),
   );

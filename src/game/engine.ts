@@ -25,7 +25,9 @@ import type { GoldenId } from "./golden";
  * Meta-rule augmentations (MRAs) have their own deck. At the start of every
  * round the rules in play are discarded and `settings.rules` new ones are
  * drawn (1 to 4, or none); their effects add up. Winds of Change discards
- * the whole Table when its round ends. Two change the turn:
+ * the whole Table when its round ends. Shared Spoils (and the Clash setting
+ * Improved fairness) keeps every card on the Table until the round ends:
+ * each player may resolve each card once (`standing`). Two change the turn:
  * Seer's Choice draws two cards per empty slot for the player to choose from
  * (`offer`), and Forced March lets a player pay to resolve a second card
  * (`resolved` counts them).
@@ -79,6 +81,9 @@ export interface Settings {
   seed: string;
   /** Clash: the steal cards are shuffled in (off unless chosen). */
   steal?: boolean;
+  /** Clash: Improved fairness. Cards stay on the Table until the round
+   * ends, and each player may resolve each card once (see `standing`). */
+  fair?: boolean;
   /** Coop: the golden cards beside the Table (golden.ts). Saves from
    * before the choice have the Altar of Renown. */
   golden?: GoldenId[];
@@ -91,6 +96,9 @@ export interface TableCard {
   id: string;
   /** Treasure piled up on the card: units of the card's treasure. */
   pile: number;
+  /** While cards stay the round (`standing`): the players who resolved
+   * this card this round, by index. */
+  took?: number[];
 }
 
 /** One card a player resolved. */
@@ -106,6 +114,10 @@ export interface Pick {
   doubled: boolean;
   /** The resources whose rewards a rule in play doubled (see `pickReward`). */
   rich?: Resource[];
+  /** A rule in play halved this tier's reward. */
+  half?: boolean;
+  /** Stack tokens a rule in play added to this tier's reward. */
+  stack?: number;
   /** A steal card: the players stolen from, by index. */
   targets?: number[];
 }
@@ -229,6 +241,25 @@ export function tableCards(state: GameState): TableCard[] {
   return state.table.filter((t): t is TableCard => t !== null);
 }
 
+/** Cards stay on the Table until the round ends, and each player may
+ * resolve each card once: Improved fairness (Clash), or Shared Spoils in
+ * play. Treasure is not taken off a card, so every player who resolves it
+ * takes the whole pile; piles grow only when the round ends. */
+export function standing(state: GameState): boolean {
+  return (!!state.settings.fair && modeOf(state) === "clash") || effects(state).some((e) => e.kind === "standing");
+}
+
+/** The player whose turn it is may pick this card: it is there, and they
+ * have not resolved it this round. */
+export function canTake(state: GameState, t: TableCard | null): t is TableCard {
+  return t !== null && !t.took?.includes(state.turn);
+}
+
+/** The cards on the Table the player whose turn it is may still pick. */
+export function takeable(state: GameState): TableCard[] {
+  return tableCards(state).filter((t) => canTake(state, t));
+}
+
 /** How many cards a player may resolve this turn: 1, or 2 under Forced
  * March, and one more for every "Pick another card" reward this turn. */
 export function allowance(state: GameState): number {
@@ -278,7 +309,8 @@ export function slotCount(state: GameState): number {
     1,
     effects(state).reduce((sum, e) => sum + (e.kind === "slots" ? e.n : 0), state.settings.slots),
   );
-  if (modeOf(state) !== "clash" || state.round !== 1) return n;
+  // With cards staying the round, everybody sees the same Table: no ramp.
+  if (modeOf(state) !== "clash" || state.round !== 1 || standing(state)) return n;
   return Math.min(n, RAMP_START + playedThisRound(state));
 }
 
@@ -296,9 +328,82 @@ function gain(state: GameState, c: Card): number {
 
 /** The tiers whose reward the rules in play double on this card. */
 export function doubledTiers(state: GameState, c: Card): number[] {
+  const out = new Set<number>();
   // Choices at one cost have no easier or harder tier to double.
+  if (c.tiers.length === 3 && !isChoice(c)) {
+    for (const e of effects(state)) if (e.kind === "tier") out.add(e.tier);
+  }
+  // A rule doubling every card of a cost doubles each of its tiers.
+  c.tiers.forEach((t, i) => {
+    if (effects(state).some((e) => e.kind === "costReward" && e.double && e.cost === t.cost.kind)) out.add(i);
+  });
+  return [...out].sort();
+}
+
+/** The tiers the rules in play close on this card: Trial by Fire closes
+ * the easiest tier of every three-tier card. */
+export function closedTiers(state: GameState, c: Card): number[] {
   if (c.tiers.length !== 3 || isChoice(c)) return [];
-  return effects(state).flatMap((e) => (e.kind === "tier" ? [e.tier] : []));
+  return effects(state).some((e) => e.kind === "closeTier") ? [0] : [];
+}
+
+/** What the rules in play do to the reward of a tier with this cost: the
+ * resources doubled, halved or not, and Stack tokens added. */
+interface RewardMod {
+  rich: Resource[];
+  half: boolean;
+  stack: number;
+}
+
+function rewardMod(state: GameState, cost: Cost): RewardMod {
+  const all = effects(state);
+  return {
+    rich: richResources(state),
+    half: all.some((e) => e.kind === "costReward" && !e.double && e.cost === cost.kind),
+    stack: cost.kind === "combat" ? all.reduce((n, e) => n + (e.kind === "combatStack" ? e.n : 0), 0) : 0,
+  };
+}
+
+/** Half an amount, rounded down, but at least 1. */
+const halve = (n: number) => Math.max(1, Math.floor(n / 2));
+
+/** A reward with its amounts halved (rounded down, at least 1). Rewards without an amount,
+ * steals and negative Morale stay as they are. */
+function halved(r: Reward): Reward {
+  switch (r.kind) {
+    case "resource":
+    case "exp":
+    case "vp":
+    case "draw":
+    case "recall":
+    case "stack":
+      return { ...r, n: halve(r.n) };
+    case "morale":
+      return r.positive ? { ...r, n: halve(r.n) } : r;
+    case "search":
+      return { ...r, times: halve(r.times) };
+    case "dice":
+      return { ...r, n: halve(r.n), keep: halve(r.keep) };
+    case "empowered":
+      return { ...r, n: halve(r.n ?? 1) };
+    case "statistic":
+      return { ...r, n: 1 };
+    case "permanentLimit":
+      return { ...r, n: 1 };
+    case "mine":
+      return { ...r, steps: 1 };
+    default:
+      return r;
+  }
+}
+
+/** A tier's reward as the rules make it: halved, resources doubled, then
+ * Stack tokens added. */
+function playReward(reward: Reward[], mod: RewardMod): Reward[] {
+  const out = (mod.half ? reward.map(halved) : reward).map((r) =>
+    r.kind === "resource" && mod.rich.includes(r.res) ? { ...r, n: r.n * 2 } : r,
+  );
+  return mod.stack > 0 ? [...out, { kind: "stack", tier: "any", n: mod.stack }] : out;
 }
 
 /** How much the rules in play move every cost of a strength. */
@@ -311,28 +416,65 @@ function richResources(state: GameState): Resource[] {
   return effects(state).flatMap((e) => (e.kind === "reward" ? [e.res] : []));
 }
 
-/** A tier's reward with the amounts of these resources doubled. */
-function enrich(reward: Reward[], rich: Resource[]): Reward[] {
-  return reward.map((r) => (r.kind === "resource" && rich.includes(r.res) ? { ...r, n: r.n * 2 } : r));
-}
-
-/** What a resolved card gave, with the resources a rule doubled. A doubled
- * tier (`pick.doubled`) gives all of it twice. */
+/** What a resolved card gave, as the rules in play then made it (halved,
+ * resources doubled, Stack tokens added). A doubled tier (`pick.doubled`)
+ * gives all of it twice. */
 export function pickReward(pick: Pick): Reward[] {
-  return pick.tier === null ? [] : enrich(cardOf(pick.cardId).tiers[pick.tier].reward, pick.rich ?? []);
+  if (pick.tier === null) return [];
+  return playReward(cardOf(pick.cardId).tiers[pick.tier].reward, {
+    rich: pick.rich ?? [],
+    half: !!pick.half,
+    stack: pick.stack ?? 0,
+  });
 }
 
 /** The card as the rules in play make it: Attack or Power costs moved, and
- * the rewards of a resource doubled. */
+ * rewards halved, doubled by resource or given Stack tokens. */
 export function asPlayed(state: GameState, c: Card): Card {
-  const rich = richResources(state);
-  const gives = (t: Card["tiers"][number]) => t.reward.some((r) => r.kind === "resource" && rich.includes(r.res));
   const move = (cost: Cost): Cost =>
     (cost.kind === "attack" || cost.kind === "power") && strengthShift(state, cost.kind) !== 0
       ? { ...cost, power: Math.max(1, cost.power + strengthShift(state, cost.kind)) }
       : cost;
-  if (!c.tiers.some((t) => move(t.cost) !== t.cost || gives(t))) return c;
-  return { ...c, tiers: c.tiers.map((t) => ({ ...t, cost: move(t.cost), reward: enrich(t.reward, rich) })) };
+  const tiers = c.tiers.map((t) => ({ cost: move(t.cost), reward: playReward(t.reward, rewardMod(state, t.cost)) }));
+  const same = tiers.every(
+    (t, i) => t.cost === c.tiers[i].cost && JSON.stringify(t.reward) === JSON.stringify(c.tiers[i].reward),
+  );
+  return same ? c : { ...c, tiers: c.tiers.map((t, i) => ({ ...t, ...tiers[i] })) };
+}
+
+/** What the rules in play change on a card, for the card to show: each
+ * tier's cost moved down (-1), up (1) or not (0), each tier's resource
+ * reward doubled, and its treasure piling up faster. */
+export interface CardMods {
+  cost: number[];
+  rich: boolean[];
+  /** Each tier's reward halved. */
+  half: boolean[];
+  /** Each tier's reward given Stack tokens. */
+  bonus: boolean[];
+  /** Each tier closed. */
+  closed: boolean[];
+  treasure: boolean;
+}
+
+export function cardMods(state: GameState, c: Card): CardMods {
+  const played = asPlayed(state, c);
+  const rich = richResources(state);
+  const closed = closedTiers(state, c);
+  const power = (cost: Cost) => (cost.kind === "attack" || cost.kind === "power" ? cost.power : 0);
+  return {
+    cost: c.tiers.map((t, i) => Math.sign(power(played.tiers[i].cost) - power(t.cost))),
+    rich: c.tiers.map((t) => t.reward.some((r) => r.kind === "resource" && rich.includes(r.res))),
+    half: c.tiers.map((t) => rewardMod(state, t.cost).half),
+    bonus: c.tiers.map((t) => rewardMod(state, t.cost).stack > 0),
+    closed: c.tiers.map((_, i) => closed.includes(i)),
+    treasure: gain(state, c) > 1,
+  };
+}
+
+/** The Table slots a rule in play added: past the baseline size. */
+export function extraSlot(state: GameState, index: number): boolean {
+  return slotCount(state) > state.settings.slots && index >= state.settings.slots;
 }
 
 /* ---------------------------------------------------------------- setup */
@@ -397,7 +539,11 @@ export function newGame(settings: Settings): GameState {
     shuffles: 0,
     table: [],
     rules: [],
-    ruleDeck: shuffle(rngFor(settings.seed, "rules", 0), AUGMENTATIONS.map((a) => a.id)),
+    // Shared Spoils would change nothing with Improved fairness on.
+    ruleDeck: shuffle(
+      rngFor(settings.seed, "rules", 0),
+      AUGMENTATIONS.filter((a) => !(settings.fair && a.effect.kind === "standing")).map((a) => a.id),
+    ),
     ruleDiscard: [],
     round: 1,
     turn: 0,
@@ -433,9 +579,16 @@ function drawCard(state: GameState): string | null {
 }
 
 /** Two rules that would only cancel or blur each other: two Table sizes,
- * or two moves of the same strength. */
+ * two moves of the same strength, two Stack token rules, doubling and
+ * halving the same cards, or closing the tier Fortune's Favour doubles. */
 function clash(a: AugmentationEffect, b: AugmentationEffect): boolean {
   if (a.kind === "slots" && b.kind === "slots") return true;
+  if (a.kind === "combatStack" && b.kind === "combatStack") return true;
+  // Doubling and halving the same cards; closing the tier a rule doubles.
+  if (a.kind === "costReward" && b.kind === "costReward" && a.cost === b.cost) return true;
+  const closes = (x: AugmentationEffect, y: AugmentationEffect) =>
+    x.kind === "closeTier" && y.kind === "tier" && y.tier === 0;
+  if (closes(a, b) || closes(b, a)) return true;
   return a.kind === "strength" && b.kind === "strength" && a.cost === b.cost;
 }
 
@@ -613,6 +766,8 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
   if (prev.over || prev.offer || prev.coop?.drawn || !picksLeft(prev)) return prev;
   const taken = prev.table[index];
   if (!taken) throw new Error(`No card at ${index}`);
+  if (!canTake(prev, taken)) return prev;
+  if (tier !== null && closedTiers(prev, cardOf(taken.id)).includes(tier)) return prev;
   const c = cardOf(taken.id);
   const need = stealTargets(prev, c, tier);
   const fair = targets.every((p, i) => p !== prev.turn && p >= 0 && p < prev.players.length && targets.indexOf(p) === i);
@@ -624,10 +779,15 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
   // The player takes the pile and the card.
   if (taken.pile > 0) player.treasure[kind] = (player.treasure[kind] ?? 0) + taken.pile;
   const doubled = tier !== null && doubledTiers(state, c).includes(tier);
+  const mod = tier === null ? null : rewardMod(state, c.tiers[tier].cost);
   const rich =
     tier === null
       ? []
-      : richResources(state).filter((res) => c.tiers[tier].reward.some((r) => r.kind === "resource" && r.res === res));
+      : mod!.rich.filter((res) =>
+          (mod!.half ? c.tiers[tier].reward.map(halved) : c.tiers[tier].reward).some(
+            (r) => r.kind === "resource" && r.res === res,
+          ),
+        );
   player.picks.push({
     round: state.round,
     cardId: c.id,
@@ -636,10 +796,19 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
     kind,
     doubled,
     ...(rich.length > 0 && { rich }),
+    ...(mod?.half && { half: true }),
+    ...(mod && mod.stack > 0 && { stack: mod.stack }),
     ...(need > 0 && { targets: [...targets] }),
   });
-  state.table[index] = null;
-  state.discard.push(c.id);
+  const stays = standing(state);
+  if (stays) {
+    // The card and its treasure stay for the other players.
+    const slot = state.table[index]!;
+    slot.took = [...(slot.took ?? []), state.turn];
+  } else {
+    state.table[index] = null;
+    state.discard.push(c.id);
+  }
   const stolen = tier !== null && need > 0 ? takeFrom(state, c, tier, targets, doubled ? 2 : 1) : [];
   // "Pick another card from the Table": never doubled.
   const again = tier === null ? 0 : c.tiers[tier].reward.filter((r) => r.kind === "again").length;
@@ -651,7 +820,7 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
         ? `${player.name} failed ${c.name}.`
         : `${player.name} resolved ${c.name}${c.tiers.length > 1 ? `, ${rowName(c, tier, true)}` : ""}${doubled ? ", reward doubled" : ""}${
             stolen.length ? `: stole ${stolen.join(", and ")}` : ""
-          }${again > 0 ? ", and may pick another card" : ""}.`,
+          }${again > 0 ? ", and may pick another card" : ""}${stays ? ". It stays on the Table this round" : ""}.`,
     cards: [c.id],
   });
   afterResolve(state);
@@ -666,7 +835,7 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
 export function afterResolve(state: GameState) {
   state.resolved = (state.resolved ?? 0) + 1;
   if (state.over) return;
-  if (state.resolved < allowance(state) && tableCards(state).length > 0) return;
+  if (state.resolved < allowance(state) && takeable(state).length > 0) return;
   if (goldenLeft(state)) return;
   passTurn(state);
 }
@@ -678,7 +847,7 @@ export function afterResolve(state: GameState) {
 export function afterGolden(state: GameState) {
   const done = state.resolved ?? 0;
   if (state.over || done === 0) return;
-  if (done < allowance(state) && tableCards(state).length > 0) return;
+  if (done < allowance(state) && takeable(state).length > 0) return;
   passTurn(state);
 }
 
@@ -695,9 +864,12 @@ export function endTurn(prev: GameState): GameState {
  * after the last one, the next round) begins by filling the Table.
  */
 function passTurn(state: GameState) {
-  for (const t of tableCards(state)) {
-    const c = cardOf(t.id);
-    if (c.treasure.per === "turn") t.pile += gain(state, c);
+  // While cards stay the round, piles wait for the end of the round.
+  if (!standing(state)) {
+    for (const t of tableCards(state)) {
+      const c = cardOf(t.id);
+      if (c.treasure.per === "turn") t.pile += gain(state, c);
+    }
   }
   state.resolved = 0;
   state.extra = 0;
@@ -713,9 +885,30 @@ function passTurn(state: GameState) {
 }
 
 function endRound(state: GameState) {
+  const stays = standing(state);
   for (const t of tableCards(state)) {
     const c = cardOf(t.id);
     if (c.treasure.per === "round") t.pile += gain(state, c);
+    // Cards that stayed the round untouched gain a whole round of per-turn treasure.
+    else if (stays && !t.took?.length) t.pile += gain(state, c) * state.players.length;
+  }
+  // Cards that stayed the round: the ones resolved this round go now, and
+  // the first player of the next round fills their slots.
+  const gone: string[] = [];
+  state.table = state.table.map((t) => {
+    if (t?.took?.length) {
+      gone.push(t.id);
+      state.discard.push(t.id);
+      return null;
+    }
+    return t;
+  });
+  if (gone.length > 0) {
+    state.log.unshift({
+      round: state.round,
+      text: `The ${gone.length === 1 ? "card" : `${gone.length} cards`} resolved this round ${gone.length === 1 ? "is" : "are"} discarded.`,
+      cards: gone,
+    });
   }
   if (state.round >= rounds(state)) {
     state.over = true;
@@ -725,10 +918,10 @@ function endRound(state: GameState) {
   // Winds of Change: everything goes, treasure too. The next player fills
   // the Table, under the new round's rules.
   if (effects(state).some((e) => e.kind === "replaceTable")) {
-    const gone = tableCards(state).map((t) => t.id);
-    state.discard.push(...gone);
+    const rest = tableCards(state).map((t) => t.id);
+    state.discard.push(...rest);
     state.table = [];
-    state.log.unshift({ round: state.round, text: "Winds of Change: all cards on the Table are replaced.", cards: gone });
+    state.log.unshift({ round: state.round, text: "Winds of Change: all cards on the Table are replaced.", cards: rest });
   }
   state.round += 1;
   state.first = (state.first + 1) % state.players.length;

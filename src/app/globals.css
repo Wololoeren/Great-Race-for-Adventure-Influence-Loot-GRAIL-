@@ -2885,3 +2885,295 @@ a.btnEpic {
 .goldenGroup {
   margin-top: 28px;
 }
+
+/* ------------------------------------------------ what the rules change */
+
+/* A cost a rule lowered glows green; one it raised glows red. */
+.acCost.modDown,
+.gameCard .acCost.modUp {
+  position: relative;
+  animation: modPulse 2.4s ease-in-out infinite;
+}
+
+.gameCard .acCost.modDown {
+  --mod: rgba(110, 255, 150, 0.85);
+  color: #c8ffd6;
+  background: radial-gradient(circle at 40% 35%, #1f5a33, #0b2414);
+  box-shadow: inset 0 0 0 1.5px #7dffa0, 0 0 8px var(--mod);
+}
+
+.gameCard .acCost.modUp {
+  --mod: rgba(255, 110, 90, 0.85);
+  color: #ffd0c8;
+  background: radial-gradient(circle at 40% 35%, #6a2018, #2a0905);
+  box-shadow: inset 0 0 0 1.5px #ff8b75, 0 0 8px var(--mod);
+}
+
+.acCost.modDown::after,
+.acCost.modUp::after {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  font-size: 10px;
+  line-height: 1;
+  text-shadow: 0 0 4px #000, 0 0 6px var(--mod);
+}
+
+.acCost.modDown::after {
+  content: "▼";
+  color: #7dffa0;
+}
+
+.acCost.modUp::after {
+  content: "▲";
+  color: #ff8b75;
+}
+
+@keyframes modPulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 2px var(--mod));
+  }
+  50% {
+    filter: drop-shadow(0 0 9px var(--mod));
+  }
+}
+
+/* A reward or treasure a rule doubled shimmers gold. */
+.modRich {
+  color: #fff1c4;
+  animation: richPulse 2.4s ease-in-out infinite;
+}
+
+.gameCard .acTreasure.modRich {
+  box-shadow: inset 0 0 0 1px #ffd76a, 0 0 12px rgba(255, 200, 80, 0.55);
+}
+
+@keyframes richPulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 1px rgba(255, 205, 90, 0.5));
+  }
+  50% {
+    filter: drop-shadow(0 0 7px rgba(255, 205, 90, 0.95));
+  }
+}
+
+/* A doubled tier breathes in the rules' blue. */
+.acDoubled {
+  animation: doubledPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes doubledPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px rgba(170, 180, 255, 0.6), 0 0 6px rgba(140, 150, 255, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgba(190, 200, 255, 0.9), 0 0 16px rgba(140, 150, 255, 0.75);
+  }
+}
+
+/* A slot a rule added: the card glows blue and wears a tag. */
+.tableSlot.extraSlot .gameCard {
+  animation: extraGlow 2.6s ease-in-out infinite;
+}
+
+@keyframes extraGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(140, 150, 255, 0.7), 0 0 14px 2px rgba(120, 130, 255, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 2px rgba(180, 190, 255, 1), 0 0 30px 8px rgba(120, 130, 255, 0.7);
+  }
+}
+
+.slotTags {
+  position: absolute;
+  bottom: -11px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.slotTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 10px;
+  font-family: var(--display);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.slotTag .playerDot {
+  width: 9px;
+  height: 9px;
+}
+
+.extraTag {
+  background: linear-gradient(180deg, #6c74e0, #2a2d80);
+}
+
+.tookTag {
+  background: linear-gradient(180deg, #4b3a22, #20160b);
+  box-shadow: inset 0 0 0 1px var(--gold-2), 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.hudFair {
+  color: #d8f5df;
+  box-shadow: inset 0 0 0 1px #4f9a62, 0 0 10px rgba(90, 200, 120, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acCost.modDown,
+  .acCost.modUp,
+  .modRich,
+  .acDoubled,
+  .tableSlot.extraSlot .gameCard {
+    animation: none;
+  }
+}
+
+/* A halved reward dims to a cold red; a rule's bonus Stack tokens glow teal. */
+.modPoor {
+  color: #ffc9c0;
+  animation: poorPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes poorPulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 1px rgba(255, 90, 70, 0.4));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(255, 90, 70, 0.85));
+  }
+}
+
+.modBonus {
+  animation: bonusPulse 2.4s ease-in-out infinite;
+}
+
+.modBonus.modPoor,
+.modBonus.modRich {
+  animation-name: bonusPulse;
+}
+
+@keyframes bonusPulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 1px rgba(80, 230, 210, 0.45));
+  }
+  50% {
+    filter: drop-shadow(0 0 7px rgba(80, 230, 210, 0.9));
+  }
+}
+
+.acHalf,
+.acClosedTag {
+  display: inline-block;
+  margin: 0 4px 0 2px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-family: var(--display);
+  font-size: 11px;
+  color: #fff;
+}
+
+.acHalf {
+  background: linear-gradient(180deg, #c0473a, #5a1510);
+}
+
+.acClosedTag {
+  background: linear-gradient(180deg, #555, #222);
+  text-decoration: none;
+}
+
+/* A tier a rule closed: struck through and dimmed. */
+.acTiers li.acClosed {
+  opacity: 0.45;
+  filter: grayscale(0.8);
+}
+
+.acTiers li.acClosed > span:last-child {
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 120, 100, 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modPoor,
+  .modBonus {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------- silver for adventure cards */
+
+/* Adventure cards wear silver, so the golden cards beside them stand out. */
+.silverCard {
+  --silver-0: #ffffff;
+  --silver-1: #dfe4ea;
+  --silver-2: #aab2bd;
+  --silver-3: #7a828d;
+  --silver-4: #3c424b;
+  background: linear-gradient(
+    160deg,
+    var(--silver-0) 0%,
+    var(--silver-2) 22%,
+    var(--silver-4) 50%,
+    var(--silver-2) 72%,
+    var(--silver-1) 100%
+  );
+}
+
+.silverCard .gcHeader h4 {
+  color: #f1f4f8;
+}
+
+.silverCard .acFamily,
+.silverCard .acTreasure > span:first-child {
+  color: var(--silver-2);
+}
+
+.silverCard .gcArt {
+  box-shadow: 0 -1px 0 var(--silver-2), 0 1px 0 var(--silver-2);
+}
+
+.silverCard .gcGem {
+  box-shadow:
+    0 0 0 2px var(--silver-2),
+    0 0 0 3.5px #000,
+    0 3px 8px rgba(0, 0, 0, 0.7);
+}
+
+.silverCard .acCost {
+  color: #f1f4f8;
+  background: radial-gradient(circle at 40% 35%, #464c55, #15181c);
+  box-shadow: inset 0 0 0 1.5px var(--silver-2), 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.silverCard .acTreasure {
+  color: #eef1f5;
+  box-shadow: inset 0 0 0 1px rgba(170, 178, 189, 0.5);
+}
+
+.silverCard .acTiers li + li {
+  border-top-color: rgba(170, 178, 189, 0.25);
+}
+
+.silverCard .gcBody {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(220, 230, 245, 0.14), transparent 70%),
+    radial-gradient(ellipse at 30% 80%, rgba(0, 0, 0, 0.2), transparent 50%),
+    linear-gradient(180deg, var(--leather), #4c331b 60%, var(--leather-deep));
+}

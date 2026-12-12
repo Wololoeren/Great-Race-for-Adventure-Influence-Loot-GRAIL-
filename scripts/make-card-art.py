@@ -103,6 +103,14 @@ def I(f, bd, scale=0.86):
 def G(f, bd, scale=0.9):
     return lambda: place(backdrop(bd), tint(load(f)), scale)
 
+def D(make):
+    """A darker, colder, washed-out copy: the halving rules."""
+    def go():
+        im = ImageEnhance.Color(make().convert("RGB")).enhance(0.25)
+        im = ImageEnhance.Brightness(im).enhance(0.6)
+        return Image.blend(im, Image.new("RGB", im.size, (90, 20, 15)), 0.18)
+    return go
+
 # Short names for sources.
 A = lambda n: f"bg-art-{n}"                       # rulebook art
 M = lambda n: f"bg-map-locations-{n}"             # rulebook map locations
@@ -372,6 +380,20 @@ ART = {
     "rule_double_building": L(M("resource_symbol.jpg"), 0.1, 0.9),
     "rule_double_valuable": U(A("diamond_golem.jpg"), 0.2, FRAME),
     "rule_replace": I(SK("air_magic"), "snow"),
+    "rule_standing": L("tavern.jpg", 0.15, 0.85),
+    "rule_stack_1": I(SK("leadership"), "grass"),
+    "rule_stack_2": U(A("halberdier.jpg"), 0.2, FRAME),
+    "rule_close": I(SP("blind"), "dark"),
+    "rule_combat_up": U(A("crusader.jpg"), 0.2, FRAME),
+    "rule_combat_down": D(U(A("crusader.jpg"), 0.2, FRAME)),
+    "rule_attackrew_up": I(SK("attack"), "dirt"),
+    "rule_attackrew_down": D(I(SK("attack"), "dirt")),
+    "rule_defense_up": I(SK("armorer"), "dirt"),
+    "rule_defense_down": D(I(SK("armorer"), "dirt")),
+    "rule_powerrew_up": I(SK("sorcery"), "magic"),
+    "rule_powerrew_down": D(I(SK("sorcery"), "magic")),
+    "rule_pay_up": I(A("black_market.png"), "gold"),
+    "rule_pay_down": D(I(A("black_market.png"), "gold")),
     "rule_tier_1": I(SP("fortune"), "magic"),
     "rule_tier_2": I(SP("bless"), "magic"),
     "rule_attack_up": I(SK("resistance"), "dirt"),
