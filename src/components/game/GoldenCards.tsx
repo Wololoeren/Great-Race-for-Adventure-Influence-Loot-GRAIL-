@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- static export, no image optimiser */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent as KeyEvent } from "react";
 import RichText from "../RichText";
 import { ROMAN } from "@/cards/difficulty";
 import type { Resource } from "@/cards/types";
@@ -84,13 +84,13 @@ const HOW: Record<GoldenCost, string> = {
 };
 
 /** A golden card beside the Table, priced as the game has raised it. */
-function PricedCard({ game, id }: { game: GameState; id: GoldenId }) {
-  return <GoldenCard id={id} card={goldenCard(game, id)} />;
+function PricedCard({ game, id, onTier }: { game: GameState; id: GoldenId; onTier?: (tier: number) => void }) {
+  return <GoldenCard id={id} card={goldenCard(game, id)} onTier={onTier} />;
 }
 
 /** The final battle: the Neutral Horde, a stack of neutral units. Not a
  * golden card: fighting it is the player's pick for the turn. */
-function HordeCard({ game }: { game: GameState }) {
+function HordeCard({ game, onFight }: { game: GameState; onFight?: (fight: number) => void }) {
   const open = hordeUnlocked(game);
   const fights = hordeFights(game);
   return (
@@ -106,8 +106,23 @@ function HordeCard({ game }: { game: GameState }) {
         </div>
         <div className="gcBody">
           <ol className="acTiers">
-            {HORDE_FIGHTS.map((f) => (
-              <li key={f.valuables}>
+            {HORDE_FIGHTS.map((f, i) => (
+              <li
+                key={f.valuables}
+                {...(onFight && {
+                  className: "acPick",
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-label": `Pay ${f.valuables} ${f.valuables === 1 ? "valuable" : "valuables"} and fight ${f.units} units`,
+                  onClick: () => onFight(i),
+                  onKeyDown: (e: KeyEvent<HTMLLIElement>) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onFight(i);
+                    }
+                  },
+                })}
+              >
                 <span className="acCost">
                   <RichText text={`${f.valuables} :valuable:`} />
                 </span>
@@ -268,6 +283,10 @@ export function GoldenCards({
       goldenSteps(game, id, { tier }),
     );
   };
+  const fightAt = (i: number) => {
+    setFocus(null);
+    onPlay(fightHorde(game, i));
+  };
   const final = finalBattle(game);
   const isGolden = (f: Focus | null): f is GoldenId => f !== null && f !== "horde" && f !== "alliance";
   const name = isGolden(focus) ? golden(focus).label : focus === "alliance" ? "Faction Alliance" : "Neutral Horde";
@@ -372,7 +391,19 @@ export function GoldenCards({
           >
             <p className="eyebrow">{player.name} picks</p>
             <div className="focusCard">
-              {isGolden(focus) ? <PricedCard game={game} id={focus} /> : <HordeCard game={game} />}
+              {isGolden(focus) ? (
+                <PricedCard
+                  game={game}
+                  id={focus}
+                  onTier={
+                    sweeping && targets.length !== need
+                      ? undefined
+                      : (i) => (testing ? test(focus, i) : pay(focus, RES[i]))
+                  }
+                />
+              ) : (
+                <HordeCard game={game} onFight={fightAt} />
+              )}
             </div>
             {sweeping && (
               <div className="stealPick" role="group" aria-label="Cards to replace">
@@ -425,14 +456,7 @@ export function GoldenCards({
                   </>
                 ) : focus === "horde"
                   ? HORDE_FIGHTS.map((f, i) => (
-                      <button
-                        key={i}
-                        className="btnResolve"
-                        onClick={() => {
-                          setFocus(null);
-                          onPlay(fightHorde(game, i));
-                        }}
-                      >
+                      <button key={i} className="btnResolve" onClick={() => fightAt(i)}>
                         <RichText text={`${f.valuables} :valuable: → ${f.units} units`} />
                       </button>
                     ))
