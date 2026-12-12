@@ -179,8 +179,8 @@ export function CardHelp({
       g.kind === "maelstrom"
         ? [
             "Choose 2 cards on the Table (1, if only 1 is left).",
-            "Both go to the discard pile with the treasure on them.",
-            "2 new cards from the deck take their slots at once.",
+            "Both go to the discard pile.",
+            "2 new cards from the deck take their slots at once, each with the treasure that was on the card it replaced.",
           ]
         : goldenRewardSteps(target.id);
     if (g.cost !== "pay") {

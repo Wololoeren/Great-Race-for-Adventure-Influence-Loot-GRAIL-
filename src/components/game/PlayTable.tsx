@@ -12,7 +12,7 @@ import { goldenInPlay, isCoop, partyVp, vpGoal } from "@/game/coop";
 import { nextSteps, resolveSteps } from "@/game/help";
 import type { CostHelp } from "@/lib/rules";
 import RichText from "../RichText";
-import { pileText, rowName, treasureKind } from "@/cards/text";
+import { pileText, rowName, treasureKind, type TreasureKind } from "@/cards/text";
 import {
   TIER,
   allowance,
@@ -37,6 +37,7 @@ import {
   stealTargets,
   tableCards,
   takeable,
+  treasureOn,
   type GameState,
   type Player,
 } from "@/game/engine";
@@ -194,7 +195,7 @@ export default function PlayTable({
                   aria-disabled={!can}
                   aria-label={
                     can
-                      ? `Pick ${c.name}${t.pile ? `, ${t.pile} treasure on it` : ""}`
+                      ? `Pick ${c.name}${treasureOn(t).length ? `, ${treasureOn(t).map(([, n]) => n).reduce((a, b) => a + b, 0)} treasure on it` : ""}`
                       : mine
                         ? `${c.name}, you have resolved it this round`
                         : `${c.name}, you have resolved your card this turn`
@@ -210,6 +211,7 @@ export default function PlayTable({
                   <AdventureCard
                     card={asPlayed(game, c)}
                     pile={t.pile}
+                    carried={t.carried}
                     doubled={doubledTiers(game, c)}
                     mods={cardMods(game, c)}
                   />
@@ -400,6 +402,7 @@ function Focus({
           <AdventureCard
             card={asPlayed(game, c)}
             pile={t.pile}
+            carried={t.carried}
             doubled={doubledTiers(game, c)}
             mods={cardMods(game, c)}
             onTier={pickTier}
@@ -407,9 +410,11 @@ function Focus({
           />
         </div>
         <p className="focusTake">
-          {t.pile > 0 ? (
+          {treasureOn(t).length > 0 ? (
             <>
-              Take the treasure: <RichText text={pileText(kind, t.pile)} />
+              Take the treasure:{" "}
+              <RichText text={treasureOn(t).map(([k, n]) => pileText(k, n)).join(", ")} />
+              {treasureOn(t).some(([k]) => k !== kind) && <small> (part carried over from a replaced card)</small>}
             </>
           ) : (
             "No treasure on it yet."
@@ -555,10 +560,15 @@ function PlayerPanel({ player, seat, active }: { player: Player; seat: number; a
                       ×2 <RichText text={`:${res}:`} />
                     </b>
                   ))}
-                  {p.treasure > 0 && (
+                  {(p.treasure > 0 || p.carried) && (
                     <>
                       {" · "}
-                      <RichText text={pileText(p.kind, p.treasure)} />
+                      <RichText
+                        text={[
+                          ...(p.treasure > 0 ? [pileText(p.kind, p.treasure)] : []),
+                          ...(Object.entries(p.carried ?? {}) as [TreasureKind, number][]).map(([k, n]) => pileText(k, n)),
+                        ].join(", ")}
+                      />
                     </>
                   )}
                 </li>

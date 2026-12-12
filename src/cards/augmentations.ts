@@ -237,7 +237,7 @@ export const AUGMENTATIONS: Augmentation[] = [
     "replace-table",
     "Winds of Change",
     { kind: "replaceTable" },
-    "At the end of the round, replace all cards on the Table. The treasure on them is lost.",
+    "At the end of the round, replace all cards on the Table. The treasure on them goes to the new cards in their slots.",
     "All",
   ),
   A(

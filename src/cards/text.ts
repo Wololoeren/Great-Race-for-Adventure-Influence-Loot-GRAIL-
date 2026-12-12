@@ -208,7 +208,8 @@ export function rewardsText(rs: Reward[]): string {
     const both = `Steal 1 ${RES[income.res]} income step and ${single.n} ${RES[single.res]} from a player`;
     return [both, ...rs.filter((r) => r !== income && r !== single).map(rewardText)].join(", ");
   }
-  return rs.map(rewardText).join(", ");
+  // "3 Victory points, put a Stack token on any unit in your army".
+  return rs.map((r, i) => rewardText(r).replace(/^Put /, i > 0 ? "put " : "Put ")).join(", ");
 }
 
 /** The card's treasure: "+1 :gold: / turn", "Search (+1) Spells / turn",

@@ -159,7 +159,12 @@ export function rewardTally(player: Player): TallyLine[] {
     // Every card resolved gives 1 experience, never doubled.
     add({ kind: "exp", n: RESOLVED_EXP });
   }
-  for (const pick of player.picks) if (pick.treasure > 0) add(treasureReward(pick.kind, pick.treasure));
+  for (const pick of player.picks) {
+    if (pick.treasure > 0) add(treasureReward(pick.kind, pick.treasure));
+    for (const [kind, n] of Object.entries(pick.carried ?? {}) as [TreasureKind, number][]) {
+      if (n > 0) add(treasureReward(kind, n));
+    }
+  }
   // Coop: victory points bought at the Altar of Renown.
   if (player.renown) add({ kind: "vp", n: player.renown });
   // Coop: the other golden cards (the Maelstrom gives nothing to count).

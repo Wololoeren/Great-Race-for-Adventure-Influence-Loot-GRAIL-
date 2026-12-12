@@ -14,6 +14,7 @@ import {
   pileText,
   treasureKind,
   treasureText,
+  type TreasureKind,
 } from "@/cards/text";
 import type { Card } from "@/cards/types";
 import type { CardMods } from "@/game/engine";
@@ -45,6 +46,7 @@ const TONE: Record<string, string> = {
 export default function AdventureCard({
   card,
   pile,
+  carried,
   doubled,
   tilt = 0,
   onTier,
@@ -55,6 +57,8 @@ export default function AdventureCard({
   card: Card;
   /** Treasure piled up on the card while it waited: shown on the coin. */
   pile?: number;
+  /** Treasure of other kinds carried over from cards this one replaced. */
+  carried?: Partial<Record<TreasureKind, number>>;
   /** Tiers whose reward a rule in play doubles (three-tier cards only). */
   doubled?: number[];
   tilt?: number;
@@ -73,6 +77,13 @@ export default function AdventureCard({
   const family = FAMILY[card.family];
   const what = discardWhat(first);
   const per = card.treasure.per;
+  const own = treasureKind(card.treasure);
+  // Its own pile first, then what it carries, one coin line per kind.
+  const piles = new Map<TreasureKind, number>(pile ? [[own, pile]] : []);
+  for (const [kind, n] of Object.entries(carried ?? {}) as [TreasureKind, number][]) {
+    if (n > 0) piles.set(kind, (piles.get(kind) ?? 0) + n);
+  }
+  const coins = [...piles];
   return (
     <article
       className={`gameCard adventureCard ${TONE[first.kind]}${golden ? " goldenCard" : " silverCard"}`}
@@ -153,12 +164,19 @@ export default function AdventureCard({
         </div>
       </div>
       <span className="gcGem" aria-hidden="true" />
-      {pile !== undefined && pile > 0 && (
-        <span className="gcTreasure" title={`${pileText(treasureKind(card.treasure), pile).replace(/:[a-z_]+:/g, "").trim()} piled up: whoever picks the card takes it`}>
-          <span>
-            {card.treasure.reward.kind === "search" ? `(${pile})` : `+${pile}`}
-            <Glyph name={TREASURE_GLYPH[treasureKind(card.treasure)]} />
-          </span>
+      {coins.length > 0 && (
+        <span
+          className={`gcTreasure${coins.length > 1 ? " gcMixed" : ""}`}
+          title={`${coins
+            .map(([kind, n]) => pileText(kind, n).replace(/:([a-z_]+):/g, "$1").trim())
+            .join(", ")} piled up${coins.some(([kind]) => kind !== own) ? " (some carried over from a replaced card)" : ""}: whoever picks the card takes it`}
+        >
+          {coins.map(([kind, n]) => (
+            <span key={kind}>
+              {kind === "gold" || kind === "building" || kind === "valuable" || kind === "card" ? `+${n}` : `(${n})`}
+              <Glyph name={TREASURE_GLYPH[kind]} />
+            </span>
+          ))}
         </span>
       )}
     </article>

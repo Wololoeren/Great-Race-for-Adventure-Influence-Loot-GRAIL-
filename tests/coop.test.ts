@@ -21,7 +21,26 @@ import {
   vpGoal,
 } from "@/game/coop";
 import { GOLDEN_IDS, randomGolden } from "@/game/golden";
-import { DEFAULT_SLOTS, DIFFICULTIES, endTurn, midTurn, newGame, resolve, type GameState } from "@/game/engine";
+import { rngFor, shuffle } from "@/lib/rng";
+import {
+  COMBAT_CARDS,
+  buildDeck,
+  DEFAULT_SLOTS,
+  DIFFICULTIES,
+  LENGTHS,
+  cardOf,
+  coopGoal,
+  difficultyOf,
+  endTurn,
+  midTurn,
+  middleVp,
+  newGame,
+  resolve,
+  treasureOn,
+  type GameState,
+  type Length,
+} from "@/game/engine";
+import { treasureKind } from "@/cards/text";
 import { rewardTally } from "@/game/tally";
 
 const coop = (players = 3, difficulties: Difficulty[] = [...DIFFICULTIES]): GameState =>
@@ -49,6 +68,52 @@ const unlocked = (players = 3, difficulties?: Difficulty[]): GameState => {
   g.players[0].renown = vpGoal(g);
   return g;
 };
+
+describe("the deck", () => {
+  const game = (mode: "clash" | "coop", length: Length, players: number, seed: string, difficulties = [...DIFFICULTIES]) =>
+    newGame({
+      mode,
+      players: Array.from({ length: players }, (_, i) => `P${i}`),
+      slots: DEFAULT_SLOTS,
+      length,
+      rules: 0,
+      difficulties,
+      seed,
+      golden: [],
+    });
+  const coopFight = (id: string) => !cardOf(id).modes.includes("clash");
+  const all = (g: GameState) => [...g.deck, ...g.table.flatMap((t) => (t ? [t.id] : []))];
+
+  it("adds Coop's Victory point fights on top of the fight cards, at the chosen difficulties", () => {
+    const g = game("coop", "short", 2, "D1", ["easy", "hard"]);
+    const extra = all(g).filter(coopFight);
+    expect(extra).toHaveLength(4);
+    expect(extra.every((id) => ["easy", "hard"].includes(difficultyOf(cardOf(id))!))).toBe(true);
+    expect(all(g).filter((id) => difficultyOf(cardOf(id)) !== null && !coopFight(id))).toHaveLength(COMBAT_CARDS);
+    expect(all(game("clash", "short", 2, "D1")).some(coopFight)).toBe(false);
+  });
+
+  it("reshuffles in Coop until the cards sure to be drawn hold the goal on their middle tiers", () => {
+    for (const length of Object.keys(LENGTHS) as Length[]) {
+      for (let players = 2; players <= 8; players++) {
+        for (let k = 0; k < 4; k++) {
+          const g = game("coop", length, players, `R-${length}-${players}-${k}`);
+          // The Table was filled from the top of the deck.
+          const top = [...g.table.flatMap((t) => (t ? [t.id] : [])), ...g.deck];
+          const vp = top.slice(0, LENGTHS[length] * players).reduce((n, id) => n + middleVp(id), 0);
+          expect(vp, `${length} ${players} ${k}`).toBeGreaterThanOrEqual(coopGoal(length, players));
+        }
+      }
+    }
+  });
+
+  it("leaves the Clash deck as shuffled", () => {
+    const g = game("clash", "long", 8, "C1");
+    const shuffled = shuffle(rngFor("C1", "deck", 0), buildDeck(g.settings));
+    expect(all(g).sort()).toEqual([...shuffled].sort());
+    expect(g.deck).toEqual(shuffled.slice(shuffled.length - g.deck.length));
+  });
+});
 
 describe("the Altar of Renown", () => {
   it("sells 1 victory point; each use raises that price by its base", () => {
@@ -286,7 +351,7 @@ describe("the golden cards chosen at setup", () => {
     ]);
   });
 
-  it("the Maelstrom replaces 2 Table cards: both are discarded, then refilled from the deck", () => {
+  it("the Maelstrom replaces 2 Table cards: both are discarded, then refilled from the deck with their treasure", () => {
     const g = all();
     g.table[1]!.pile = 3;
     const gone = [g.table[1]!.id, g.table[3]!.id];
@@ -296,8 +361,11 @@ describe("the golden cards chosen at setup", () => {
     expect(payGolden(g, "maelstrom", "gold", [1, 1])).toBe(g);
     const next = payGolden(g, "maelstrom", "gold", [1, 3]);
     expect(next.discard).toEqual(expect.arrayContaining(gone));
-    expect(next.table[1]).toEqual({ id: g.deck[0], pile: 0 });
+    // The treasure goes to the new card in that slot.
+    expect(treasureOn(next.table[1]!)).toEqual([[treasureKind(cardOf(gone[0]).treasure), 3]]);
+    expect(next.table[1]!.id).toBe(g.deck[0]);
     expect(next.table[3]).toEqual({ id: g.deck[1], pile: 0 });
+    expect(next.log[0].text).toContain("the treasure goes to the new cards");
     expect(next.table.filter((t) => t !== null)).toHaveLength(g.table.length);
     expect(next.turn).toBe(0);
     expect(next.log[0].cards).toEqual([...gone, g.deck[0], g.deck[1]]);

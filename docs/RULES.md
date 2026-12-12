@@ -73,7 +73,8 @@ Fight cards of the other difficulties stay out of the deck. However many
 you choose, the deck gets 30 fight cards, dealt evenly from the chosen
 difficulties (all of them, if they hold fewer). Choosing more difficulties
 mixes the fights; it does not add more. Creature banks have no difficulty
-and always play.
+and always play. Coop adds its own **Victory point fights** on top: the 2
+of each chosen difficulty (see *Victory points*).
 
 > **Proposed:** You start with no units, as in the official Adventure Mode,
 > and recruit through your Town. An alternative being tested: start with your
@@ -209,6 +210,17 @@ somebody takes it.
 *Example: Tree of Knowledge (treasure +1 :building: / turn) has waited 2
 turns. You pay 10 :gold: for its second tier, take 2 :building: and gain
 2 :experience:, and 1 :experience: more for resolving it.*
+
+**Carried-over treasure.** A card replaced by other means than resolving
+or failing it (Winds of Change, the Maelstrom) leaves its treasure to the
+new card in its slot. Treasure of the new card's own kind joins its pile;
+another kind rides along beside it and stops growing. So a pile can be a
+mix of two kinds, and in rare cases three, all taken together by whoever
+resolves the card. The coin on the card shows each kind.
+
+*Example: Tree of Knowledge holds +3 :building: when Winds of Change
+replaces it with Lich Sepulchre (treasure Search (+1) Spells / turn). Lich
+Sepulchre starts with +3 :building: and grows Search (1), (2)... of Spells beside it.*
 
 A [meta-rule augmentation](#meta-rule-augmentations) can make one kind
 pile up twice as fast.
@@ -509,7 +521,7 @@ its discard pile into a new one.
 | Hero's Blessing | The middle tier of every card gives double its reward. |
 | Fortified Garrisons, Battle Cry | Every :attack: Attack strength cost is 1 higher, or 1 lower. |
 | Magic Ward, Ley Lines | Every :empower: Power strength cost is 1 higher, or 1 lower. |
-| Winds of Change | At the end of the round, replace all cards on the Table. The treasure on them is lost. |
+| Winds of Change | At the end of the round, replace all cards on the Table. The treasure on them goes to the new cards in their slots. |
 | Shared Spoils | Cards stay on the Table until the round ends. Each player may resolve each card once, and takes its treasure in full. |
 | Veteran Ranks, Legion's Muster | Every tier of a Combat card (a fight) also gives 1 or 2 Stack tokens, on any unit in your army. |
 | Trial by Fire | The easiest tier of every card is closed: resolve a harder tier, or fail. |
@@ -541,7 +553,10 @@ struck through, and a card in a slot a rule added glows blue with an
 **Replacing the Table.** Winds of Change comes after the last player's turn
 of the round. Every card still on the Table is discarded, and the first
 player of the next round fills the whole Table from the deck, under that
-round's rules. Nothing is replaced after the last round.
+round's rules. The treasure stays in each slot for the new card there (see
+*Carried-over treasure*); if the new round's rules shrink the Table, the
+treasure of the slots it loses is gone. Nothing is replaced after the last
+round.
 
 **Doubled tiers.** Fortune's Favour and Hero's Blessing never double the
 hardest tier. With both in play, the easiest and middle tiers are both
@@ -679,7 +694,7 @@ picks which.
 | Golden card | Each use |
 |---|---|
 | Altar of Renown | 1 victory point for the party |
-| Maelstrom | Replace 2 cards on the Table: both go to the discard pile with their treasure, then 2 new cards from the deck take their slots at once |
+| Maelstrom | Replace 2 cards on the Table: both go to the discard pile, then 2 new cards from the deck take their slots at once, with the treasure that was on them |
 | Grand Bazaar | Visit a Trading Post :trade: |
 | Artifact Merchant | Search (2) the Artifact deck |
 | Mage Guild | Search (3) the Spell deck |
@@ -716,6 +731,13 @@ Victory point cards and the Altars of Renown. When they reach the goal, the
 **final battle** unlocks. The app shows the count at the top of the Table.
 Without an Altar, the party's victory points come from Victory point cards
 alone.
+
+**A deck that can reach the goal.** In Coop the app checks the shuffled
+deck before the game starts: the cards sure to be drawn are the rounds
+times the players (40 in a Short game of 4). If the Victory points on
+their **tier II** fall short of the goal, it shuffles again, until they
+reach it. So a party that takes the tier II of every Victory point card it
+sees can always unlock the final battle. Clash decks are not checked.
 
 **The final battle: the Neutral Horde.** It is not a golden card: **fighting
 it is your pick for the turn**, instead of a card from the Table. You may
@@ -793,6 +815,22 @@ behind the same costs as every other card: tier I gives 1 point, tier II 2
 and tier III 3. A few rare cards are a step harder, starting on a Far tile
 and ending on the Centre tile (or costs as hard), and give 2, 3 and 4. Only
 those hardest challenges give 4 points.
+
+**Coop's Victory point fights.** 8 more, in Coop only, 2 at each
+difficulty. They are dealt on top of the game's 30 fight cards, for the
+difficulties chosen. Each is a fight ladder giving 1, 2 and 3 points, and
+the tier III fight adds a spoil:
+
+| Card | Difficulty | Tier III spoil |
+|---|---|---|
+| Crusade of Light | Easy | a Morale token |
+| Griffin Hunt | Easy | a Stack token on any unit |
+| Siege of the Old Keep | Normal | Search (2) the artifact deck |
+| Demon Gate | Normal | 1 :experience: |
+| Frozen Pass | Hard | a Morale token |
+| Pit Lord's Challenge | Hard | a Stack token on any unit |
+| Storm of the Ages | Impossible | 1 :experience: |
+| Gorgon's Lair | Impossible | Search (2) the artifact deck |
 
 **End-game scoring.** When the adventure is over, the app shows a score
 table. Fill in each player's numbers; the app adds up the points:

@@ -140,6 +140,10 @@ const bankLoot = (...tiers: Reward[][]): Shape => ({ f: "fixed", tiers });
 /* Rewards set by hand, never topped up. */
 const fixed = bankLoot;
 const xp = (n: number): Reward => ({ kind: "exp", n });
+const vp = (n: number): Reward => ({ kind: "vp", n });
+/* A Victory point fight: 1, 2 and 3 Victory points, and a spoil on top for
+ * the hardest fight. */
+const vpFight = (spoil: Reward): Shape => fixed([vp(1)], [vp(2)], [vp(3), spoil]);
 type Metal = "bronze" | "silver" | "golden";
 const reinforce = (tier: Metal): Reward => ({ kind: "recruit", tier, price: "free", reinforce: true });
 /* Reveal `choices` neutral units of a tier, recruit 1 at half price. */
@@ -170,6 +174,8 @@ type Row = [name: string, shape: Shape, costs: Cost[], art?: string];
 interface FamilyRows {
   family: Family;
   permanent?: boolean;
+  /** The modes that use these cards; every mode if left out. */
+  modes?: Mode[];
   rows: Row[];
 }
 
@@ -681,6 +687,24 @@ const DECK: FamilyRows[] = [
     ],
   },
   {
+    // Coop only: Victory point fights dealt on top of the game's fight
+    // cards, at the difficulties chosen (engine.ts, coopFights). Two at each
+    // difficulty: 1, 2 and 3 Victory points, and the hardest fight adds a
+    // spoil of its own.
+    family: "victory",
+    modes: ["coop"],
+    rows: [
+      ["Crusade of Light", vpFight(morale), tiles("E", 1, 2, 4)],
+      ["Griffin Hunt", vpFight({ kind: "stack", tier: "any", n: 1 }), tiles("E", 1, 3, 5)],
+      ["Siege of the Old Keep", vpFight(search("artifact", 2)), tiles("N", 1, 2, 5)],
+      ["Demon Gate", vpFight(xp(1)), tiles("N", 1, 3, 4)],
+      ["Frozen Pass", vpFight(morale), tiles("H", 1, 2, 4)],
+      ["Pit Lord's Challenge", vpFight({ kind: "stack", tier: "any", n: 1 }), tiles("H", 1, 3, 5)],
+      ["Storm of the Ages", vpFight(xp(1)), tiles("I", 1, 2, 4)],
+      ["Gorgon's Lair", vpFight(search("artifact", 2)), tiles("I", 1, 3, 4)],
+    ],
+  },
+  {
     // Clash only, when chosen at setup: take resources from other players.
     // A steal is worth 1.4 times the same gain (value.ts), as a rival loses
     // it too. Income steps cost the most. No fights, so the cards never
@@ -811,12 +835,13 @@ function build(family: Family, permanent: boolean, [name, shape, costs, art]: Ro
 /** Ids are the name; cards that share a name (Pandora's Box) get a number. */
 export const CARDS: Card[] = (() => {
   const seen = new Map<string, number>();
-  return DECK.flatMap(({ family, permanent = false, rows }) =>
+  return DECK.flatMap(({ family, permanent = false, modes, rows }) =>
     rows.map((row) => {
       const base = cardId(row[0]);
       const n = (seen.get(base) ?? 0) + 1;
       seen.set(base, n);
-      return build(family, permanent, row, n === 1 ? base : `${base}-${n}`);
+      const card = build(family, permanent, row, n === 1 ? base : `${base}-${n}`);
+      return modes ? { ...card, modes } : card;
     }),
   );
 })();

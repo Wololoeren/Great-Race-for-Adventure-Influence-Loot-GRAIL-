@@ -33,11 +33,13 @@ const tiers = CARDS.flatMap((card) => card.tiers.map((tier, i) => ({ card, tier,
 const label = (name: string, i: number) => `${name} tier ${i + 1}`;
 
 describe("the adventure deck", () => {
-  it("has 234 cards plus one per creature bank, 40 Victory point cards and 12 steal cards, with unique ids", () => {
+  it("has 234 cards plus one per creature bank, 48 Victory point cards and 12 steal cards, with unique ids", () => {
     const special = ["bank", "victory", "steal"];
     expect(CARDS.filter((c) => !special.includes(c.family))).toHaveLength(234);
     expect(CARDS.filter((c) => c.family === "steal")).toHaveLength(12);
-    expect(CARDS.filter((c) => c.family === "victory")).toHaveLength(40);
+    expect(CARDS.filter((c) => c.family === "victory")).toHaveLength(48);
+    // 8 of them are Coop's own Victory point fights.
+    expect(CARDS.filter((c) => !c.modes.includes("clash")).map((c) => c.family)).toEqual(Array(8).fill("victory"));
     expect(CARDS.filter((c) => c.family === "bank").map((c) => c.id)).toEqual(BANKS.map((b) => b.id));
     expect(new Set(CARDS.map((c) => c.id)).size).toBe(CARDS.length);
   });
@@ -158,7 +160,8 @@ describe("the adventure deck", () => {
   it("climbs Stack tokens bronze, silver, golden, and makes the golden one hard to get", () => {
     for (const c of CARDS) {
       const stacks = c.tiers.map((t) => t.reward.find((r) => r.kind === "stack"));
-      if (!stacks.some(Boolean)) continue;
+      // Coop's Victory point fights give one as a spoil (counted on their own).
+      if (!stacks.some(Boolean) || c.family === "victory") continue;
       expect(c.family, c.name).toBe("stack");
       expect(stacks.map((r) => (r?.kind === "stack" ? r.tier : null)), c.name).toEqual(["bronze", "silver", "golden"]);
       // A golden token asks at least a Near-tile fight at Easy, or as hard.
@@ -178,7 +181,13 @@ describe("the adventure deck", () => {
       const targets = c.tiers.map((t) => costTarget(t.cost));
       const rare = vp[0] === 2;
       expect(vp, c.name).toEqual(rare ? [2, 3, 4] : [1, 2, 3]);
-      expect(c.tiers.every((t) => t.reward.length === 1), c.name).toBe(true);
+      if (c.modes.includes("clash")) {
+        expect(c.tiers.every((t) => t.reward.length === 1), c.name).toBe(true);
+      } else {
+        // Coop's Victory point fights: a spoil on top for the hardest fight.
+        expect(c.tiers.map((t) => t.reward.length), c.name).toEqual([1, 1, 2]);
+        expect(c.tiers.every((t) => t.cost.kind === "combat"), c.name).toBe(true);
+      }
       if (rare) {
         // Starts on a Far tile or as hard, ends on the Centre tile or as hard.
         expect(targets[0], c.name).toBeGreaterThanOrEqual(13);

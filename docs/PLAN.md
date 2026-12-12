@@ -233,9 +233,10 @@ Built in `src/cards/` (see the code for the details):
   Every number is a dial for playtests.
 - **`shape.ts`:** turns a target value into rewards that read naturally
   ("2 :experience: and 3 :gold:"), never paying back what a tier costs.
-- **`catalogue.ts`:** the deck: **234 cards plus 12 creature banks and 40
+- **`catalogue.ts`:** the deck: **234 cards plus 12 creature banks and 48
   Victory point cards** (124 of them fights, of which a game deals 30
-  from the chosen difficulties), one line each (name, reward
+  from the chosen difficulties, and 8 Coop-only Victory point fights
+  dealt on top), one line each (name, reward
   shape, cost ladder, art), named and pictured after what the location does
   in Heroes III. Copies are set per card in `COPIES`.
 - **`text.ts`:** card text in the card creator's `:icon:` syntax.
@@ -341,6 +342,8 @@ into `catalogue.ts`.
 - [x] 12 creature bank cards (1, 2, 4 Stacked guards) and the Empowered
       Statistic reward (Star Axis).
 - [x] 40 Victory point cards: 1, 2, 3 points, or 2, 3, 4 on the 8 rare ones.
+- [x] 8 Coop-only Victory point fights, and Coop decks reshuffled until
+      the cards sure to be drawn hold the goal on their tier II.
 - [x] Gold Rush split into Gold Rush, Quarry Boom and Gem Fever (15 MRAs).
 - [ ] Mode-only cards (Clash, Coop) and more MRA cards.
 - [ ] Location art for the cards that have none yet.

@@ -1,5 +1,5 @@
 import { NEUTRAL_UNITS } from "@/cards/units";
-import { costText, incomeStep, pileText, rowName, treasureKind, type TreasureKind } from "@/cards/text";
+import { costText, incomeStep, pileText, rowName, type TreasureKind } from "@/cards/text";
 import type { Cost, Resource, Reward, SearchDeck, UnitTier } from "@/cards/types";
 import { goldenCard, goldenPrice, isCoop } from "./coop";
 import {
@@ -12,6 +12,7 @@ import {
   isPriced,
   picksLeft,
   takeable,
+  treasureOn,
   type GameState,
 } from "./engine";
 import { RESOURCES, golden, type GoldenId } from "./golden";
@@ -204,7 +205,7 @@ export function resolveSteps(state: GameState, index: number, tier: number | nul
     }
     steps.push(`Gain ${RESOLVED_EXP} :experience: experience for resolving the card.`);
   }
-  if (t.pile > 0) steps.push(treasureStep(treasureKind(c.treasure), t.pile));
+  for (const [kind, n] of treasureOn(t)) steps.push(treasureStep(kind, n));
   return steps;
 }
 
@@ -315,8 +316,9 @@ function costLine(cost: Cost): string {
 /** The treasure on the Table card at `index`, as a step, or null. */
 export function pileHelp(state: GameState, index: number): string | null {
   const t = state.table[index];
-  if (!t || t.pile === 0) return null;
-  return pileText(treasureKind(cardOf(t.id).treasure), t.pile);
+  const on = t ? treasureOn(t) : [];
+  if (on.length === 0) return null;
+  return on.map(([kind, n]) => pileText(kind, n)).join(", ");
 }
 
 /** A strength golden card's tiers now, for the help: each a test, each

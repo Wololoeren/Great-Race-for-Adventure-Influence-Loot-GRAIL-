@@ -402,6 +402,15 @@ ART = {
     "rule_power_down": I(SP("chain_of_lightning"), "magic"),
     "rule_choose": I(A("vision.png"), "magic"),
     "rule_extra": I(SP("dimension_door"), "grass"),
+    # Coop's Victory point fights.
+    "crusade-of-light": I(A("minotaur_crusader_skeleton.png"), "temple"),
+    "griffin-hunt": U(A("griffin.jpg"), 0.3, FRAME),
+    "siege-of-the-old-keep": I(A("cannon.png"), "dirt"),
+    "demon-gate": U(A("demon.jpg"), 0.2, FRAME),
+    "frozen-pass": U(A("ice_elemental.jpg"), 0.2, FRAME),
+    "pit-lords-challenge": U(A("pit_lord.jpg"), 0.2, FRAME),
+    "storm-of-the-ages": U(A("storm_elemental.jpg"), 0.2, FRAME),
+    "gorgons-lair": I(A("gorgone.png"), "dirt"),
 }
 
 only = set(sys.argv[4:])

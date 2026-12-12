@@ -2,7 +2,7 @@ import { DIFFICULTIES, fightUnits } from "@/cards/difficulty";
 import type { Card, Difficulty, Level, Resource, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
 import {
-  LENGTHS,
+  coopGoal,
   TIER,
   afterGolden,
   afterResolve,
@@ -11,6 +11,7 @@ import {
   picksLeft,
   strengthShift,
   sweep,
+  treasureOn,
   tableCards,
   type CoopState,
   type GameState,
@@ -46,7 +47,7 @@ import { ALLIANCE_ARMY, ALLIANCE_SIZE, type AllianceArmy, type Faction } from ".
  * the players, halved (rounded up). A Short game (10 rounds) of 2 players
  * asks for 7, leaving rounds to beat the Horde. */
 export function goalFor(length: Length, players: number): number {
-  return Math.ceil(((LENGTHS[length] - 3) * players) / 2);
+  return coopGoal(length, players);
 }
 
 /** What 1 victory point costs at the Altar the first time; each purchase
@@ -264,10 +265,13 @@ function gainGolden(state: GameState, id: GoldenId, tier: number, targets: numbe
     }
     if (g.kind === "maelstrom") {
       const old = targets.map((i) => state.table[i]!.id);
+      const piled = targets.some((i) => treasureOn(state.table[i]!).length > 0);
       const fresh = sweep(state, targets).filter((c): c is string => c !== null);
       state.log.unshift({
         round: state.round,
-        text: `${how} to replace ${names(old)}${fresh.length ? ` with ${names(fresh)}` : ""}.`,
+        text: `${how} to replace ${names(old)}${fresh.length ? ` with ${names(fresh)}` : ""}${
+          piled && fresh.length ? "; the treasure goes to the new cards" : ""
+        }.`,
         cards: [...old, ...fresh],
       });
     } else {

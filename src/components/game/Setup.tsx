@@ -20,6 +20,8 @@ import {
   RAMP_START,
   STEAL_CARDS,
   combatCount,
+  coopFights,
+  isCoopFight,
   coopSlots,
   difficultyOf,
   rounds,
@@ -46,7 +48,7 @@ const DIFFICULTY_NAMES: Record<Difficulty, string> = {
 };
 /** Fight cards in the catalogue, by difficulty. */
 const FIGHTS = Object.fromEntries(
-  DIFFICULTIES.map((d) => [d, CARDS.filter((c) => difficultyOf(c) === d).length]),
+  DIFFICULTIES.map((d) => [d, CARDS.filter((c) => difficultyOf(c) === d && !isCoopFight(c)).length]),
 ) as Record<Difficulty, number>;
 
 /** Choose the players, the Table size and the length, then start. */
@@ -516,7 +518,11 @@ export default function Setup({
           <p className="setupHint" aria-live="polite">
             {fights === 0
               ? "No fight cards: every card is a strength test, a payment or a creature bank."
-              : `${fights} fight cards, dealt evenly from the chosen difficulties: a game always has ${COMBAT_CARDS}, however many you choose, unless they hold fewer. Creature banks always play.`}
+              : `${fights} fight cards, dealt evenly from the chosen difficulties: a game always has ${COMBAT_CARDS}, however many you choose, unless they hold fewer. Creature banks always play.${
+                  mode === "coop"
+                    ? ` Coop adds its ${coopFights({ mode, difficulties }).length} Victory point fights at these difficulties on top.`
+                    : ""
+                }`}
           </p>
         </fieldset>
 

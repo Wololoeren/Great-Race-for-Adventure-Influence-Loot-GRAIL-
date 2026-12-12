@@ -692,6 +692,13 @@ section + section {
   align-items: center;
 }
 
+/* Treasure carried over from a replaced card: a pill of two or three kinds. */
+.gcTreasure.gcMixed {
+  border-radius: 26px;
+  gap: 2px;
+  padding: 7px 8px;
+}
+
 .gcTreasure .glyph {
   height: 17px;
   margin-left: 2px;

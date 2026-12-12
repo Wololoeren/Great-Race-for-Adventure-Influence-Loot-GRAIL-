@@ -31,9 +31,12 @@ import {
   parseSave,
   resolve,
   slotCount,
+  sweep,
+  treasureOn,
   type GameState,
   type Settings,
 } from "@/game/engine";
+import { treasureKind } from "@/cards/text";
 import { rewardTally } from "@/game/tally";
 
 const settings = (over: Partial<Settings> = {}): Settings => ({
@@ -299,15 +302,52 @@ describe("meta-rule augmentations", () => {
     expect(g.table.map((t) => t?.id)).toContain(d);
     const left = g.table.slice(1).map((t) => t!.id);
     const next = g.deck.slice(0, 4);
+    const units = (t: Parameters<typeof treasureOn>[0]) => treasureOn(t).reduce((n, [, k]) => n + k, 0);
+    const before = g.table.map((t) => (t ? units(t) : 0));
     g = resolve(g, 0, 0);
     expect(g.round).toBe(3);
-    expect(g.table).toEqual(next.map((id) => ({ id, pile: 0 })));
+    expect(g.table.map((t) => t!.id)).toEqual(next);
     expect(g.discard).toEqual(expect.arrayContaining(left));
+    // The treasure stays in its slot for the new card: the card taken left
+    // none; the others had gained 1 more at the end of the last turn.
+    expect(g.table.map((t) => units(t!))).toEqual([0, ...before.slice(1).map((n) => n + 1)]);
+    expect(g.log.some((l) => l.text.includes("their treasure goes to the new cards"))).toBe(true);
     // Nothing is replaced when the game is over.
     let last = rigged([a, b, c, d], deck.slice(0, 12), { rules: ["rule:replace-table"], round: LENGTHS.short });
     for (let i = 0; i < seats; i++) last = resolve(last, 0, 0);
     expect(last.over).toBe(true);
     expect(last.table.some((t) => t?.id === d)).toBe(true);
+  });
+
+  it("carries a replaced card's treasure to the card taking its slot, a mix of kinds", () => {
+    const of = (kind: string) => perTurn.filter((id) => treasureKind(cardOf(id).treasure) === kind);
+    const [gold, spell, building] = [of("gold")[0], of("spell"), of("building")[0]];
+    const [a, b, c] = perTurn.filter((id) => ![gold, building, ...spell].includes(id));
+    const g = rigged([a, gold, b, c], [building, spell[1]]);
+    g.table[1] = { id: gold, pile: 2, carried: { spell: 1 } };
+    // A building card takes the gold card's slot: it carries both kinds.
+    sweep(g, [1]);
+    expect(g.table[1]).toEqual({ id: building, pile: 0, carried: { gold: 2, spell: 1 } });
+    expect(treasureOn(g.table[1]!)).toEqual([
+      ["gold", 2],
+      ["spell", 1],
+    ]);
+    // A spell card takes that slot: the spells join its own pile.
+    g.table[1]!.pile = 1;
+    sweep(g, [1]);
+    expect(g.table[1]).toEqual({ id: spell[1], pile: 1, carried: { gold: 2, building: 1 } });
+    expect(treasureOn(g.table[1]!)).toEqual([
+      ["spell", 1],
+      ["building", 1],
+      ["gold", 2],
+    ]);
+    // Whoever resolves it takes all three.
+    const next = resolve(g, 1, null);
+    const p = next.players[0];
+    expect(p.treasure).toEqual({ spell: 1, gold: 2, building: 1 });
+    expect(p.picks[0]).toMatchObject({ treasure: 1, kind: "spell", carried: { gold: 2, building: 1 } });
+    const tally = rewardTally(p);
+    expect(tally.length).toBeGreaterThanOrEqual(3);
   });
 
   it("add up: two rules in play both apply", () => {

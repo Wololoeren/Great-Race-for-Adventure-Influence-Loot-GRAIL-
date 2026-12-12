@@ -97,6 +97,9 @@ export interface TableCard {
   id: string;
   /** Treasure piled up on the card: units of the card's treasure. */
   pile: number;
+  /** Treasure of other kinds carried over from cards this one replaced
+   * (the Maelstrom, Winds of Change): it waits here, not growing. */
+  carried?: Partial<Record<TreasureKind, number>>;
   /** While cards stay the round (`standing`): the players who resolved
    * this card this round, by index. */
   took?: number[];
@@ -111,6 +114,8 @@ export interface Pick {
   /** The treasure taken with it. */
   treasure: number;
   kind: TreasureKind;
+  /** Treasure of other kinds taken with it, carried over from replaced cards. */
+  carried?: Partial<Record<TreasureKind, number>>;
   /** A rule in play doubled this tier's reward. */
   doubled: boolean;
   /** The resources whose rewards a rule in play doubled (see `pickReward`). */
@@ -163,6 +168,9 @@ export interface GameState {
   /** Two cards drawn for an empty slot under Seer's Choice: the player
    * whose turn it is places one and discards the other. */
   offer?: string[];
+  /** Winds of Change: the treasure of the cards replaced, by Table slot,
+   * waiting for the new cards that fill those slots. */
+  carry?: Record<number, TableCard>;
   /** Cards the player whose turn it is has resolved so far. */
   resolved?: number;
   /** Extra cards the player whose turn it is may pick this turn, earned
@@ -533,10 +541,23 @@ export function inGame(c: Card, settings: { mode?: Mode; steal?: boolean }): boo
 /** Every steal card, whether or not a game uses them. */
 export const STEAL_CARDS = CARDS.filter((c) => c.family === "steal");
 
-/** How many fight cards a game with these difficulties gets. */
+/** Coop's own Victory point fights: not one of the COMBAT_CARDS dealt, but
+ * every one at a chosen difficulty on top of them. */
+export const isCoopFight = (c: Card): boolean => !c.modes.includes("clash") && difficultyOf(c) !== null;
+
+/** How many fight cards a game with these difficulties gets (not counting
+ * Coop's Victory point fights). */
 export function combatCount(difficulties: Difficulty[]): number {
-  const available = CARDS.filter((c) => c.family !== "steal" && difficulties.includes(difficultyOf(c)!)).length;
+  const available = CARDS.filter(
+    (c) => c.family !== "steal" && !isCoopFight(c) && difficulties.includes(difficultyOf(c)!),
+  ).length;
   return Math.min(COMBAT_CARDS, available);
+}
+
+/** Coop's Victory point fights at the chosen difficulties. */
+export function coopFights(settings: { mode?: Mode; difficulties: Difficulty[] }): Card[] {
+  if ((settings.mode ?? "clash") !== "coop") return [];
+  return CARDS.filter((c) => isCoopFight(c) && settings.difficulties.includes(difficultyOf(c)!));
 }
 
 /**
@@ -547,7 +568,12 @@ export function combatCount(difficulties: Difficulty[]): number {
 function dealFights(settings: Settings): Card[] {
   const rng = rngFor(settings.seed, "fights");
   const chosen = shuffle(rng, DIFFICULTIES.filter((d) => settings.difficulties.includes(d)));
-  const pools = chosen.map((d) => shuffle(rng, CARDS.filter((c) => difficultyOf(c) === d && inGame(c, settings))));
+  const pools = chosen.map((d) =>
+    shuffle(
+      rng,
+      CARDS.filter((c) => difficultyOf(c) === d && !isCoopFight(c) && inGame(c, settings)),
+    ),
+  );
   const fights: Card[] = [];
   for (let i = 0; fights.length < COMBAT_CARDS && pools.some((p) => i < p.length); i++) {
     for (const p of pools) if (i < p.length && fights.length < COMBAT_CARDS) fights.push(p[i]);
@@ -556,10 +582,50 @@ function dealFights(settings: Settings): Card[] {
 }
 
 /** The deck for these settings: every card's copies (fight cards only of
- * the chosen difficulties, see dealFights). The rules have their own deck. */
+ * the chosen difficulties, see dealFights and coopFights). The rules have
+ * their own deck. */
 export function buildDeck(settings: Settings): string[] {
-  const picked = [...CARDS.filter((c) => difficultyOf(c) === null && inGame(c, settings)), ...dealFights(settings)];
+  const picked = [
+    ...CARDS.filter((c) => difficultyOf(c) === null && inGame(c, settings)),
+    ...dealFights(settings),
+    ...coopFights(settings),
+  ];
   return picked.flatMap((c) => Array.from({ length: Math.max(1, c.copies) }, () => c.id));
+}
+
+/** Coop: the party's goal to unlock the final battle: the rounds less 3,
+ * times the players, halved (rounded up). */
+export function coopGoal(length: Length, players: number): number {
+  return Math.ceil(((LENGTHS[length] - 3) * players) / 2);
+}
+
+/** The Victory points on a card's middle tier. */
+export function middleVp(id: string): number {
+  return cardOf(id).tiers[1]?.reward.reduce((n, r) => n + (r.kind === "vp" ? r.n : 0), 0) ?? 0;
+}
+
+/** How many shuffles Coop tries for a deck that reaches the goal. */
+export const COOP_RESHUFFLES = 500;
+
+/**
+ * The shuffled deck for a new game. Coop reshuffles until the cards sure to
+ * be drawn (the rounds times the players) hold enough Victory points on
+ * their middle tiers to reach the party's goal; if no shuffle does, the
+ * one closest to it.
+ */
+export function startingDeck(settings: Settings): string[] {
+  const cards = buildDeck(settings);
+  let deck = shuffle(rngFor(settings.seed, "deck", 0), cards);
+  if (settings.mode !== "coop") return deck;
+  const sure = LENGTHS[settings.length] * settings.players.length;
+  const goal = coopGoal(settings.length, settings.players.length);
+  const vp = (d: string[]) => d.slice(0, sure).reduce((n, id) => n + middleVp(id), 0);
+  let best = deck;
+  for (let k = 1; vp(deck) < goal && k <= COOP_RESHUFFLES; k++) {
+    deck = shuffle(rngFor(settings.seed, "deck vp", k), cards);
+    if (vp(deck) > vp(best)) best = deck;
+  }
+  return vp(deck) >= goal ? deck : best;
 }
 
 export function newGame(settings: Settings): GameState {
@@ -571,7 +637,7 @@ export function newGame(settings: Settings): GameState {
   const state: GameState = {
     v: 1,
     settings: { ...settings, players: players.map((p) => p.name) },
-    deck: shuffle(rngFor(settings.seed, "deck", 0), buildDeck(settings)),
+    deck: startingDeck(settings),
     discard: [],
     shuffles: 0,
     table: [],
@@ -664,29 +730,60 @@ function drawRules(state: GameState) {
 }
 
 /** Puts a card in the first empty slot, or a new one at the end. */
+/** The treasure on a Table card, kind by kind: its own pile first, then
+ * what it carries over from the cards it replaced. */
+export function treasureOn(t: TableCard): [TreasureKind, number][] {
+  const out = new Map<TreasureKind, number>();
+  if (t.pile > 0) out.set(treasureKind(cardOf(t.id).treasure), t.pile);
+  for (const [kind, n] of Object.entries(t.carried ?? {}) as [TreasureKind, number][]) {
+    if (n > 0) out.set(kind, (out.get(kind) ?? 0) + n);
+  }
+  return [...out];
+}
+
+/** A card replaced, not resolved or failed, leaves its treasure to the card
+ * taking its slot: the same kind joins its pile, other kinds ride along. */
+function carryOver(from: TableCard, to: TableCard) {
+  const own = treasureKind(cardOf(to.id).treasure);
+  for (const [kind, n] of treasureOn(from)) {
+    if (kind === own) to.pile += n;
+    else to.carried = { ...to.carried, [kind]: (to.carried?.[kind] ?? 0) + n };
+  }
+}
+
 function place(state: GameState, id: string) {
-  const slot = { id, pile: 0 };
-  const gap = state.table.indexOf(null);
-  if (gap >= 0) state.table[gap] = slot;
-  else state.table.push(slot);
+  const slot: TableCard = { id, pile: 0 };
+  let at = state.table.indexOf(null);
+  if (at >= 0) state.table[at] = slot;
+  else at = state.table.push(slot) - 1;
+  const left = state.carry?.[at];
+  if (left) {
+    carryOver(left, slot);
+    delete state.carry![at];
+  }
 }
 
 /**
- * The cards at `indices` of the Table go to the discard pile, with the
- * treasure on them, and new cards from the top of the deck take their slots
- * (the Maelstrom, coop.ts). All are discarded before any is drawn, so none
+ * The cards at `indices` of the Table go to the discard pile, and new cards
+ * from the top of the deck take their slots, with the treasure that was on
+ * the old ones (the Maelstrom, coop.ts). All are discarded before any is drawn, so none
  * comes straight back. Returns the new cards, slot by slot.
  */
 export function sweep(state: GameState, indices: number[]): (string | null)[] {
+  const old = indices.map((i) => state.table[i]);
   for (const i of indices) {
     const t = state.table[i];
     if (!t) continue;
     state.discard.push(t.id);
     state.table[i] = null;
   }
-  return indices.map((i) => {
+  return indices.map((i, k) => {
     const id = drawCard(state);
-    if (id !== null) state.table[i] = { id, pile: 0 };
+    if (id !== null) {
+      const slot: TableCard = { id, pile: 0 };
+      if (old[k]) carryOver(old[k]!, slot);
+      state.table[i] = slot;
+    }
     return id;
   });
 }
@@ -717,6 +814,8 @@ function fill(state: GameState, choose = true) {
     place(state, id);
   }
   state.table = state.table.filter((t) => t !== null);
+  // Treasure left for slots the Table no longer has goes with them.
+  state.carry = undefined;
 }
 
 /* -------------------------------------------------------------- actions */
@@ -813,8 +912,9 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
   const player = state.players[state.turn];
   const kind = treasureKind(c.treasure);
 
-  // The player takes the pile and the card.
-  if (taken.pile > 0) player.treasure[kind] = (player.treasure[kind] ?? 0) + taken.pile;
+  // The player takes the pile, anything it carries, and the card.
+  for (const [k, n] of treasureOn(taken)) player.treasure[k] = (player.treasure[k] ?? 0) + n;
+  const carried = Object.fromEntries(treasureOn(taken).filter(([k]) => k !== kind));
   const doubled = tier !== null && doubledTiers(state, c).includes(tier);
   const mod = tier === null ? null : rewardMod(state, c.tiers[tier].cost);
   const rich =
@@ -831,6 +931,7 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
     tier,
     treasure: taken.pile,
     kind,
+    ...(Object.keys(carried).length > 0 && { carried }),
     doubled,
     ...(rich.length > 0 && { rich }),
     ...(mod?.half && { half: true }),
@@ -952,13 +1053,22 @@ function endRound(state: GameState) {
     state.log.unshift({ round: state.round, text: "The adventure is over." });
     return;
   }
-  // Winds of Change: everything goes, treasure too. The next player fills
-  // the Table, under the new round's rules.
+  // Winds of Change: every card goes. Its treasure stays in its slot for
+  // the card that fills it; the next player fills the Table, under the new
+  // round's rules.
   if (effects(state).some((e) => e.kind === "replaceTable")) {
     const rest = tableCards(state).map((t) => t.id);
+    const piled = state.table.some((t) => t && treasureOn(t).length > 0);
+    state.carry = Object.fromEntries(
+      state.table.flatMap((t, i) => (t && treasureOn(t).length > 0 ? [[i, t] as const] : [])),
+    );
     state.discard.push(...rest);
-    state.table = [];
-    state.log.unshift({ round: state.round, text: "Winds of Change: all cards on the Table are replaced.", cards: rest });
+    state.table = state.table.map(() => null);
+    state.log.unshift({
+      round: state.round,
+      text: `Winds of Change: all cards on the Table are replaced${piled ? "; their treasure goes to the new cards in their slots" : ""}.`,
+      cards: rest,
+    });
   }
   state.round += 1;
   state.first = (state.first + 1) % state.players.length;
