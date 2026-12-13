@@ -3,6 +3,7 @@ import AugmentationCard from "@/components/AugmentationCard";
 import CardGallery from "@/components/CardGallery";
 import CardTabs from "@/components/CardTabs";
 import GoldenCard from "@/components/GoldenCard";
+import LegendCard from "@/components/LegendCard";
 import { AUGMENTATIONS } from "@/cards/augmentations";
 import { CARDS } from "@/cards/catalogue";
 import { GOLDEN } from "@/game/golden";
@@ -39,7 +40,7 @@ export default function CardsPage() {
           {
             id: "golden",
             label: "Golden cards",
-            note: `${GOLDEN.length} · Coop`,
+            note: `${GOLDEN.length + 1} · Coop`,
             content: (
               <section className="ruleGallery">
                 <p className="boardCaption">
@@ -60,6 +61,18 @@ export default function CardsPage() {
                     </div>
                   </div>
                 ))}
+                <div className="goldenGroup">
+                  <h2 className="sectionTitle">
+                    <span>Trial of Legends</span>
+                  </h2>
+                  <p className="boardCaption">
+                    Legendary, not chosen at setup: it joins the golden cards once the party has failed 3 Victory
+                    point cards. Each win makes that fight a difficulty harder.
+                  </p>
+                  <div className="galleryGrid">
+                    <LegendCard />
+                  </div>
+                </div>
               </section>
             ),
           },

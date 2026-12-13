@@ -73,8 +73,8 @@ export type Reward =
   | { kind: "unit"; unit: string; price: Price; stacked?: boolean }
   /** Put Stack tokens on one of your units of this tier. */
   /** Stack tokens on a unit of this tier in your army; `orAzure`: a golden
-   * or an azure unit. */
-  | { kind: "stack"; tier: UnitTier | "any"; n: number; orAzure?: boolean }
+   * or an azure unit; `orSilver`: a bronze or a silver unit. */
+  | { kind: "stack"; tier: UnitTier | "any"; n: number; orAzure?: boolean; orSilver?: boolean }
   /** An Empowered Ability token: swap an Ability card for its Empowered version. */
   | { kind: "empowered"; n?: number }
   /** Swap `n` of your Statistic cards for their Empowered versions. */
@@ -160,7 +160,7 @@ export interface Card {
   tiers: CardTier[];
   /** Gained while the card waits on the Table. */
   treasure: Treasure;
-  /** Kept in front of you for the rest of the game (Hand limit, Permanent card limit). */
+  /** Lasts for the rest of the game (Hand limit, Permanent card limit). */
   permanent: boolean;
   modes: Mode[];
   /** Copies in the deck. Tuned in playtests. */

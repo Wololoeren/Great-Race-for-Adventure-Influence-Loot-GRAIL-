@@ -9,6 +9,7 @@ import {
   cardOf,
   closedTiers,
   doubledTiers,
+  hasGolden,
   isPriced,
   picksLeft,
   takeable,
@@ -87,7 +88,7 @@ export function rewardSteps(r: Reward): string[] {
     case "stack":
       return [
         `Put ${r.n === 1 ? "a Stack token" : `${r.n} Stack tokens`} on ${
-          r.tier === "any" ? "any of your units" : `one of your ${UNIT(r.tier)}${r.orAzure ? " or :azure: azure" : ""} units`
+          r.tier === "any" ? "any of your units" : `one of your ${UNIT(r.tier)}${r.orAzure ? " or :azure: azure" : r.orSilver ? " or :silver: silver" : ""} units`
         }: +1 Attack, +1 Defense, +1 Health or +2 Initiative, your choice.`,
       ];
     case "empowered": {
@@ -262,7 +263,7 @@ export function nextSteps(after: GameState, seat: number): string[] {
   else if (picksLeft(after) && takeable(after).length > 0) {
     steps.push(`You may pick ${allowance(after) - resolved === 1 ? "another card" : "more cards"} from the Table.`);
   }
-  if (isCoop(after) && !after.coop?.usedThisTurn && (after.settings.golden ?? ["renown"]).length > 0) {
+  if (isCoop(after) && !after.coop?.usedThisTurn && hasGolden(after)) {
     steps.push("You may still use a golden card.");
   }
   if (resolved > 0) steps.push("When you are done, tap End turn.");

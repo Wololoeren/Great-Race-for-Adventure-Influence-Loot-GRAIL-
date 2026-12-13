@@ -9,11 +9,17 @@ import {
   allianceArmy,
   allianceFights,
   allianceFront,
+  LEGEND_FAILS,
+  LEGEND_LEVEL,
+  LEGEND_NAME,
+  LEGEND_VP,
   goldenPrice,
   hordeStack,
   hordeUnlocked,
+  legendDifficulties,
   vpGoal,
 } from "@/game/coop";
+import { ROMAN } from "@/cards/difficulty";
 import { armyText } from "@/game/alliance";
 import { asPlayed, cardOf, type GameState } from "@/game/engine";
 import { goldenRewardSteps, goldenTierHelp, pileHelp, tierHelp, type TierHelp } from "@/game/help";
@@ -27,6 +33,7 @@ const RES: Resource[] = ["gold", "building", "valuable"];
 export type HelpTarget =
   | { kind: "table"; index: number }
   | { kind: "golden"; id: GoldenId }
+  | { kind: "legend" }
   | { kind: "horde" }
   | { kind: "alliance" };
 
@@ -238,6 +245,33 @@ export function CardHelp({
         </>
       );
     }
+  } else if (target.kind === "legend") {
+    title = LEGEND_NAME;
+    const fights = legendDifficulties(game);
+    body = (
+      <>
+        <section>
+          <h3>How to cover the cost</h3>
+          <p>
+            A fight, like the Table&apos;s Combat cards: pick a tier and fight its level {ROMAN[LEGEND_LEVEL]} units on
+            the Combat board, at the difficulty shown. Now: {fights.map((d, i) => `tier ${["I", "II", "III"][i]} ${d}`).join(", ")}.
+          </p>
+          <Rules html={costHelp.combat} />
+        </section>
+        <section>
+          <h3>The reward</h3>
+          <p>Every tier gives the party {LEGEND_VP} victory points; the app counts them. A lost fight gives nothing, but it is still your golden card for the turn.</p>
+        </section>
+        <section>
+          <h3>After</h3>
+          <p>
+            The card stays. Every win makes the fight of the tier you won one difficulty harder, up to Impossible. It
+            came into play because the party failed {LEGEND_FAILS} Victory point cards. You may use one golden card a
+            turn, before or after your card from the Table.
+          </p>
+        </section>
+      </>
+    );
   } else if (target.kind === "alliance") {
     title = "Faction Alliance";
     const army = armyText(allianceArmy(game));

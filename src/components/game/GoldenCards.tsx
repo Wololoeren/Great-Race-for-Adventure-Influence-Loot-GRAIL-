@@ -12,13 +12,16 @@ import {
   RESOURCES,
   STRENGTH_UNITS,
   golden,
+  goldenReward,
   goldenText,
   type GoldenCost,
   type GoldenId,
   type GoldenKind,
 } from "@/game/golden";
+import LegendCard from "../LegendCard";
 import GoldenCard from "../GoldenCard";
 import { goldenSteps } from "@/game/help";
+import { visitOf, type Visit } from "@/game/market";
 import { armyText } from "@/game/alliance";
 import { HelpButton, type HelpTarget } from "./CardHelp";
 import {
@@ -42,6 +45,11 @@ import {
   hordeReady,
   hordeUnlocked,
   goldenReady,
+  LEGEND_NAME,
+  LEGEND_VP,
+  fightLegend,
+  legendDifficulties,
+  legendInPlay,
   maelstromCount,
   partyVp,
   stackCounts,
@@ -200,7 +208,7 @@ function AllianceCard({ game }: { game: GameState }) {
   );
 }
 
-type Focus = GoldenId | "horde" | "alliance";
+type Focus = GoldenId | "legend" | "horde" | "alliance";
 
 /** The golden cards and the final battle beside the Table (Coop), and the
  * dialog to use them. */
@@ -212,7 +220,8 @@ export function GoldenCards({
 }: {
   game: GameState;
   /** A move, with what to do at the table for it (Extra help). */
-  onAct: (next: GameState, title: string, steps: string[]) => void;
+  /** A move; `visit`: its reward sends the player to a Trading Post or a War Machine Factory. */
+  onAct: (next: GameState, title: string, steps: string[], visit?: Visit | null) => void;
   /** The "?" on a card. */
   onHelp: (target: HelpTarget) => void;
   disabled: boolean;
@@ -257,7 +266,9 @@ export function GoldenCards({
       <HelpButton
         name={help}
         onOpen={() =>
-          onHelp(which === "horde" || which === "alliance" ? { kind: which } : { kind: "golden", id: which })
+          onHelp(
+            which === "horde" || which === "alliance" || which === "legend" ? { kind: which } : { kind: "golden", id: which },
+          )
         }
       />
       {used && <span className="spentBadge">Used this turn</span>}
@@ -273,7 +284,12 @@ export function GoldenCards({
 
   const pay = (id: GoldenId, res: Resource) => {
     setFocus(null);
-    onAct(payGolden(game, id, res, targets), golden(id).label, goldenSteps(game, id, { res }));
+    onAct(
+      payGolden(game, id, res, targets),
+      golden(id).label,
+      goldenSteps(game, id, { res }),
+      visitOf([goldenReward(id, RESOURCES.indexOf(res))]),
+    );
   };
   const test = (id: GoldenId, tier: number | null) => {
     setFocus(null);
@@ -281,6 +297,18 @@ export function GoldenCards({
       testGolden(game, id, tier, targets),
       `${golden(id).label}: ${tier === null ? "failed" : `tier ${TIER[tier]}`}`,
       goldenSteps(game, id, { tier }),
+      tier === null ? null : visitOf([goldenReward(id, tier)]),
+    );
+  };
+  const legend = (tier: number | null) => {
+    setFocus(null);
+    const fight = tier === null ? null : legendDifficulties(game)[tier];
+    onAct(
+      fightLegend(game, tier),
+      `${LEGEND_NAME}: ${tier === null ? "lost" : `tier ${TIER[tier]}`}`,
+      tier === null
+        ? ["No reward."]
+        : [`The party gains ${LEGEND_VP} victory points. The app counts them.`, `That tier's fight is now harder than ${fight}.`],
     );
   };
   const fightAt = (i: number) => {
@@ -288,8 +316,15 @@ export function GoldenCards({
     onPlay(fightHorde(game, i));
   };
   const final = finalBattle(game);
-  const isGolden = (f: Focus | null): f is GoldenId => f !== null && f !== "horde" && f !== "alliance";
-  const name = isGolden(focus) ? golden(focus).label : focus === "alliance" ? "Faction Alliance" : "Neutral Horde";
+  const isGolden = (f: Focus | null): f is GoldenId =>
+    f !== null && f !== "horde" && f !== "alliance" && f !== "legend";
+  const name = isGolden(focus)
+    ? golden(focus).label
+    : focus === "alliance"
+      ? "Faction Alliance"
+      : focus === "legend"
+        ? LEGEND_NAME
+        : "Neutral Horde";
   const sweeping = isGolden(focus) && golden(focus).kind === "maelstrom";
   const testing = isGolden(focus) && golden(focus).cost !== "pay";
 
@@ -305,6 +340,15 @@ export function GoldenCards({
           golden(id).label,
         ),
       )}
+      {legendInPlay(game) &&
+        slot(
+          "legend",
+          spent ? `${LEGEND_NAME}, a golden card was used this turn` : `Fight at the ${LEGEND_NAME}`,
+          !disabled,
+          <LegendCard game={game} />,
+          spent,
+          `the ${LEGEND_NAME}`,
+        )}
       {final === "alliance"
         ? slot(
             "alliance",
@@ -391,7 +435,9 @@ export function GoldenCards({
           >
             <p className="eyebrow">{player.name} picks</p>
             <div className="focusCard">
-              {isGolden(focus) ? (
+              {focus === "legend" ? (
+                <LegendCard game={game} onTier={(i) => legend(i)} />
+              ) : isGolden(focus) ? (
                 <PricedCard
                   game={game}
                   id={focus}
@@ -434,10 +480,21 @@ export function GoldenCards({
               <div
                 className="focusResolve"
                 role="group"
-                aria-label={focus === "horde" ? "Fight" : testing ? "Resolve" : "Pay"}
+                aria-label={focus === "horde" ? "Fight" : testing || focus === "legend" ? "Resolve" : "Pay"}
               >
-                <span>{focus === "horde" ? "Fight" : testing ? "Resolve" : "Pay"}</span>
-                {isGolden(focus) && testing ? (
+                <span>{focus === "horde" ? "Fight" : testing || focus === "legend" ? "Resolve" : "Pay"}</span>
+                {focus === "legend" ? (
+                  <>
+                    {legendDifficulties(game).map((d, i) => (
+                      <button key={i} className="btnResolve" onClick={() => legend(i)}>
+                        Tier {TIER[i]} · {DIFF[d]}
+                      </button>
+                    ))}
+                    <button className="btnResolve failed" onClick={() => legend(null)}>
+                      Lost
+                    </button>
+                  </>
+                ) : isGolden(focus) && testing ? (
                   <>
                     {goldenTest(game, focus).map((_, i) => (
                       <button
@@ -475,8 +532,10 @@ export function GoldenCards({
               </div>
             </div>
             <p className="setupHint">
-              {focus === "horde"
-                ? "Pay, then fight the units drawn from the top of the stack on the Battlefield. The fight is your pick for the turn, instead of a card from the Table; you may still use a golden card before or after."
+              {focus === "legend"
+                ? `Pick a tier and fight its level VII units on the Combat board; win and the party gains ${LEGEND_VP} victory points, and that fight gets a difficulty harder. Once a turn, before or after your card from the Table; the card stays.`
+                : focus === "horde"
+                  ? "Pay, then fight the units drawn from the top of the stack on the Battlefield. The fight is your pick for the turn, instead of a card from the Table; you may still use a golden card before or after."
                 : `${HOW[golden(focus).cost]} ${HINT[golden(focus).kind]} Once a turn, before or after your card from the Table; the card stays.`}
             </p>
           </div>

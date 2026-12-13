@@ -71,7 +71,15 @@ export default function AdventureCard({
   /** A Coop golden card drawn as a card: its family line, its reward text
    * (the same on every tier; without it, each tier's own) and the line
    * under the tiers in place of the treasure. */
-  golden?: { family: string; reward?: string; footer: string };
+  golden?: {
+    family: string;
+    reward?: string;
+    footer: string;
+    /** In place of the ribbon's cost type. */
+    type?: string;
+    /** Each tier's own text, in place of `reward` (the Trial of Legends). */
+    rows?: string[];
+  };
 }) {
   const first = card.tiers[0].cost;
   const family = FAMILY[card.family];
@@ -100,7 +108,7 @@ export default function AdventureCard({
         </header>
         <div className="gcArt">
           <img src={locationImage(card.art)} alt="" loading="lazy" />
-          <span className="gcType">{what ? `Discard ${what}` : costKind(first)}</span>
+          <span className="gcType">{golden?.type ?? (what ? `Discard ${what}` : costKind(first))}</span>
         </div>
         <div className="gcBody">
           <ol className="acTiers">
@@ -147,7 +155,7 @@ export default function AdventureCard({
                   {mods?.closed[i] && <b className="acClosedTag">Closed</b>}
                   {mods?.half[i] && <b className="acHalf">½</b>}
                   {doubled?.includes(i) && <b className="acDouble">×2</b>}
-                  <RichText text={golden?.reward ?? rewardsText(t.reward)} />
+                  <RichText text={golden?.rows?.[i] ?? golden?.reward ?? rewardsText(t.reward)} />
                 </span>
               </li>
             ))}

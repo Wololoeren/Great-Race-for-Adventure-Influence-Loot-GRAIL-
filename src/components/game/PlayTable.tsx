@@ -8,7 +8,10 @@ import EndScore from "./EndScore";
 import Tournament from "./Tournament";
 import { CoopResult, GoldenCards, HordeBattle } from "./GoldenCards";
 import { CardHelp, HelpButton, StepsDialog, type HelpTarget } from "./CardHelp";
-import { goldenInPlay, isCoop, partyVp, vpGoal } from "@/game/coop";
+import { MarketDialog } from "./Market";
+import { VpCheer, useVpGain } from "./VpCheer";
+import { visitOf, type Visit } from "@/game/market";
+import { isCoop, partyVp, vpGoal } from "@/game/coop";
 import { nextSteps, resolveSteps } from "@/game/help";
 import type { CostHelp } from "@/lib/rules";
 import RichText from "../RichText";
@@ -26,6 +29,7 @@ import {
   extraSlot,
   endTurn,
   freePicks,
+  hasGolden,
   midTurn,
   picksLeft,
   playedThisRound,
@@ -72,6 +76,9 @@ export default function PlayTable({
   const [focus, setFocus] = useState<number | null>(null);
   const [help, setHelp] = useState<HelpTarget | null>(null);
   const [steps, setSteps] = useState<{ title: string; steps: string[]; next: string[] } | null>(null);
+  // A reward sent the player to a Trading Post or a War Machine Factory:
+  // what they can do there, before the Extra help steps.
+  const [market, setMarket] = useState<{ visit: Visit; seat: number } | null>(null);
   const rules = rulesOf(game);
   const player = game.players[game.turn];
   const mid = midTurn(game);
@@ -86,12 +93,16 @@ export default function PlayTable({
   // The player has resolved their card(s): the Table grays out while they
   // may still use a golden card, or end the turn.
   const canPick = picksLeft(game) && !game.offer;
-  const goldenLeft = isCoop(game) && !game.coop?.usedThisTurn && goldenInPlay(game).length > 0;
+  const goldenLeft = isCoop(game) && !game.coop?.usedThisTurn && hasGolden(game);
+  // Coop: a player gained victory points; celebrate the party's progress.
+  const [cheer, endCheer] = useVpGain(game);
 
   /** A move, and with Extra help on, what to do at the table for it. */
-  const act = (next: GameState, title: string, todo: string[]) => {
+  const act = (next: GameState, title: string, todo: string[], visit?: Visit | null) => {
     onPlay(next);
-    if (extraHelp && title && next !== game) setSteps({ title, steps: todo, next: nextSteps(next, game.turn) });
+    if (next === game) return;
+    if (extraHelp && title) setSteps({ title, steps: todo, next: nextSteps(next, game.turn) });
+    if (visit) setMarket({ visit, seat: game.turn });
   };
 
   return (
@@ -332,20 +343,32 @@ export default function PlayTable({
               resolve(game, focus, tier, targets),
               tier === null ? `${c.name}: failed` : `${c.name}${c.tiers.length > 1 ? `, ${rowName(c, tier, true)}` : ""}`,
               resolveSteps(game, focus, tier),
+              tier === null ? null : visitOf(asPlayed(game, c).tiers[tier]?.reward ?? []),
             );
           }}
         />
       )}
 
-      {help && !steps && <CardHelp game={game} target={help} costHelp={costHelp} onClose={() => setHelp(null)} />}
+      {help && !steps && !market && <CardHelp game={game} target={help} costHelp={costHelp} onClose={() => setHelp(null)} />}
 
-      {steps && (
+      {market && (
+        <MarketDialog
+          visit={market.visit}
+          player={game.players[market.seat].name}
+          others={game.players.flatMap((p, seat) => (seat === market.seat ? [] : [{ seat, name: p.name }]))}
+          onClose={() => setMarket(null)}
+        />
+      )}
+
+      {steps && !market && (
         <StepsDialog title={steps.title} steps={steps.steps} next={steps.next} onClose={() => setSteps(null)} />
       )}
 
       {game.offer && (
         <Offer game={game} onChoose={(id) => onPlay(choose(game, id))} canUndo={canUndo} onUndo={onUndo} />
       )}
+
+      {cheer && <VpCheer gain={cheer} onDone={endCheer} />}
 
       {game.coop?.drawn && !game.over && (
         <HordeBattle game={game} onPlay={onPlay} canUndo={canUndo} onUndo={onUndo} />

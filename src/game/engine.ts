@@ -136,7 +136,8 @@ export interface Player {
   /** Treasure taken over the game, by kind. */
   treasure: Partial<Record<TreasureKind, number>>;
   picks: Pick[];
-  /** Coop: victory points from the Altar of Renown, paid for or won. */
+  /** Coop: victory points from golden cards: the Altar of Renown and the
+   * Trial of Legends. */
   renown?: number;
   /** Coop: how often the player used each of the other golden cards. */
   golden?: Partial<Record<GoldenId, number>>;
@@ -220,6 +221,9 @@ export interface CoopState {
   won?: boolean;
   /** The player whose turn it is used a golden card (once a turn). */
   usedThisTurn?: boolean;
+  /** The Trial of Legends' wins, by tier: each makes that tier's fight a
+   * step harder. */
+  legend?: number[];
 }
 
 /* --------------------------------------------------------------- lookups */
@@ -295,10 +299,33 @@ export function picksLeft(state: GameState): boolean {
   return !state.over && (state.resolved ?? 0) < allowance(state);
 }
 
+/** Coop: the Trial of Legends joins the golden cards once the party has
+ * failed this many Victory point cards. */
+export const LEGEND_FAILS = 3;
+
+/** Coop: the Victory point cards the party has failed so far. */
+export function failedVpCards(state: GameState): number {
+  let n = 0;
+  for (const p of state.players) {
+    for (const k of p.picks) if (k.tier === null && cardById(k.cardId)?.family === "victory") n += 1;
+  }
+  return n;
+}
+
+/** Coop: the Trial of Legends is beside the Table. */
+export function legendInPlay(state: GameState): boolean {
+  return modeOf(state) === "coop" && failedVpCards(state) >= LEGEND_FAILS;
+}
+
+/** Coop: there are golden cards to use, chosen at setup or the Trial of Legends. */
+export function hasGolden(state: GameState): boolean {
+  return (state.settings.golden ?? ["renown"]).length > 0 || legendInPlay(state);
+}
+
 /** Coop: the player whose turn it is has not used a golden card yet, and
  * there are golden cards to use. */
 function goldenLeft(state: GameState): boolean {
-  return !!state.coop && !state.coop.usedThisTurn && (state.settings.golden ?? ["renown"]).length > 0;
+  return !!state.coop && !state.coop.usedThisTurn && hasGolden(state);
 }
 
 /** How many players have taken their turn this round. */

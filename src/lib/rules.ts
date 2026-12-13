@@ -3,6 +3,7 @@ import path from "node:path";
 import { Marked, type Tokens } from "marked";
 import type { Cost } from "@/cards/types";
 import { asset } from "./assets";
+import { addCardHelp } from "./cardRefs";
 import { GLYPHS, GLYPH_TOKEN, glyphLabel, glyphSrc, type Surface } from "./glyphs";
 
 /**
@@ -12,7 +13,8 @@ import { GLYPHS, GLYPH_TOKEN, glyphLabel, glyphSrc, type Surface } from "./glyph
  * into the app's page at build time, so the page is static and works offline.
  * On the way it gives every heading an id for the table of contents, turns
  * :gold:-style tokens into the rulebook's icons, styles the "Proposed" notes,
- * and wraps tables so a phone can scroll them sideways.
+ * wraps tables so a phone can scroll them sideways, and puts a "?" after
+ * every bit of text that names cards, to show them (see cardRefs).
  */
 
 export interface TocEntry {
@@ -91,9 +93,9 @@ export function renderRules(markdown: string): Rules {
   });
 
   const raw = marked.parse(markdown, { async: false }) as string;
-  const html = iconise(raw)
-    .replace(/<table>/g, '<div class="tableWrap"><table>')
-    .replace(/<\/table>/g, "</table></div>");
+  const html = addCardHelp(
+    iconise(raw).replace(/<table>/g, '<div class="tableWrap"><table>').replace(/<\/table>/g, "</table></div>"),
+  );
 
   return { title, html, toc };
 }

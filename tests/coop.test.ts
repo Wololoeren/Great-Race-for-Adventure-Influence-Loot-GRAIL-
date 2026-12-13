@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { Difficulty } from "@/cards/types";
 import {
   buyRenown,
+  LEGEND_FAILS,
+  LEGEND_VP,
+  failedVpCards,
+  fightLegend,
+  legendCard,
+  legendDifficulties,
+  legendInPlay,
   fightHorde,
   hordeFights,
   hordeResult,
@@ -382,5 +389,69 @@ describe("the golden cards chosen at setup", () => {
     expect(new Set(randomGolden("SEED", GOLDEN_IDS.length))).toEqual(new Set(GOLDEN_IDS));
     expect(randomGolden("SEED", 3)).toEqual(randomGolden("SEED", 3));
     expect(randomGolden("SEED", 0)).toEqual([]);
+  });
+});
+
+describe("the Trial of Legends", () => {
+  /** The player whose turn it is fails a Victory point card, then ends the turn. */
+  const failVp = (g: GameState) => {
+    const before = structuredClone(g);
+    before.table[0] = { id: "griffin-hunt", pile: 0 };
+    const next = resolve(before, 0, null);
+    return next.turn === before.turn ? endTurn(next) : next;
+  };
+  const opened = () => {
+    let g = coop();
+    for (let i = 0; i < LEGEND_FAILS; i++) g = failVp(g);
+    return g;
+  };
+
+  it("comes into play once the party has failed 3 Victory point cards", () => {
+    let g = coop();
+    expect(legendInPlay(g)).toBe(false);
+    g = failVp(failVp(g));
+    expect(failedVpCards(g)).toBe(2);
+    expect(legendInPlay(g)).toBe(false);
+    expect(fightLegend(g, 0)).toBe(g);
+    // Other failed cards do not count.
+    g.table[0] = { id: "crypt", pile: 0 };
+    expect(failedVpCards(resolve(g, 0, null))).toBe(2);
+    expect(legendInPlay(opened())).toBe(true);
+  });
+
+  it("is three level VII fights, Normal, Hard and Impossible, for 2 victory points each", () => {
+    const card = legendCard(opened());
+    expect(card.tiers.map((t) => t.cost)).toEqual([
+      { kind: "combat", level: 7, difficulty: "normal" },
+      { kind: "combat", level: 7, difficulty: "hard" },
+      { kind: "combat", level: 7, difficulty: "impossible" },
+    ]);
+    for (const t of card.tiers) expect(t.reward).toEqual([{ kind: "vp", n: 2 }]);
+  });
+
+  it("gives the party 2 victory points a win, and makes that fight a difficulty harder", () => {
+    let g = opened();
+    const vp = partyVp(g);
+    g = fightLegend(g, 0);
+    expect(partyVp(g)).toBe(vp + LEGEND_VP);
+    expect(g.coop!.usedThisTurn).toBe(true);
+    expect(legendDifficulties(g)).toEqual(["hard", "hard", "impossible"]);
+    expect(g.log[0].text).toContain("won the VII Normal fight at the Trial of Legends for 2 victory points");
+    // Once a turn, like any golden card.
+    expect(fightLegend(g, 1)).toBe(g);
+    g = fightLegend(pass(g), 0);
+    g = fightLegend(pass(g), 1);
+    g = fightLegend(pass(g), 2);
+    expect(legendDifficulties(g)).toEqual(["impossible", "impossible", "impossible"]);
+    expect(partyVp(g)).toBe(vp + 4 * LEGEND_VP);
+  });
+
+  it("gives nothing for a lost fight, but it is the turn's golden card", () => {
+    const g = opened();
+    const next = fightLegend(g, null);
+    expect(partyVp(next)).toBe(partyVp(g));
+    expect(legendDifficulties(next)).toEqual(["normal", "hard", "impossible"]);
+    expect(next.coop!.usedThisTurn).toBe(true);
+    expect(next.log[0].text).toContain("lost the fight at the Trial of Legends");
   });
 });

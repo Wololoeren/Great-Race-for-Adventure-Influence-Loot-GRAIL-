@@ -1,12 +1,15 @@
-import { DIFFICULTIES, fightUnits } from "@/cards/difficulty";
+import { DIFFICULTIES, ROMAN, fightUnits } from "@/cards/difficulty";
 import type { Card, Difficulty, Level, Resource, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
 import {
   coopGoal,
+  LEGEND_FAILS,
   TIER,
   afterGolden,
   afterResolve,
   cardOf,
+  failedVpCards,
+  legendInPlay,
   modeOf,
   picksLeft,
   strengthShift,
@@ -321,6 +324,78 @@ export function testGolden(prev: GameState, id: GoldenId, tier: number | null, t
   const wins = ((coop.tests ??= {})[id] ??= [0, 0, 0]);
   wins[tier] += 1;
   gainGolden(state, id, tier, targets, `${player.name} won tier ${TIER[tier]} at the ${g.label}`);
+  return state;
+}
+
+/* ---------------------------------------------------- Trial of Legends */
+
+/**
+ * The Trial of Legends: a golden card that joins the others once the party
+ * has failed `LEGEND_FAILS` Victory point cards. Three fights of level VII,
+ * Normal, Hard and Impossible, each worth `LEGEND_VP` victory points; every
+ * win makes that tier's fight a difficulty harder, up to Impossible. Like
+ * any golden card, once a turn, before or after the card from the Table.
+ */
+export const LEGEND_NAME = "Trial of Legends";
+export const LEGEND_LEVEL: Level = 7;
+export const LEGEND_VP = 2;
+export const LEGEND_BASE: readonly Difficulty[] = ["normal", "hard", "impossible"];
+export const LEGEND_ART = "cards/trial-of-legends";
+export { LEGEND_FAILS, failedVpCards, legendInPlay };
+
+/** Each tier's fight now: its base difficulty, a step harder for every win.
+ * Without a game, as it comes into play. */
+export function legendDifficulties(state?: GameState): Difficulty[] {
+  const wins = (state && coopOf(state).legend) ?? [0, 0, 0];
+  const top = DIFFICULTIES.length - 1;
+  return LEGEND_BASE.map((d, i) => DIFFICULTIES[Math.min(top, DIFFICULTIES.indexOf(d) + (wins[i] ?? 0))]);
+}
+
+/** The Trial of Legends as a card, to draw it like the Table's. Without a
+ * game, as it comes into play. */
+export function legendCard(state?: GameState): Card {
+  return {
+    id: "trial-of-legends",
+    name: LEGEND_NAME,
+    family: "victory",
+    art: LEGEND_ART,
+    tiers: legendDifficulties(state).map((difficulty) => ({
+      cost: { kind: "combat", level: LEGEND_LEVEL, difficulty },
+      reward: [{ kind: "vp", n: LEGEND_VP }],
+    })),
+    // Unused: a golden card shows its footer in place of the treasure.
+    treasure: { reward: { kind: "resource", res: "gold", n: 1 }, per: "turn" },
+    permanent: false,
+    modes: ["coop"],
+    copies: 0,
+  };
+}
+
+const DIFF_NAME: Record<Difficulty, string> = { easy: "Easy", normal: "Normal", hard: "Hard", impossible: "Impossible" };
+
+/**
+ * The player whose turn it is fought at the Trial of Legends: won `tier`,
+ * or lost (`null`). A win gives `LEGEND_VP` victory points and makes that
+ * tier a step harder. Either way it is the turn's golden card.
+ */
+export function fightLegend(prev: GameState, tier: number | null): GameState {
+  if (!legendInPlay(prev) || !goldenReady(prev) || (tier !== null && (tier < 0 || tier > 2))) return prev;
+  const state: GameState = structuredClone(prev);
+  const coop = (state.coop ??= coopOf(prev));
+  coop.usedThisTurn = true;
+  const player = state.players[state.turn];
+  if (tier === null) {
+    state.log.unshift({ round: state.round, text: `${player.name} lost the fight at the ${LEGEND_NAME}.` });
+  } else {
+    const fight = `${ROMAN[LEGEND_LEVEL]} ${DIFF_NAME[legendDifficulties(prev)[tier]]}`;
+    (coop.legend ??= [0, 0, 0])[tier] += 1;
+    player.renown = (player.renown ?? 0) + LEGEND_VP;
+    state.log.unshift({
+      round: state.round,
+      text: `${player.name} won the ${fight} fight at the ${LEGEND_NAME} for ${LEGEND_VP} victory points (${partyVp(state)} of ${vpGoal(state)}).`,
+    });
+  }
+  afterGolden(state);
   return state;
 }
 

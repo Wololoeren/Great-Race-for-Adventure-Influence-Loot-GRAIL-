@@ -411,6 +411,15 @@ ART = {
     "pit-lords-challenge": U(A("pit_lord.jpg"), 0.2, FRAME),
     "storm-of-the-ages": U(A("storm_elemental.jpg"), 0.2, FRAME),
     "gorgons-lair": I(A("gorgone.png"), "dirt"),
+    # Coop's Trial of Legends, a golden card.
+    "trial-of-legends": U(A("gold_dragon.jpg"), 0.25, FRAME),
+    # War Machines, for the Trading Post and War Machine Factory dialogs
+    # (out dir public/war-machines).
+    "first-aid-tent": I(SK("first_aid"), "temple"),
+    "ammo-cart": I(A("ammo_cart.png"), "dirt"),
+    "ballista": I(A("ballista.png"), "grass"),
+    "catapult": I("mb-ballistics.png", "dirt"),
+    "cannon": I(A("cannon.png"), "water"),
 }
 
 only = set(sys.argv[4:])

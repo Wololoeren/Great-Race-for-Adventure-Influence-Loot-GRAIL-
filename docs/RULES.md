@@ -378,7 +378,7 @@ Treasure dice, Griffin Conservatory adds 1, 2 or 3 :valuable:).
 | Mine | Raise an income track and gain one step of it at once (below). |
 | Hand limit | *Permanent:* +1 :hand: Hand limit. |
 | Permanent card limit | *Permanent:* +1 :permanent: Permanent card limit, or very rarely +2 (below). |
-| Victory points | Points for the end of the game (below). Keep the card as a reminder. |
+| Victory points | Points for the end of the game (below). |
 | Steal | *Clash, if chosen:* take resources or an income step from other players (below). |
 
 **Recruiting from a reward needs no dwelling.** When a reward lets you
@@ -400,17 +400,16 @@ tier III takes the mine with a little more.
 one, at half price, such as the last tier of the Crystal Dragon Lair, or at
 full price, such as the last tier of the Creature Den.
 
-**Hand limit cards** are permanent: keep them in front of you for the rest of
-the game. You may own any number of them. Every tier gives +1 :hand: Hand
+**Hand limit cards** are permanent: the +1 lasts for the rest of the game.
+You may own any number of them. Every tier gives +1 :hand: Hand
 limit; the harder ones add a little more.
 
 **Permanent card limit.** By the rulebook you may have only **1** Permanent
 :permanent: card in play, such as a War Machine or a School of Magic:
 playing another discards the first. Each +1 lets you have one more in play
 at once. Three cards give it: the Grand Armoury, the School of the Elements
-and Titan's Workshop, whose last tier is the only +2. Keep the card in front
-of you as a reminder: it does not count towards the limit itself, and
-neither do Hand limit cards.
+and Titan's Workshop, whose last tier is the only +2. These rewards do not
+count towards the limit themselves, and neither do Hand limit cards.
 
 **Stack tokens.** There are four: +1 Attack, +1 Defense, +1 Health and
 +2 Initiative. Choose one when you gain it. A unit keeps its tokens until it
@@ -451,6 +450,11 @@ a reward gives at most 1 Morale.
 is for sale there. Four cards send you there, one of each cost type, each
 with other rewards beside it: the War Machine Factory (pay), the Gremlin
 Workshop (fight), the Barracks (Defense) and the Commander's Tent (Power).
+
+When a reward sends you to a Trading Post or a War Machine Factory, the app
+shows what you can do there: the Trade Table, and every War Machine with its
+price at that place (First Aid Tent 3 or 6 :gold:, Ammo Cart 5 or 8,
+Ballista 7 or 10, Catapult 8 or 12, Cannon 10 or 14).
 
 ### Steal cards
 
@@ -723,11 +727,25 @@ the 2 cards before you test.)
 | Defense strength, 2 units | 3 | 4 | 5 |
 | :empower: Power strength | 3 | 4 | 5 |
 
+**The Trial of Legends.** A legendary golden card for a party that is
+falling behind: it joins the golden cards once the party has **failed 3
+Victory point cards** in all, and stays to the end. Its three tiers are
+level VII fights on the Combat board: **Normal, Hard and Impossible**, each
+worth **2 victory points**. Every win makes the fight of the tier won a
+difficulty harder: Normal becomes Hard, Hard becomes Impossible (Impossible
+stays Impossible). A lost fight gives nothing, but it is still your golden
+card for the turn. Like the other golden cards, use it once a turn, before
+or after your card from the Table.
+
+**Victory points, celebrated.** Whenever a player gains victory points in
+Coop, from a card or a golden card, the app shows the points with a golden
+burst and fills the party's bar towards the goal. Tap it to close it.
+
 **The goal: the rounds less 3, times the players, halved** (rounded up).
 2 players in a Short game (10 rounds) need 7; 3 players in a Medium game
 (13 rounds) need 15. The last rounds are left for the final battle. The
 party's victory points come from
-Victory point cards and the Altars of Renown. When they reach the goal, the
+Victory point cards, the Altars of Renown and the Trial of Legends. When they reach the goal, the
 **final battle** unlocks. The app shows the count at the top of the Table.
 Without an Altar, the party's victory points come from Victory point cards
 alone.
@@ -824,7 +842,7 @@ the tier III fight adds a spoil:
 | Card | Difficulty | Tier III spoil |
 |---|---|---|
 | Crusade of Light | Easy | a Morale token |
-| Griffin Hunt | Easy | a Stack token on any unit |
+| Griffin Hunt | Easy | a Stack token on a :bronze: bronze or :silver: silver unit |
 | Siege of the Old Keep | Normal | Search (2) the artifact deck |
 | Demon Gate | Normal | 1 :experience: |
 | Frozen Pass | Hard | a Morale token |
@@ -902,7 +920,7 @@ has any.
 | Attack strength | Your units' Attack plus your Attack dice. |
 | Defense strength | Your units' Defense plus your Attack dice. |
 | Power strength | The Empower of the cards you discard, plus an Attack die. |
-| Permanent | A card you keep for the rest of the game, such as +1 Hand limit. |
+| Permanent | A reward that lasts for the rest of the game, such as +1 Hand limit. |
 | Stunned | A unit with a Paralysis token: its Attack counts as 0 in your next test. |
 | MRA | Meta-rule augmentation: a rule card that changes the game while it is in play. |
 | Rules in play | The MRAs drawn at the start of the round, 1 to 4 as chosen at setup. They take no slot on the Table. |

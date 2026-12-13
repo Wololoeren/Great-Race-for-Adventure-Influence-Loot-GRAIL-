@@ -70,8 +70,9 @@ export function rewardValue(r: Reward): number {
         (r.stacked ? UNIT_WORTH[NEUTRAL_UNITS[r.unit].tier] : 0)
       );
     case "stack":
-      // "any": a rule's bonus token, outside the balance test; priced as silver.
-      return (r.orAzure ? STACK_OR_AZURE : STACK[r.tier === "any" ? "silver" : r.tier]) * r.n;
+      // "any": a rule's bonus token, outside the balance test; priced as
+      // silver, as is a bronze-or-silver one.
+      return (r.orAzure ? STACK_OR_AZURE : STACK[r.tier === "any" || r.orSilver ? "silver" : r.tier]) * r.n;
     case "empowered":
       return 20 * (r.n ?? 1);
     case "statistic":

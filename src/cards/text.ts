@@ -28,7 +28,7 @@ const DECK: Record<SearchDeck, string> = {
 const ONE: Record<SearchDeck, string> = { artifact: "1 :artifact:", spell: "1 Spell", ability: "1 :skill:" };
 /** What one income step pays per Resource round. */
 const STEP: Record<Resource, string> = { gold: "5 :gold:", building: "2 :building:", valuable: "1 :valuable:" };
-const DIFFICULTY_NAME = { easy: "Easy", normal: "Normal", hard: "Hard", impossible: "Impossible" } as const;
+export const DIFFICULTY_NAME = { easy: "Easy", normal: "Normal", hard: "Hard", impossible: "Impossible" } as const;
 const an = (t: UnitTier) => (t === "azure" ? "an" : "a");
 /* "2× Search (5) Artifacts": the count goes in front, so it is plain that
  * only that reward repeats, not the whole tier. */
@@ -164,7 +164,7 @@ export function rewardText(r: Reward): string {
       return r.tier === "any"
         ? `Put ${r.n === 1 ? "a Stack token" : `${r.n} Stack tokens`} on any unit in your army`
         : `Put ${r.n === 1 ? "a Stack token" : `${r.n} Stack tokens`} on ${an(r.tier)} ${UNIT(r.tier)}${
-            r.orAzure ? " or :azure:" : ""
+            r.orAzure ? " or :azure:" : r.orSilver ? " or :silver:" : ""
           } unit in your army`;
     case "empowered":
       return (r.n ?? 1) === 1 ? "Empowered Ability token :skill:" : `${r.n} Empowered Ability tokens :skill:`;

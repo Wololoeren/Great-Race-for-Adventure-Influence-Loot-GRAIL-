@@ -695,7 +695,7 @@ const DECK: FamilyRows[] = [
     modes: ["coop"],
     rows: [
       ["Crusade of Light", vpFight(morale), tiles("E", 1, 2, 4)],
-      ["Griffin Hunt", vpFight({ kind: "stack", tier: "any", n: 1 }), tiles("E", 1, 3, 5)],
+      ["Griffin Hunt", vpFight({ kind: "stack", tier: "bronze", n: 1, orSilver: true }), tiles("E", 1, 3, 5)],
       ["Siege of the Old Keep", vpFight(search("artifact", 2)), tiles("N", 1, 2, 5)],
       ["Demon Gate", vpFight(xp(1)), tiles("N", 1, 3, 4)],
       ["Frozen Pass", vpFight(morale), tiles("H", 1, 2, 4)],
@@ -846,7 +846,9 @@ export const CARDS: Card[] = (() => {
   );
 })();
 
-export const FAMILY_ORDER: Family[] = DECK.map((d) => d.family);
+/** The families in deck order, each once (Coop's Victory point fights are a
+ * second group of the victory family). */
+export const FAMILY_ORDER: Family[] = [...new Set(DECK.map((d) => d.family))];
 
 export function card(id: string): Card | undefined {
   return CARDS.find((c) => c.id === id);
