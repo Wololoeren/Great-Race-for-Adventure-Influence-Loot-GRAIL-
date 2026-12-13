@@ -1,5 +1,13 @@
 import { NEUTRAL_UNITS } from "@/cards/units";
-import { costText, incomeStep, pileText, rowName, type TreasureKind } from "@/cards/text";
+import {
+  ARTIFACT_KIND_NAME,
+  SCHOOL_NAME,
+  costText,
+  incomeStep,
+  pileText,
+  rowName,
+  type TreasureKind,
+} from "@/cards/text";
 import type { Cost, Resource, Reward, SearchDeck, UnitTier } from "@/cards/types";
 import { goldenCard, goldenPrice, isCoop } from "./coop";
 import {
@@ -57,7 +65,26 @@ export function rewardSteps(r: Reward): string[] {
         `Gain ${r.n} :experience: experience: move ${plural(r.n, "1 step", `${r.n} steps`)} up your experience track, and level up if you reach a new level.`,
       ];
     case "search":
-      return again(r.times, search(r.deck, r.reveal));
+      return again(
+        r.times,
+        r.pile === "discard"
+          ? `Search the ${DECK_NAME[r.deck]} discard pile: look at ${r.reveal} cards of it (all of it, if it has fewer), take 1 into your hand and put the others back.`
+          : search(r.deck, r.reveal),
+      );
+    case "expertSpell":
+      return [
+        `Reveal Spell cards from the top of the Spell deck, one at a time, until you reveal an Expert Spell of the School of ${SCHOOL_NAME[r.school]} (four ${SCHOOL_NAME[r.school]} symbols). Take it into your hand and put the other revealed cards on the Spell discard pile.`,
+      ];
+    case "sellArtifact":
+      return [
+        `Sell an :artifact: Artifact card: put one from your hand on the Artifact discard pile and take ${r.gold} :gold: gold from the bank.`,
+      ];
+    case "artifactShop":
+      return [
+        `Draw the top ${r.reveal} cards of the Artifact deck. Buy any of them into your hand, paying the bank: ${(["minor", "major", "relic"] as const)
+          .map((k) => `${r.prices[k]} :gold: for a ${ARTIFACT_KIND_NAME[k]} Artifact`)
+          .join(", ")}. Put the rest on the Artifact discard pile.`,
+      ];
     case "draw":
       return [`Draw ${r.n} ${plural(r.n, "card", "cards")} from your Might & Magic deck.`];
     case "morale":

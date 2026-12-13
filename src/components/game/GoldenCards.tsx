@@ -73,9 +73,14 @@ const HINT: Record<GoldenKind, string> = {
     "pick 2 cards on the Table: they go to the discard pile with their treasure, and new cards from the deck take their slots.",
   bazaar:
     "visit a Trading Post: trade at the Trade Table, send resources, sell cards from your hand or buy a war machine at its higher price.",
-  artifacts: "Search (2) the Artifact deck: draw 2 cards, take 1 and put the other on the discard pile.",
-  spells: "Search (3) the Spell deck: draw 3 cards, take 1 and put the others on the discard pile.",
-  abilities: "Search (2) the Ability deck: draw 2 cards, take 1 and put the other on the discard pile.",
+  artifacts:
+    "sell an Artifact from your hand for 5 gold on the first; reveal 4 Artifacts and buy any of them on the second (Minor 3 gold, Major 5, Relic 7); or Search (5) the Artifact discard pile on the third.",
+  spells:
+    "take the first Expert Spell of a School from the Spell deck: Water on the first, Earth on the second, Air on the third.",
+  abilities:
+    "reveal 2 neutral units and recruit 1 at half price: bronze on the first, silver on the second, golden on the third.",
+  alchemy:
+    "Search (3) the Spell deck on the first, Search (2) the Artifact deck on the second, or Search (2) the Ability deck on the third.",
   experience: "gain 1 experience.",
   income:
     "raise an income track 1 step, with nothing paid at once: gold on the first, building materials on the second, valuables on the third.",

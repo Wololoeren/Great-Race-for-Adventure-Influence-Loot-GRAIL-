@@ -49,6 +49,12 @@ function line(r: Reward): { key: string; n: number; text: (n: number) => string 
         n: r.times,
         text: (n) => `${n} ${DECK_GLYPH[r.deck]} ${DECK_NAME[r.deck]} ${plural(n, "card", "cards")}`,
       };
+    case "expertSpell":
+      return line({ kind: "search", deck: "spell", reveal: 1, times: 1 });
+    case "sellArtifact":
+      return line({ kind: "resource", res: "gold", n: r.gold });
+    case "artifactShop":
+      return { key: "artifactShop", n: 1, text: (n) => `${n} :artifact: Artifact shop ${plural(n, "visit", "visits")}` };
     case "dice":
       return {
         key: `dice-${r.die}`,
@@ -126,6 +132,7 @@ const ORDER = [
   "permanentLimit",
   "trade",
   "warMachine",
+  "artifactShop",
   "again",
   "lost-gold",
   "lost-building",

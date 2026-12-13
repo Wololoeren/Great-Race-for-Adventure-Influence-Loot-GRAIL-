@@ -1,7 +1,19 @@
 import { bank } from "./banks";
 import { ROMAN, fightUnits } from "./difficulty";
 import { NEUTRAL_UNITS } from "./units";
-import type { Card, Cost, Family, HandCard, Resource, Reward, SearchDeck, Treasure, UnitTier } from "./types";
+import type {
+  ArtifactKind,
+  Card,
+  Cost,
+  Family,
+  HandCard,
+  MagicSchool,
+  Resource,
+  Reward,
+  SearchDeck,
+  Treasure,
+  UnitTier,
+} from "./types";
 
 /**
  * Card text, in the Card Creator's icon syntax (":gold:"), so RichText can
@@ -24,6 +36,10 @@ const DECK: Record<SearchDeck, string> = {
   spell: "Spells",
   ability: ":skill: Abilities",
 };
+export const SCHOOL_NAME: Record<MagicSchool, string> = { air: "Air", earth: "Earth", fire: "Fire", water: "Water" };
+export const ARTIFACT_KIND_NAME: Record<ArtifactKind, string> = { minor: "Minor", major: "Major", relic: "Relic" };
+const ARTIFACT_KINDS: ArtifactKind[] = ["minor", "major", "relic"];
+const PILE: Record<SearchDeck, string> = { artifact: ":artifact: Artifact", spell: "Spell", ability: ":skill: Ability" };
 /** One card off the top of a deck, as a treasure. */
 const ONE: Record<SearchDeck, string> = { artifact: "1 :artifact:", spell: "1 Spell", ability: "1 :skill:" };
 /** What one income step pays per Resource round. */
@@ -139,7 +155,17 @@ export function rewardText(r: Reward): string {
     case "exp":
       return `${r.n} :experience:`;
     case "search":
-      return r.reveal === 1 ? ONE[r.deck] : `${times(r.times)}Search (${r.reveal}) ${DECK[r.deck]}`;
+      return r.pile === "discard"
+        ? `${times(r.times)}Search (${r.reveal}) the ${PILE[r.deck]} discard pile`
+        : r.reveal === 1
+          ? ONE[r.deck]
+          : `${times(r.times)}Search (${r.reveal}) ${DECK[r.deck]}`;
+    case "expertSpell":
+      return `The first Expert ${SCHOOL_NAME[r.school]} Spell`;
+    case "sellArtifact":
+      return `Sell 1 :artifact: Artifact from your hand for ${r.gold} :gold:`;
+    case "artifactShop":
+      return `Reveal ${r.reveal} :artifact:, buy any: ${ARTIFACT_KINDS.map((k) => `${ARTIFACT_KIND_NAME[k]} ${r.prices[k]}`).join(", ")} :gold:`;
     case "draw":
       return `Draw ${r.n} ${r.n === 1 ? "card" : "cards"}`;
     case "morale":

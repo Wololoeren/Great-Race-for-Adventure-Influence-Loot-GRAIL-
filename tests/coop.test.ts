@@ -27,7 +27,7 @@ import {
   testGolden,
   vpGoal,
 } from "@/game/coop";
-import { GOLDEN_IDS, randomGolden } from "@/game/golden";
+import { GOLDEN_IDS, goldenText, randomGolden, type GoldenId } from "@/game/golden";
 import { rngFor, shuffle } from "@/lib/rng";
 import {
   COMBAT_CARDS,
@@ -242,7 +242,7 @@ describe("the golden cards chosen at setup", () => {
   it("are the ones chosen, the Altar alone in older saves", () => {
     expect(goldenInPlay(coop())).toEqual(["renown"]);
     // 9 rewards, each paid for or won with an Attack, Defense or Power test.
-    expect(goldenInPlay(all())).toHaveLength(36);
+    expect(goldenInPlay(all())).toHaveLength(40);
     expect(goldenInPlay(all()).slice(0, 5)).toEqual([
       "renown",
       "renown-attack",
@@ -263,7 +263,42 @@ describe("the golden cards chosen at setup", () => {
     expect(goldenPrice(g, "renown", "gold")).toBe(5);
     g = payGolden(pass(g), "artifacts", "building");
     expect(goldenPrice(g, "artifacts", "building")).toBe(6);
-    expect(g.log[0].text).toBe("P2 paid 3 :building: at the Artifact Merchant: Search (2) :artifact: Artifacts.");
+    expect(g.log[0].text).toBe(
+      "P2 paid 3 :building: at the Artifact Merchant: Reveal 4 :artifact:, buy any: Minor 3, Major 5, Relic 7 :gold:.",
+    );
+  });
+
+  it("give one reward per tier at the Artifact Merchant, Mage Guild, War Academy and Alchemical Shop", () => {
+    const tiers = (id: GoldenId) => [0, 1, 2].map((t) => goldenText(id, t));
+    expect(tiers("artifacts")).toEqual([
+      "Sell 1 :artifact: Artifact from your hand for 5 :gold:",
+      "Reveal 4 :artifact:, buy any: Minor 3, Major 5, Relic 7 :gold:",
+      "Search (5) the :artifact: Artifact discard pile",
+    ]);
+    expect(tiers("spells-power")).toEqual([
+      "The first Expert Water Spell",
+      "The first Expert Earth Spell",
+      "The first Expert Air Spell",
+    ]);
+    expect(tiers("abilities-attack")).toEqual([
+      "Reveal 2 neutral :bronze: units, recruit 1 at half price",
+      "Reveal 2 neutral :silver: units, recruit 1 at half price",
+      "Reveal 2 neutral :golden: units, recruit 1 at half price",
+    ]);
+    expect(tiers("alchemy-defense")).toEqual([
+      "Search (3) Spells",
+      "Search (2) :artifact: Artifacts",
+      "Search (2) :skill: Abilities",
+    ]);
+    // The resource paid picks the tier, and the tally counts what it gave.
+    let g = payGolden(all(), "abilities", "valuable");
+    expect(g.log[0].text).toBe("P1 paid 1 :valuable: at the War Academy: Reveal 2 neutral :golden: units, recruit 1 at half price.");
+    do g = pass(g);
+    while (g.turn !== 0);
+    g = payGolden(g, "artifacts", "gold");
+    const tally = rewardTally(g.players[0]);
+    expect(tally.find((l) => l.key === "units")?.n).toBe(1);
+    expect(tally.find((l) => l.key === "res-gold")?.n).toBe(5);
   });
 
   it("share the once-a-turn rule with the Altar and the Horde", () => {

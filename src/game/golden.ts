@@ -7,7 +7,7 @@ import { rngFor, sample } from "@/lib/rng";
  * Neutral Horde beside them is the final battle, not a golden card; see
  * coop.ts.)
  *
- * There are nine rewards, and each comes in four costs:
+ * There are ten rewards, and each comes in four costs:
  * - **Pay:** 5 gold, 3 building materials or 1 valuable (`GOLDEN_BASE`); each
  *   use raises that price by as much again, for that card and resource only.
  * - **Attack, Defense or Power strength:** a test of three tiers
@@ -15,9 +15,13 @@ import { rngFor, sample } from "@/lib/rng";
  *   by `STRENGTH_STEP`, for that card only. The tiers are three ways to pay,
  *   like the three resources.
  *
- * Most give the same reward on every tier. The Imperial Treasury and the
- * Pillar of Prowess give one reward per tier (`tiers`): the price paid, or
- * the tier won, picks which.
+ * Most give the same reward on every tier. The Artifact Merchant, Mage
+ * Guild, War Academy, Alchemical Shop, Imperial Treasury and Pillar of
+ * Prowess give one reward per tier (`tiers`): the price paid, or the tier
+ * won, picks which.
+ *
+ * The ids of the Mage Guild ("spells") and the War Academy ("abilities")
+ * come from their first rewards; they stay, so saved games still load.
  */
 
 export type GoldenKind =
@@ -27,6 +31,7 @@ export type GoldenKind =
   | "artifacts"
   | "spells"
   | "abilities"
+  | "alchemy"
   | "experience"
   | "income"
   | "statistics";
@@ -95,22 +100,49 @@ const KINDS: Omit<Golden, "id" | "cost" | "label">[] = [
     kind: "artifacts",
     name: "Artifact Merchant",
     art: "black_market",
-    reward: { kind: "search", deck: "artifact", reveal: 2, times: 1 },
-    text: "Search (2) :artifact: Artifacts",
+    reward: null,
+    tiers: [
+      { kind: "sellArtifact", gold: 5 },
+      { kind: "artifactShop", reveal: 4, prices: { minor: 3, major: 5, relic: 7 } },
+      { kind: "search", deck: "artifact", reveal: 5, times: 1, pile: "discard" },
+    ],
+    text: "Tier I: sell an :artifact: Artifact from your hand for 5 :gold:. Tier II: reveal 4 :artifact: and buy any of them, a Minor one for 3 :gold:, a Major one for 5 :gold:, a Relic for 7 :gold:. Tier III: Search (5) the :artifact: Artifact discard pile",
   },
   {
     kind: "spells",
     name: "Mage Guild",
     art: "cards/mage-tower",
-    reward: { kind: "search", deck: "spell", reveal: 3, times: 1 },
-    text: "Search (3) Spells",
+    reward: null,
+    tiers: [
+      { kind: "expertSpell", school: "water" },
+      { kind: "expertSpell", school: "earth" },
+      { kind: "expertSpell", school: "air" },
+    ],
+    text: "The first Expert Spell in the Spell deck: Water on tier I, Earth on tier II, Air on tier III",
   },
   {
     kind: "abilities",
     name: "War Academy",
     art: "cards/war-college",
-    reward: { kind: "search", deck: "ability", reveal: 2, times: 1 },
-    text: "Search (2) :skill: Abilities",
+    reward: null,
+    tiers: [
+      { kind: "neutral", tier: "bronze", choices: 2, price: "half" },
+      { kind: "neutral", tier: "silver", choices: 2, price: "half" },
+      { kind: "neutral", tier: "golden", choices: 2, price: "half" },
+    ],
+    text: "Recruit a neutral unit at half price: :bronze: on tier I, :silver: on tier II, :golden: on tier III",
+  },
+  {
+    kind: "alchemy",
+    name: "Alchemical Shop",
+    art: "cards/alchemists-lab",
+    reward: null,
+    tiers: [
+      { kind: "search", deck: "spell", reveal: 3, times: 1 },
+      { kind: "search", deck: "artifact", reveal: 2, times: 1 },
+      { kind: "search", deck: "ability", reveal: 2, times: 1 },
+    ],
+    text: "Search (3) Spells on tier I, Search (2) :artifact: Artifacts on tier II, Search (2) :skill: Abilities on tier III",
   },
   { kind: "experience", name: "Library of Lore", art: "library", reward: { kind: "exp", n: 1 }, text: "1 :experience:" },
   {

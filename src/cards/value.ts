@@ -54,6 +54,16 @@ export function rewardValue(r: Reward): number {
       return 5 * r.n;
     case "search":
       return searchValue(r.deck, r.reveal) * r.times;
+    // Golden cards only: rough figures, outside the balance test.
+    case "expertSpell":
+      // A Spell of your choice of School, and an Expert one.
+      return searchValue("spell", 5);
+    case "sellArtifact":
+      // The gold, less the Artifact given up (one you chose not to keep).
+      return r.gold - 2;
+    case "artifactShop":
+      // The Artifacts are paid for: the choice is the prize.
+      return 6;
     case "draw":
       return 2.5 * r.n;
     case "morale":

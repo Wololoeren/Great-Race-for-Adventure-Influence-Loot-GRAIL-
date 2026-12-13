@@ -674,8 +674,8 @@ Beside the Table in Coop lie the final battle and the **golden cards** chosen at
 leave.
 
 **Choosing the golden cards.** At setup, choose how many golden cards to
-play with (0 to 36), then whether they are **random** (the app draws that
-many from the 36 when the game starts) or **specific** (you pick exactly
+play with (0 to 40), then whether they are **random** (the app draws that
+many from the 40 when the game starts) or **specific** (you pick exactly
 that many). The picker shows the card you last pointed at or tapped, so
 you can read it before you choose.
 
@@ -686,23 +686,24 @@ grays them all out until the next player's turn; once you resolve your card
 from the Table, its slot shows empty and the rest of the Table grays out.
 The app waits until you have done both, or tap **End turn**.
 
-There are nine golden rewards, and each comes in **four costs**: Pay,
+There are ten golden rewards, and each comes in **four costs**: Pay,
 Attack, Defense and Power. They look like the Table's cards: the cost of
 each tier in a medallion, the cost type on the ribbon under the art. Most
 golden cards give the same reward on every tier: the tiers are three ways
-to pay for it. The Imperial Treasury and the Pillar of Prowess give a
-reward **per tier**: the tier you win, or the resource you pay (gold for
-the first, building materials for the second, valuables for the third),
-picks which.
+to pay for it. The Artifact Merchant, Mage Guild, War Academy, Alchemical
+Shop, Imperial Treasury and Pillar of Prowess give a reward **per tier**:
+the tier you win, or the resource you pay (gold for the first, building
+materials for the second, valuables for the third), picks which.
 
 | Golden card | Each use |
 |---|---|
 | Altar of Renown | 1 victory point for the party |
 | Maelstrom | Replace 2 cards on the Table: both go to the discard pile, then 2 new cards from the deck take their slots at once, with the treasure that was on them |
 | Grand Bazaar | Visit a Trading Post :trade: |
-| Artifact Merchant | Search (2) the Artifact deck |
-| Mage Guild | Search (3) the Spell deck |
-| War Academy | Search (2) the Ability deck |
+| Artifact Merchant | Tier I: sell an :artifact: Artifact card from your hand for 5 :gold: (it goes on the Artifact discard pile). Tier II: draw the top 4 Artifact cards and buy any of them, a Minor Artifact for 3 :gold:, a Major one for 5 :gold:, a Relic for 7 :gold:; the rest go on the discard pile. Tier III: Search (5) the Artifact discard pile (look at 5 of its cards, take 1, put the others back) |
+| Mage Guild | Reveal Spell cards from the top of the Spell deck until you reveal an Expert Spell of the School named, and take it; the others go on the discard pile. Tier I: Water. Tier II: Earth. Tier III: Air |
+| War Academy | Reveal 2 neutral units of the tier named and recruit 1 at half price. Tier I: :bronze: bronze. Tier II: :silver: silver. Tier III: :golden: golden |
+| Alchemical Shop | Tier I: Search (3) the Spell deck. Tier II: Search (2) the Artifact deck. Tier III: Search (2) the Ability deck |
 | Library of Lore | 1 :experience: |
 | Imperial Treasury | Raise an income track 1 step, with nothing paid at once: tier I :gold:, tier II :building:, tier III :valuable: |
 | Pillar of Prowess | Tier I: gain a Statistic card. Tier II: remove a Statistic card in your hand from the game, then gain the same Statistic card Empowered. Tier III: gain an Empowered Statistic card |

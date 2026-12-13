@@ -20,6 +20,8 @@ export type HandCard = "statistic" | "specialty" | "ability" | "artifact" | "spe
 
 /** Decks a reward can Search. */
 export type SearchDeck = "artifact" | "spell" | "ability";
+export type MagicSchool = "air" | "earth" | "fire" | "water";
+export type ArtifactKind = "minor" | "major" | "relic";
 
 /** What recruiting a unit costs: its full price, half or nothing. The
  * cards print half or free; a rule may move the price a step. */
@@ -54,8 +56,17 @@ export type Reward =
   /** Roll `n` dice and resolve `keep` of them (you choose which). */
   | { kind: "dice"; die: "resource" | "treasure"; n: number; keep: number }
   | { kind: "exp"; n: number }
-  /** Search (`reveal`) the deck, `times` times. Reveal 1 is a plain draw. */
-  | { kind: "search"; deck: SearchDeck; reveal: number; times: number }
+  /** Search (`reveal`) the deck, `times` times. Reveal 1 is a plain draw.
+   * `pile: "discard"`: the deck's discard pile instead. */
+  | { kind: "search"; deck: SearchDeck; reveal: number; times: number; pile?: "discard" }
+  /** Search the Spell deck for its first Expert Spell of a School of Magic
+   * (a golden card's reward). */
+  | { kind: "expertSpell"; school: MagicSchool }
+  /** Sell an Artifact card from your hand for `gold` (a golden card's reward). */
+  | { kind: "sellArtifact"; gold: number }
+  /** Reveal `reveal` Artifact cards and buy any of them, at a price for each
+   * kind of Artifact (a golden card's reward). */
+  | { kind: "artifactShop"; reveal: number; prices: Record<ArtifactKind, number> }
   /** Draw cards from your Might & Magic deck. */
   | { kind: "draw"; n: number }
   /** Gain (positive) or lose Morale: a Morale token, as in the rulebook,
