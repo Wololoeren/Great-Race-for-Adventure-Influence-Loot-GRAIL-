@@ -28,6 +28,9 @@ const SET_BY_HAND = [
   "war-machine-factory",
   "smithy",
   "pegasus-meadow",
+  // Playtest: a unit for free (a golden one for 6 building materials) came
+  // too early and too cheap, so it recruits at half price, golden for 8.
+  "conscription-hall",
 ];
 const tiers = CARDS.flatMap((card) => card.tiers.map((tier, i) => ({ card, tier, i })));
 const label = (name: string, i: number) => `${name} tier ${i + 1}`;

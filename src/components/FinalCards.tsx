@@ -24,7 +24,7 @@ import {
   warlordWins,
 } from "@/game/coop";
 import type { GameState } from "@/game/engine";
-import { FINAL_NAME, drawWarlords, warlordFight, warlordText, type FinalKind, type WarlordFight } from "@/game/finals";
+import { FINAL_NAME, drawWarlords, warlordText, type FinalKind, type WarlordFight } from "@/game/finals";
 import { locationImage } from "@/lib/locations";
 
 /**
@@ -209,7 +209,7 @@ export function GauntletCard({ game }: { game: GameState }) {
   const open = hordeUnlocked(game);
   const wins = gauntletWins(game);
   const total = finalFights(game);
-  const rest = `${total} level ${ROMAN[GAUNTLET_LEVEL]} fights, free`;
+  const rest = "Each fight is free";
   return (
     <FinalFrame
       kind="gauntlet"
@@ -219,9 +219,6 @@ export function GauntletCard({ game }: { game: GameState }) {
     >
       <FreeRow>
         <RichText text={gauntletFightText(game)} />
-      </FreeRow>
-      <FreeRow beaten={wins > 0}>
-        {wins > 0 ? `Won ${wins} of ${total}` : `Win ${total}, one per player`}
       </FreeRow>
     </FinalFrame>
   );
@@ -240,14 +237,14 @@ export function WarlordArmy({ fight }: { fight: WarlordFight }) {
  * pool of 20, three standing at a time. */
 export function WarlordsCard({ game }: { game: GameState }) {
   const open = hordeUnlocked(game);
-  const wins = warlordWins(game).flatMap((id) => warlordFight(id)?.name ?? []);
+  const wins = warlordWins(game).length;
   const total = finalFights(game);
   const rest = "Each about a level VII Hard fight, free";
   return (
     <FinalFrame
       kind="warlords"
       open={open}
-      type={open ? `${wins.length} of ${total} won` : `${total} fights to win`}
+      type={open ? `${wins} of ${total} won` : `${total} fights to win`}
       footer={open ? rest : locked(game, rest)}
     >
       {warlordFront(game).map((f) => (
@@ -255,7 +252,6 @@ export function WarlordsCard({ game }: { game: GameState }) {
           <WarlordArmy fight={f} />
         </FreeRow>
       ))}
-      {wins.length > 0 && <FreeRow beaten>Beaten: {wins.join(", ")}</FreeRow>}
     </FinalFrame>
   );
 }

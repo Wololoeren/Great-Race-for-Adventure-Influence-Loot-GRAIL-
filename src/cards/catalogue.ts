@@ -485,7 +485,7 @@ const DECK: FamilyRows[] = [
       ["Militia Muster", S.recruitHalf, disc("any", 2, 3, 4)],
       ["Recruiting Tent", S.recruitHalf, pow(2, 4, 6)],
       ["Garrison", S.recruitFree, F[2]],
-      ["Conscription Hall", S.recruitFree, pay("building", 2, 4, 6)],
+      ["Conscription Hall", RECRUIT_HALF_LADDER, pay("building", 2, 4, 8)],
       ["Guard Post", S.recruitFree, F[4]],
       ["Prison", S.recruitFree, F[5], "prison"],
       ["Stables", S.reinforceHalf, atk(3, 5, 7), "stables"],
