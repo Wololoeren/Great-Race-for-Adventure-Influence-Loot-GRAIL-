@@ -1,5 +1,6 @@
 import { DIFFICULTIES, ROMAN, fightUnits } from "@/cards/difficulty";
 import type { Card, Difficulty, Level, Resource, UnitTier } from "@/cards/types";
+import { DIFFICULTY_NAME } from "@/cards/text";
 import { rngFor, shuffle } from "@/lib/rng";
 import {
   coopGoal,
@@ -34,6 +35,7 @@ import {
 } from "./golden";
 import { vpFromCards } from "./scoring";
 import { ALLIANCE_ARMY, ALLIANCE_SIZE, type AllianceArmy, type Faction } from "./alliance";
+import { FINAL_NAME, standing, warlordFight, type FinalKind, type WarlordFight } from "./finals";
 
 /**
  * Coop: the party gathers victory points together, from Victory point cards
@@ -104,19 +106,52 @@ export function vpGoal(state: GameState): number {
   return goalFor(state.settings.length, state.players.length);
 }
 
-/** The final battle: the Faction Alliance when three factions were drawn
- * for it at setup, or the Neutral Horde. */
-export function finalBattle(state: GameState): "horde" | "alliance" {
-  return (state.settings.alliance?.length ?? 0) > 0 ? "alliance" : "horde";
+/** The final battle chosen at setup (finals.ts). Saves from before the
+ * choice: the Faction Alliance when it has factions, or the Neutral Horde. */
+export function finalBattle(state: GameState): FinalKind {
+  return state.settings.final ?? ((state.settings.alliance?.length ?? 0) > 0 ? "alliance" : "horde");
 }
 
-/** The party reached its goal: the final battle (the Neutral Horde or the
- * Faction Alliance) is open. */
+/** The fights won against a final battle of fights (all but the Horde). */
+export function finalWins(state: GameState): number {
+  return allianceWins(state).length + gauntletWins(state) + warlordWins(state).length;
+}
+
+/** The party reached its goal: the final battle is open. */
 export function hordeUnlocked(state: GameState): boolean {
   const coop = coopOf(state);
-  return (
-    isCoop(state) &&
-    (coop.stack !== undefined || allianceWins(state).length > 0 || partyVp(state) >= vpGoal(state))
+  return isCoop(state) && (coop.stack !== undefined || finalWins(state) > 0 || partyVp(state) >= vpGoal(state));
+}
+
+/** How many fights the party must win against the Faction Alliance, the
+ * Titans' Gauntlet or the Warlords' Muster: one per player. */
+export function finalFights(state: GameState): number {
+  return state.players.length;
+}
+
+/** The Titans' Gauntlet's fights: level VII, of the hardest difficulty. */
+export const GAUNTLET_LEVEL: Level = 7;
+
+/** The Titans' Gauntlet's fights won. */
+export function gauntletWins(state: GameState): number {
+  return coopOf(state).gauntlet ?? 0;
+}
+
+/** The Warlords' Muster's armies, in the order drawn at setup. */
+export function warlordOrder(state: GameState): string[] {
+  return state.settings.warlords ?? [];
+}
+
+/** The Warlords' armies the party has beaten, in order. */
+export function warlordWins(state: GameState): string[] {
+  return coopOf(state).warlords ?? [];
+}
+
+/** The Warlords' armies standing now, to choose from: three at a time, as
+ * with the Faction Alliance. */
+export function warlordFront(state: GameState): WarlordFight[] {
+  return standing(warlordOrder(state), warlordWins(state), finalFights(state), ALLIANCE_SIZE).flatMap(
+    (id) => warlordFight(id) ?? [],
   );
 }
 
@@ -133,7 +168,7 @@ export function allianceArmy(state: GameState): AllianceArmy {
 
 /** How many Alliance fights the party must win: one per player. */
 export function allianceFights(state: GameState): number {
-  return state.players.length;
+  return finalFights(state);
 }
 
 /** The Alliance armies the party has beaten, in order. */
@@ -148,20 +183,7 @@ export function allianceWins(state: GameState): Faction[] {
  * beaten before comes back if no other is left); after that the beaten
  * ones are not replaced. */
 export function allianceFront(state: GameState): Faction[] {
-  const order = allianceFactions(state);
-  const total = allianceFights(state);
-  let front = order.slice(0, ALLIANCE_SIZE);
-  let next = front.length;
-  allianceWins(state).forEach((beaten, k) => {
-    front = front.filter((f) => f !== beaten);
-    if (total - (k + 1) < ALLIANCE_SIZE || order.length === 0) return;
-    for (let tries = 0; tries < order.length; tries++) {
-      const f = order[next++ % order.length];
-      if (!front.includes(f) && f !== beaten) return void front.push(f);
-    }
-    front.push(beaten);
-  });
-  return allianceWins(state).length >= total ? [] : front;
+  return standing(allianceFactions(state), allianceWins(state), allianceFights(state), ALLIANCE_SIZE);
 }
 
 /** The hardest fight difficulty in play (Normal if no fights were chosen). */
@@ -490,6 +512,74 @@ export function fightAlliance(prev: GameState, faction: Faction, won: boolean): 
     }
   } else {
     state.log.unshift({ round: state.round, text: `${player.name} lost to the ${faction} army of the Faction Alliance.` });
+  }
+  afterResolve(state);
+  return state;
+}
+
+/** A final battle of fights was won: the last win wins the game. */
+function lastWin(state: GameState) {
+  if (finalWins(state) < finalFights(state)) return;
+  const coop = (state.coop ??= coopOf(state));
+  coop.won = true;
+  state.over = true;
+  state.log.unshift({ round: state.round, text: `The ${FINAL_NAME[finalBattle(state)]} is beaten: the party wins!` });
+}
+
+const fightsLeft = (state: GameState) => {
+  const left = finalFights(state) - finalWins(state);
+  return `${left} ${left === 1 ? "fight" : "fights"} left`;
+};
+
+/**
+ * The player whose turn it is fought one of the Titans' Gauntlet's level VII
+ * fights, for free: `won` or not. Like the Alliance, the fight was the
+ * player's pick, and the last win wins the game.
+ */
+export function fightGauntlet(prev: GameState, won: boolean): GameState {
+  if (finalBattle(prev) !== "gauntlet" || !hordeReady(prev) || gauntletWins(prev) >= finalFights(prev)) return prev;
+  const state: GameState = structuredClone(prev);
+  const coop = (state.coop ??= coopOf(prev));
+  const player = state.players[state.turn];
+  const fight = `the ${ROMAN[GAUNTLET_LEVEL]} ${DIFFICULTY_NAME[hardest(state)]} fight of the Titans' Gauntlet`;
+  if (won) {
+    coop.gauntlet = gauntletWins(state) + 1;
+    state.log.unshift({ round: state.round, text: `${player.name} won ${fight}: ${fightsLeft(state)}.` });
+    lastWin(state);
+  } else {
+    state.log.unshift({ round: state.round, text: `${player.name} lost ${fight}.` });
+  }
+  afterResolve(state);
+  return state;
+}
+
+/**
+ * The player whose turn it is fought `id`, one of the Warlords' armies
+ * standing, for free: `won` or not. A win may bring the next army in; the
+ * last one wins the game.
+ */
+export function fightWarlords(prev: GameState, id: string, won: boolean): GameState {
+  const fight = warlordFight(id);
+  if (!fight || finalBattle(prev) !== "warlords" || !hordeReady(prev) || !warlordFront(prev).some((f) => f.id === id)) {
+    return prev;
+  }
+  const state: GameState = structuredClone(prev);
+  const coop = (state.coop ??= coopOf(prev));
+  const player = state.players[state.turn];
+  if (won) {
+    const before = warlordFront(state).map((f) => f.id);
+    coop.warlords = [...warlordWins(state), id];
+    const joined = warlordFront(state).find((f) => !before.includes(f.id) || f.id === id);
+    const left = finalFights(state) - finalWins(state);
+    state.log.unshift({
+      round: state.round,
+      text: `${player.name} beat the ${fight.name} of the Warlords' Muster: ${fightsLeft(state)}.${
+        joined && left > 0 ? ` The ${joined.name} takes its place.` : ""
+      }`,
+    });
+    lastWin(state);
+  } else {
+    state.log.unshift({ round: state.round, text: `${player.name} lost to the ${fight.name} of the Warlords' Muster.` });
   }
   afterResolve(state);
   return state;

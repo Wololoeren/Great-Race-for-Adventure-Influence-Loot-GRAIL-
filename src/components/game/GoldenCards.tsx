@@ -1,12 +1,9 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- static export, no image optimiser */
-import { useEffect, useState, type KeyboardEvent as KeyEvent } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import RichText from "../RichText";
-import { ROMAN } from "@/cards/difficulty";
 import type { Resource } from "@/cards/types";
 import { vpFromCards } from "@/game/scoring";
-import { locationImage } from "@/lib/locations";
 import { TIER, cardOf, type GameState } from "@/game/engine";
 import {
   RESOURCES,
@@ -24,22 +21,28 @@ import { goldenSteps } from "@/game/help";
 import { visitOf, type Visit } from "@/game/market";
 import { armyText } from "@/game/alliance";
 import { HelpButton, type HelpTarget } from "./CardHelp";
+import { FinalBattleCard, HordeCard, WarlordArmy, gauntletFightText } from "../FinalCards";
+import { FINAL_KINDS, FINAL_NAME, warlordFight, type FinalKind } from "@/game/finals";
 import {
   HORDE_FIGHTS,
   allianceArmy,
-  allianceFights,
   allianceFront,
   allianceWins,
   fightAlliance,
+  fightGauntlet,
   fightHorde,
+  fightWarlords,
+  finalFights,
+  finalWins,
+  gauntletWins,
+  warlordFront,
+  warlordWins,
   finalBattle,
   goldenInPlay,
   goldenCard,
   goldenPrice,
   goldenTest,
-  hardest,
   hordeDrawn,
-  hordeFights,
   hordeResult,
   hordeStack,
   hordeReady,
@@ -60,11 +63,6 @@ import {
 
 const RES: Resource[] = ["gold", "building", "valuable"];
 const DIFF = { easy: "Easy", normal: "Normal", hard: "Hard", impossible: "Impossible" } as const;
-
-const stackText = (state: GameState) =>
-  stackCounts(hordeStack(state))
-    .map(([t, n]) => `${n} :${t}:`)
-    .join(" ");
 
 /** What each golden card's dialog says it gives. */
 const HINT: Record<GoldenKind, string> = {
@@ -101,119 +99,17 @@ function PricedCard({ game, id, onTier }: { game: GameState; id: GoldenId; onTie
   return <GoldenCard id={id} card={goldenCard(game, id)} onTier={onTier} />;
 }
 
-/** The final battle: the Neutral Horde, a stack of neutral units. Not a
- * golden card: fighting it is the player's pick for the turn. */
-function HordeCard({ game, onFight }: { game: GameState; onFight?: (fight: number) => void }) {
-  const open = hordeUnlocked(game);
-  const fights = hordeFights(game);
-  return (
-    <article className={`gameCard adventureCard finalBattle${open ? "" : " locked"}`} aria-label="Neutral Horde">
-      <div className="gameCardInner">
-        <header className="gcHeader">
-          <h4>Neutral Horde</h4>
-          <span className="acFamily">Final battle · Coop</span>
-        </header>
-        <div className="gcArt">
-          <img src={locationImage("cards/azure-dragons-peak")} alt="" loading="lazy" />
-          <span className="gcType">{open ? `${hordeStack(game).length} units left` : "Locked"}</span>
-        </div>
-        <div className="gcBody">
-          <ol className="acTiers">
-            {HORDE_FIGHTS.map((f, i) => (
-              <li
-                key={f.valuables}
-                {...(onFight && {
-                  className: "acPick",
-                  role: "button",
-                  tabIndex: 0,
-                  "aria-label": `Pay ${f.valuables} ${f.valuables === 1 ? "valuable" : "valuables"} and fight ${f.units} units`,
-                  onClick: () => onFight(i),
-                  onKeyDown: (e: KeyEvent<HTMLLIElement>) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onFight(i);
-                    }
-                  },
-                })}
-              >
-                <span className="acCost">
-                  <RichText text={`${f.valuables} :valuable:`} />
-                </span>
-                <span>Fight {f.units} units from the stack</span>
-              </li>
-            ))}
-          </ol>
-          <p className="acTreasure">
-            {open ? (
-              <RichText text={`Stack: ${stackText(game)}`} />
-            ) : (
-              `Unlocks at ${vpGoal(game)} victory points · ${fights.length} fights of ${DIFF[hardest(game)]} ${fights
-                .map((f) => ROMAN[f.level])
-                .join(", ")}`
-            )}
-          </p>
-        </div>
-      </div>
-      <span className="gcGem" aria-hidden="true" />
-    </article>
-  );
-}
+type Focus = GoldenId | "legend" | FinalKind;
+const FINALS: readonly string[] = FINAL_KINDS;
+const isFinal = (f: Focus | null): f is FinalKind => f !== null && FINALS.includes(f);
 
-/** The other final battle: the Faction Alliance, one free fight per player
- * against the armies of factions nobody plays, three standing at a time. */
-function AllianceCard({ game }: { game: GameState }) {
-  const open = hordeUnlocked(game);
-  const wins = allianceWins(game).length;
-  const total = allianceFights(game);
-  const front = allianceFront(game);
-  return (
-    <article
-      className={`gameCard adventureCard finalBattle${open ? "" : " locked"}`}
-      aria-label="Faction Alliance"
-    >
-      <div className="gameCardInner">
-        <header className="gcHeader">
-          <h4>Faction Alliance</h4>
-          <span className="acFamily">Final battle · Coop</span>
-        </header>
-        <div className="gcArt">
-          <img src={locationImage("cards/citadel-of-kings")} alt="" loading="lazy" />
-          <span className="gcType">
-            {open ? `${wins} of ${total} won` : `${total} fights to win`}
-          </span>
-        </div>
-        <div className="gcBody">
-          <ol className="acTiers">
-            {front.map((f) => (
-              <li key={f}>
-                <span className="acCost" aria-label="Free">
-                  0
-                </span>
-                <span>Fight the {f} army</span>
-              </li>
-            ))}
-            {wins > 0 && (
-              <li className="allianceBeaten">
-                <span className="acCost" aria-label="Beaten">
-                  ✓
-                </span>
-                <span>Beaten: {allianceWins(game).join(", ")}</span>
-              </li>
-            )}
-          </ol>
-          <p className="acTreasure">
-            {open
-              ? armyText(allianceArmy(game))
-              : `Unlocks at ${vpGoal(game)} victory points · ${armyText(allianceArmy(game))}`}
-          </p>
-        </div>
-      </div>
-      <span className="gcGem" aria-hidden="true" />
-    </article>
-  );
+/** A fight of a final battle of fights, in its dialog: Won or Lost. */
+interface FinalRow {
+  key: string;
+  label: ReactNode;
+  won: () => GameState;
+  lost: () => GameState;
 }
-
-type Focus = GoldenId | "legend" | "horde" | "alliance";
 
 /** The golden cards and the final battle beside the Table (Coop), and the
  * dialog to use them. */
@@ -272,7 +168,7 @@ export function GoldenCards({
         name={help}
         onOpen={() =>
           onHelp(
-            which === "horde" || which === "alliance" || which === "legend" ? { kind: which } : { kind: "golden", id: which },
+            isFinal(which) || which === "legend" ? { kind: which } : { kind: "golden", id: which },
           )
         }
       />
@@ -321,15 +217,38 @@ export function GoldenCards({
     onPlay(fightHorde(game, i));
   };
   const final = finalBattle(game);
-  const isGolden = (f: Focus | null): f is GoldenId =>
-    f !== null && f !== "horde" && f !== "alliance" && f !== "legend";
-  const name = isGolden(focus)
-    ? golden(focus).label
-    : focus === "alliance"
-      ? "Faction Alliance"
-      : focus === "legend"
-        ? LEGEND_NAME
-        : "Neutral Horde";
+  const isGolden = (f: Focus | null): f is GoldenId => f !== null && !isFinal(f) && f !== "legend";
+  const name = isGolden(focus) ? golden(focus).label : focus === "legend" ? LEGEND_NAME : FINAL_NAME[focus ?? "horde"];
+  // The free fights of the Alliance, the Gauntlet and the Warlords.
+  const rows: FinalRow[] =
+    final === "alliance"
+      ? allianceFront(game).map((f) => ({
+          key: f,
+          label: f,
+          won: () => fightAlliance(game, f, true),
+          lost: () => fightAlliance(game, f, false),
+        }))
+      : final === "warlords"
+        ? warlordFront(game).map((f) => ({
+            key: f.id,
+            label: <WarlordArmy fight={f} />,
+            won: () => fightWarlords(game, f.id, true),
+            lost: () => fightWarlords(game, f.id, false),
+          }))
+        : [
+            {
+              key: "gauntlet",
+              label: <RichText text={gauntletFightText(game)} />,
+              won: () => fightGauntlet(game, true),
+              lost: () => fightGauntlet(game, false),
+            },
+          ];
+  const beaten =
+    final === "alliance"
+      ? allianceWins(game)
+      : final === "warlords"
+        ? warlordWins(game).flatMap((id) => warlordFight(id)?.name ?? [])
+        : [];
   const sweeping = isGolden(focus) && golden(focus).kind === "maelstrom";
   const testing = isGolden(focus) && golden(focus).cost !== "pay";
 
@@ -354,54 +273,57 @@ export function GoldenCards({
           spent,
           `the ${LEGEND_NAME}`,
         )}
-      {final === "alliance"
-        ? slot(
-            "alliance",
-            open ? "Fight the Faction Alliance" : "Faction Alliance, locked",
-            canFight,
-            <AllianceCard game={game} />,
-            false,
-            "the Faction Alliance",
-          )
-        : slot(
-            "horde",
-            open ? "Fight the Neutral Horde" : "Neutral Horde, locked",
-            canFight,
-            <HordeCard game={game} />,
-            false,
-            "the Neutral Horde",
-          )}
-      {focus === "alliance" && (
+      {slot(
+        final,
+        open ? `Fight the ${FINAL_NAME[final]}` : `${FINAL_NAME[final]}, locked`,
+        canFight,
+        <FinalBattleCard game={game} />,
+        false,
+        `the ${FINAL_NAME[final]}`,
+      )}
+      {focus !== null && focus !== "horde" && isFinal(focus) && (
         <div className="focusBackdrop" onClick={() => setFocus(null)}>
           <div
             className="focus"
             role="dialog"
             aria-modal="true"
-            aria-label={`${player.name} fights the Faction Alliance`}
+            aria-label={`${player.name} fights the ${FINAL_NAME[focus]}`}
             onClick={(e) => e.stopPropagation()}
           >
             <p className="eyebrow">{player.name} picks</p>
             <div className="focusCard">
-              <AllianceCard game={game} />
+              <FinalBattleCard game={game} />
             </div>
             <p className="focusTake">
-              Each army: {armyText(allianceArmy(game)).replace(/^L/, "l")} of its faction&apos;s units. Fight it on the Battlefield, for
-              free, then say how it went.
+              {focus === "alliance"
+                ? `Each army: ${armyText(allianceArmy(game)).replace(/^L/, "l")} of its faction's units. `
+                : focus === "warlords"
+                  ? "Build the army from the neutral deck and the unit cards named. "
+                  : "Draw the units from the neutral deck, as for any fight. "}
+              Fight it on the Battlefield, for free, then say how it went.
             </p>
-            <div className="allianceFights" role="group" aria-label="Alliance fights">
-              {allianceWins(game).length > 0 && (
+            <div className="allianceFights" role="group" aria-label={`${FINAL_NAME[focus]} fights`}>
+              {beaten.length > 0 && (
                 <p className="allianceRow">
-                  <span>✓ {allianceWins(game).join(", ")}</span> <small>beaten</small>
+                  <span>✓ {beaten.join(", ")}</span> <small>beaten</small>
                 </p>
               )}
-              {allianceFront(game).map((f) => (
-                <div key={f} className="allianceRow">
-                  <span>{f}</span>
+              {focus === "gauntlet" && gauntletWins(game) > 0 && (
+                <p className="allianceRow">
+                  <span>
+                    ✓ {gauntletWins(game)} of {finalFights(game)}
+                  </span>{" "}
+                  <small>won</small>
+                </p>
+              )}
+              {rows.map((r) => (
+                <div key={r.key} className="allianceRow">
+                  <span>{r.label}</span>
                   <button
                     className="btnResolve"
                     onClick={() => {
                       setFocus(null);
-                      onPlay(fightAlliance(game, f, true));
+                      onPlay(r.won());
                     }}
                   >
                     Won
@@ -410,7 +332,7 @@ export function GoldenCards({
                     className="btnResolve failed"
                     onClick={() => {
                       setFocus(null);
-                      onPlay(fightAlliance(game, f, false));
+                      onPlay(r.lost());
                     }}
                   >
                     Lost
@@ -422,14 +344,15 @@ export function GoldenCards({
               Decline
             </button>
             <p className="setupHint">
-              Fighting one army is your pick for the turn, instead of a card from the Table; you may still use a
-              golden card before or after. Win {allianceFights(game)} fights, one per player, and the party wins.
-              While 3 or more are left after a win, a new faction takes the beaten one&apos;s place.
+              Fighting is your pick for the turn, instead of a card from the Table; you may still use a golden card
+              before or after. Win {finalFights(game)} fights, one per player, and the party wins.
+              {focus !== "gauntlet" &&
+                " While 3 or more are left after a win, a new army takes the beaten one's place."}
             </p>
           </div>
         </div>
       )}
-      {focus && focus !== "alliance" && (
+      {focus && (focus === "horde" || !isFinal(focus)) && (
         <div className="focusBackdrop" onClick={() => setFocus(null)}>
           <div
             className="focus"
@@ -598,11 +521,13 @@ export function HordeBattle({
 export function CoopResult({ game }: { game: GameState }) {
   const won = !!game.coop?.won;
   const cards = vpFromCards(game);
-  const alliance = finalBattle(game) === "alliance";
-  const foe = alliance ? "Faction Alliance" : "Neutral Horde";
-  const left = alliance
-    ? `${allianceFights(game) - allianceWins(game).length} Alliance fights left to win`
-    : `${hordeStack(game).length} units of the Horde left`;
+  const final = finalBattle(game);
+  const foe = FINAL_NAME[final];
+  const fightsLeft = finalFights(game) - finalWins(game);
+  const left =
+    final === "horde"
+      ? `${hordeStack(game).length} units of the Horde left`
+      : `${fightsLeft} ${fightsLeft === 1 ? "fight" : "fights"} left to win`;
   return (
     <section className="panel coopResult" aria-label="Coop result">
       <p className="eyebrow">Coop</p>

@@ -668,8 +668,9 @@ army as it was.
 ### Coop: gather renown, then win the final battle
 
 The party wins together by beating the **final battle** before the last
-round ends: the **Neutral Horde** or the **Faction Alliance**, as chosen at
-setup (see *Choosing the final battle*, below).
+round ends: the **Neutral Horde**, the **Faction Alliance**, the **Titans'
+Gauntlet** or the **Warlords' Muster**, as chosen at setup (see *Choosing
+the final battle*, below).
 Beside the Table in Coop lie the final battle and the **golden cards** chosen at setup. They take no slot and never
 leave.
 
@@ -790,12 +791,14 @@ spent. **Empty the stack and the party wins** at once. If the last round
 ends first, the party loses.
 
 **Choosing the final battle.** At setup, choose the **Neutral Horde**, the
-**Faction Alliance**, or **Random** (the app draws one of the two when the
-game starts). For the Alliance, mark the factions you own (all are marked to
+**Faction Alliance**, the **Titans' Gauntlet**, the **Warlords' Muster**, or
+**Random** (the app draws one of the four when the game starts). For the
+Alliance and the Warlords, mark the factions you own (all are marked to
 start with: untick the ones you lack), and which of them the players are
 using. The factions you own and nobody plays are **available**. The Alliance
 needs 3 or more available; with fewer, the final battle is the Neutral
-Horde.
+Horde (and Random leaves the Alliance out). The Cards page shows all four in
+its **Final battles** tab.
 
 **The final battle: the Faction Alliance.** The party must win **one fight
 per player** (4 fights with 4 players). The app shuffles the available
@@ -823,9 +826,69 @@ card; levels are the faction's units from 1 (the weakest) to 7.
 | Hard | Levels 2–6 Pack | Levels 3–6 Pack, level 7 Few | Levels 3–7 Pack |
 | Impossible | Levels 3–7 Pack | Levels 3–7 Pack, a Stack token on levels 3 and 4 | Levels 3–7 Pack, a Stack token on levels 6 and 7 |
 
+**The final battle: the Titans' Gauntlet.** The party must win **one level
+VII fight per player** (4 fights with 4 players), at the **hardest fight
+difficulty** chosen at setup: with Hard, :golden: :azure: :azure: each time.
+Like the Alliance, **fighting is your pick for the turn**, you may still use
+a golden card before or after, and each fight is **free**. Draw the units
+from the neutral deck, as for any fight. **Won:** one fight is won. **Lost:**
+nothing changes; try again on a later turn. **Win the last fight and the
+party wins** at once.
+
+**The final battle: the Warlords' Muster.** The party must win **one fight
+per player** against armies drawn from a pool of 20, each about as hard as
+a level VII Hard fight and never more than **5 units**, as many as one side
+of the Battlefield holds. **3 armies stand at a time**, exactly as with the
+Faction Alliance: fighting one is your pick for the turn, each fight is
+free, and while 3 or more fights are left after a win, the next army drawn
+takes the beaten one's place. **Win the last fight and the party wins** at
+once.
+
+An army lists its units joined by **+**:
+
+- **Castle tier 5–6 Pack**: that faction's units of tiers 5 and 6 (1 is
+  the weakest, 7 the strongest), each on its *Pack* side (or *Few*). One
+  tier is one unit.
+- **An unused faction**: a faction nobody plays, which you choose.
+- **1 :azure:**, or **1 neutral :azure:** in an army with faction units
+  too: a unit of that tier drawn from the neutral deck.
+- **Crystal Dragons :azure:**: that neutral unit, searched for in the
+  neutral deck (shuffle it after).
+- **with a Stack token**: put one on that unit; *each with a Stack token*:
+  on each of them.
+  A Stack token on an :azure: azure unit makes it far harder: the Lone
+  Terror is that one unit alone, and no other army has one.
+
+The app shuffles the armies a game can use: an army of a faction that is
+not available (in use, or not owned) is left out, and an unused faction
+needs one available.
+
+| Army | Units |
+|---|---|
+| Dragon Roost | Crystal Dragons :azure: + 1 :azure: + 1 :golden: |
+| Heaven's Wrath | Archangels :golden: with a Stack token + 2 :golden: + 1 :azure: |
+| Golem Foundry | Diamond Golems :golden: with a Stack token + Enchanters :golden: + 2 :golden: + 1 :azure: |
+| Wandering Horde | 2 :silver: + 1 :golden: + 1 :golden: with a Stack token + 1 :azure: |
+| Desert Caravan | Nomads :silver: with a Stack token + Genies :silver: with a Stack token + 2 :golden: + 1 :azure: |
+| Iron Phalanx | 2 :silver: each with a Stack token + 2 :golden: + 1 :azure: |
+| Mage Cabal | Magi :silver: + Enchanters :golden: with a Stack token + Genies :silver: + 1 :golden: with a Stack token + 1 :azure: |
+| Bandit Kings | Sharpshooters :silver: with a Stack token + Trolls :golden: with a Stack token + 2 :golden: + 1 :azure: |
+| Lone Terror | 1 :azure: with a Stack token |
+| Renegade Legion | An unused faction tier 3–7 Pack |
+| Mercenary Pact | An unused faction tier 5–7 Pack + 1 neutral :golden: |
+| Border Lords | An unused faction tier 4–7 Few + 1 neutral :azure: |
+| Exiled Warband | An unused faction tier 4–6 Pack + 1 neutral :azure: |
+| Rebel Champions | An unused faction tier 6–7 Pack each with a Stack token + 1 neutral :silver: |
+| Lich Legion | Necropolis tier 4–7 Pack + neutral Mummies :silver: |
+| Holy Crusade | Castle tier 5–6 Pack + Castle tier 7 Pack with a Stack token + 1 neutral :bronze: |
+| Dungeon Overlord | Dungeon tier 7 Pack with a Stack token + 1 neutral :azure: + 1 neutral :bronze: |
+| Infernal Host | Inferno tier 4–7 Pack + 1 neutral :silver: |
+| Behemoth Warlord | Stronghold tier 6–7 Pack + 2 neutral :golden: |
+| Dragon Pact | Rampart tier 7 Pack + neutral Crystal Dragons :azure: + 1 neutral :golden: |
+
 > **Proposed:** the goal per player, the golden card prices, the Horde's
-> size and the Alliance's armies are a first draft, to be balanced in
-> playtests.
+> size, the Alliance's armies and the Warlords' armies are a first draft, to
+> be balanced in playtests.
 
 ## Victory points
 

@@ -9,6 +9,10 @@ import {
   allianceArmy,
   allianceFights,
   allianceFront,
+  finalFights,
+  gauntletWins,
+  hardest,
+  warlordFront,
   LEGEND_FAILS,
   LEGEND_LEVEL,
   LEGEND_NAME,
@@ -21,6 +25,9 @@ import {
 } from "@/game/coop";
 import { ROMAN } from "@/cards/difficulty";
 import { armyText } from "@/game/alliance";
+import { DIFFICULTY_NAME } from "@/cards/text";
+import { warlordText } from "@/game/finals";
+import { gauntletFightText } from "../FinalCards";
 import { asPlayed, cardOf, type GameState } from "@/game/engine";
 import { goldenRewardSteps, goldenTierHelp, pileHelp, tierHelp, type TierHelp } from "@/game/help";
 import type { CostHelp } from "@/lib/rules";
@@ -35,7 +42,9 @@ export type HelpTarget =
   | { kind: "golden"; id: GoldenId }
   | { kind: "legend" }
   | { kind: "horde" }
-  | { kind: "alliance" };
+  | { kind: "alliance" }
+  | { kind: "gauntlet" }
+  | { kind: "warlords" };
 
 /** The "?" in a card's upper right corner. It sits inside the card's slot,
  * so it keeps its clicks and keys from picking the card. */
@@ -305,6 +314,53 @@ export function CardHelp({
           <p>
             The final battle is not removed. Fighting one army is your pick for the turn, instead of a card from
             the Table; you may still use a golden card before or after.
+          </p>
+        </section>
+      </>
+    );
+  } else if (target.kind === "gauntlet" || target.kind === "warlords") {
+    const gauntlet = target.kind === "gauntlet";
+    title = gauntlet ? "Titans' Gauntlet" : "Warlords' Muster";
+    body = (
+      <>
+        <section>
+          <h3>How to cover the cost</h3>
+          <p>
+            {hordeUnlocked(game)
+              ? "Nothing: each fight is free."
+              : `It unlocks when the party reaches ${vpGoal(game)} victory points. Then each fight is free.`}
+          </p>
+          <Steps
+            steps={
+              gauntlet
+                ? [
+                    `${gauntletFightText(game)}: a level VII fight at ${DIFFICULTY_NAME[hardest(game)]}, the hardest difficulty chosen. Draw the units from the neutral deck, as for any fight.`,
+                    "Fight it on the Battlefield with the normal combat rules.",
+                  ]
+                : [
+                    `Choose one of the armies standing: ${warlordFront(game)
+                      .map((f) => `${f.name} (${warlordText(f)})`)
+                      .join("; ")}.`,
+                    "Build it: neutral units of a tier are drawn from the neutral deck; a named unit is searched for in it (shuffle after); faction units come from that faction's unit cards, one per tier (1 the weakest, 7 the strongest), on the side named (Pack or Few). An unused faction: one nobody plays, which you choose.",
+                    "Fight it on the Battlefield with the normal combat rules.",
+                  ]
+            }
+          />
+        </section>
+        <section>
+          <h3>The reward</h3>
+          <p>
+            {gauntlet
+              ? `Won: one fight is won (${gauntletWins(game)} of ${finalFights(game)} so far). Lost: nothing changes; try again on a later turn.`
+              : "Won: one fight is won. While 3 or more are left to win, the next army drawn takes the beaten one's place; after that the beaten armies are not replaced. Lost: nothing changes; try again on a later turn."}{" "}
+            Win {finalFights(game)} fights, one per player, and the party wins.
+          </p>
+        </section>
+        <section>
+          <h3>After</h3>
+          <p>
+            The final battle is not removed. Fighting is your pick for the turn, instead of a card from the Table;
+            you may still use a golden card before or after.
           </p>
         </section>
       </>

@@ -10,6 +10,7 @@ import { isChoice, rowName, treasureKind, type TreasureKind } from "@/cards/text
 import type { Card, Cost, Difficulty, Mode, Resource, Reward, UnitTier } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
 import type { Faction } from "./alliance";
+import type { FinalKind } from "./finals";
 import type { GoldenId } from "./golden";
 
 /**
@@ -91,6 +92,11 @@ export interface Settings {
    * order drawn (alliance.ts); without them the final battle is the
    * Neutral Horde. */
   alliance?: Faction[];
+  /** Coop: the final battle (finals.ts). Saves from before have none: the
+   * Faction Alliance if it has factions, or the Neutral Horde. */
+  final?: FinalKind;
+  /** Coop: the Warlords' Muster's armies, in the order drawn. */
+  warlords?: string[];
 }
 
 export interface TableCard {
@@ -215,6 +221,10 @@ export interface CoopState {
   fights: number;
   /** The Faction Alliance armies the party has beaten, in order. */
   beaten?: Faction[];
+  /** The Titans' Gauntlet's fights won. */
+  gauntlet?: number;
+  /** The Warlords' Muster's armies beaten, in order. */
+  warlords?: string[];
   /** Saves from before: the factions beaten, by index in the Alliance. */
   allied?: number[];
   /** The party won the final battle. */

@@ -38,6 +38,33 @@ import {
   type Faction,
   type FinalChoice,
 } from "@/game/alliance";
+import { FINAL_NAME, MAX_UNITS, WARLORD_FIGHTS, warlordPool, type FinalKind } from "@/game/finals";
+
+/** Which of the Warlords' armies a game leaves out, and why: an army of a
+ * faction a player uses (or nobody owns) is never drawn. */
+function warlordsHint(available: readonly Faction[]): string {
+  const pool = warlordPool(available);
+  const out = WARLORD_FIGHTS.filter((f) => !pool.includes(f)).map((f) => {
+    const faction = f.foes.find((x) => x.kind === "faction" && x.faction && !available.includes(x.faction));
+    return faction?.kind === "faction" && faction.faction
+      ? `${f.name} (${faction.faction})`
+      : `${f.name} (no faction left over)`;
+  });
+  return out.length === 0
+    ? `All ${WARLORD_FIGHTS.length} Warlords' armies can be drawn. Mark the factions the players use: an army of one of them is left out.`
+    : `${pool.length} of the ${WARLORD_FIGHTS.length} Warlords' armies can be drawn. Left out, their faction is in use or not owned: ${out.join(", ")}.`;
+}
+
+/** What each final battle is, under the choice. */
+const FINAL_HINT: Record<FinalKind, (players: number) => string> = {
+  horde: () => "The Neutral Horde: a stack of neutral units to fight down, a few at a time.",
+  alliance: (n) =>
+    `The Faction Alliance: win ${n} fights, one per player, against the armies of factions nobody plays. ${ALLIANCE_SIZE} stand at a time; while ${ALLIANCE_SIZE} or more fights are left after a win, a new faction drawn at random takes the beaten one's place.`,
+  gauntlet: (n) =>
+    `The Titans' Gauntlet: win ${n} level VII fights, one per player, at the hardest difficulty chosen.`,
+  warlords: (n) =>
+    `The Warlords' Muster: win ${n} fights, one per player, against armies drawn from a pool of ${WARLORD_FIGHTS.length}, each about as hard as a level VII Hard fight, in at most ${MAX_UNITS} units. ${ALLIANCE_SIZE} stand at a time, like the Faction Alliance.`,
+};
 
 const LENGTH_NAMES: Record<Length, string> = { short: "Short", medium: "Medium", long: "Long" };
 const DIFFICULTY_NAMES: Record<Difficulty, string> = {
@@ -176,7 +203,7 @@ export default function Setup({
             ...(mode === "clash" && fair && { fair: true }),
             ...(mode === "coop" && {
               golden: goldenWay === "random" ? randomGolden(seed, goldenCount) : golden,
-              alliance: chooseFinal(seed, final, available),
+              ...chooseFinal(seed, final, available),
             }),
           });
         }}
@@ -271,7 +298,7 @@ export default function Setup({
           <p className="setupHint">
             {mode === "clash"
               ? "Every Hero for themselves. After the last round, a tournament of final battles; the most victory points wins."
-              : `The party together. Gather ${goalFor(length, names.length)} victory points as a party (the rounds less 3, times the players, halved) to unlock the final battle (the Neutral Horde, or the Faction Alliance), then beat it before the last round ends. Fighting it takes a player's turn, instead of a card from the Table. Once a turn, before or after their card, a player may also use a golden card.`}
+              : `The party together. Gather ${goalFor(length, names.length)} victory points as a party (the rounds less 3, times the players, halved) to unlock the final battle chosen below, then beat it before the last round ends. Fighting it takes a player's turn, instead of a card from the Table. Once a turn, before or after their card, a player may also use a golden card.`}
           </p>
           {mode === "coop" && (
             <>
@@ -368,8 +395,10 @@ export default function Setup({
               <div className="filterRow" role="group" aria-label="Final battle">
                 {(
                   [
-                    ["horde", "Neutral Horde"],
-                    ["alliance", "Faction Alliance"],
+                    ["horde", FINAL_NAME.horde],
+                    ["alliance", FINAL_NAME.alliance],
+                    ["gauntlet", FINAL_NAME.gauntlet],
+                    ["warlords", FINAL_NAME.warlords],
                     ["random", "Random"],
                   ] as const
                 ).map(([id, label]) => (
@@ -385,15 +414,11 @@ export default function Setup({
                 ))}
               </div>
               <p className="setupHint">
-                {final === "horde"
-                  ? "The Neutral Horde: a stack of neutral units to fight down, a few at a time."
-                  : `${
-                      final === "random"
-                        ? "The Neutral Horde or the Faction Alliance, drawn at random when the game starts. "
-                        : ""
-                    }The Faction Alliance: win ${names.length} fights, one per player, against the armies of factions nobody plays. ${ALLIANCE_SIZE} stand at a time; while ${ALLIANCE_SIZE} or more fights are left after a win, a new faction drawn at random takes the beaten one's place.`}
+                {final === "random"
+                  ? `One of the four, drawn at random when the game starts (the Faction Alliance only with ${ALLIANCE_SIZE} factions available).`
+                  : FINAL_HINT[final](names.length)}
               </p>
-              {final !== "horde" && (
+              {(final === "alliance" || final === "warlords" || final === "random") && (
                 <>
                   <p className="setupHint">Factions you own:</p>
                   <div className="filterRow" role="group" aria-label="Factions you own">
@@ -428,7 +453,9 @@ export default function Setup({
                     </>
                   )}
                   <p className="setupHint">
-                    {available.length >= ALLIANCE_SIZE
+                    {final === "warlords"
+                      ? warlordsHint(available)
+                      : available.length >= ALLIANCE_SIZE
                       ? `${available.length} factions available (${available.join(", ")}): the Alliance draws from them in a random order.${
                           available.length < names.length
                             ? " Fewer than the players: once every one has stood, a faction beaten before comes back."

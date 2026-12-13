@@ -48,12 +48,16 @@ describe("the Faction Alliance", () => {
 
   it("lets the players choose the final battle, or draw it at random", () => {
     const all = availableFactions(["Castle", "Tower", "Cove", "Inferno"], []);
-    expect(chooseFinal("S", "horde", all)).toBeUndefined();
-    expect(chooseFinal("S", "alliance", all)).toHaveLength(4);
-    expect(chooseFinal("S", "alliance", ["Castle", "Cove"])).toBeUndefined();
-    const drawn = Array.from({ length: 40 }, (_, i) => chooseFinal(`R${i}`, "random", all) !== undefined);
-    expect(drawn).toContain(true);
-    expect(drawn).toContain(false);
+    expect(chooseFinal("S", "horde", all)).toEqual({ final: "horde" });
+    expect(chooseFinal("S", "alliance", all).alliance).toHaveLength(4);
+    expect(chooseFinal("S", "alliance", ["Castle", "Cove"])).toEqual({ final: "horde" });
+    expect(chooseFinal("S", "gauntlet", all)).toEqual({ final: "gauntlet" });
+    expect(chooseFinal("S", "warlords", all).warlords?.length).toBeGreaterThan(9);
+    const drawn = new Set(Array.from({ length: 80 }, (_, i) => chooseFinal(`R${i}`, "random", all).final));
+    expect([...drawn].sort()).toEqual(["alliance", "gauntlet", "horde", "warlords"]);
+    // Too few factions for the Alliance: Random draws one of the other three.
+    const few = new Set(Array.from({ length: 80 }, (_, i) => chooseFinal(`R${i}`, "random", ["Cove"]).final));
+    expect([...few].sort()).toEqual(["gauntlet", "horde", "warlords"]);
   });
 
   it("is fought for free once unlocked, one army a pick; one win per player wins", () => {

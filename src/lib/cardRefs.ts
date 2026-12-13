@@ -1,6 +1,7 @@
 import { CARDS } from "@/cards/catalogue";
 import { AUGMENTATIONS } from "@/cards/augmentations";
 import { GOLDEN } from "@/game/golden";
+import { FINAL_KINDS, FINAL_NAME } from "@/game/finals";
 
 /**
  * The cards the rules name, for the "?" after a paragraph, list item or
@@ -9,9 +10,9 @@ import { GOLDEN } from "@/game/golden";
  * A reference is a kind and an id: `c:` a Table card, `r:` a rule card
  * (meta-rule augmentation), `g:` a golden card (its paid version) and `m:`
  * a visit (the Trading Post or the War Machine Factory: what is for sale),
- * `l:` the Trial of Legends.
+ * `l:` the Trial of Legends, `f:` a Coop final battle.
  */
-export type CardRef = `${"c" | "r" | "g" | "m" | "l"}:${string}`;
+export type CardRef = `${"c" | "r" | "g" | "m" | "l" | "f"}:${string}`;
 
 /** Names the rules use for something else than the card of that name. */
 const NOT_A_CARD = new Set(["Battlefield"]);
@@ -30,6 +31,7 @@ export const CARD_NAMES: ReadonlyMap<string, CardRef> = (() => {
   for (const g of GOLDEN) if (g.cost === "pay") names.set(g.name, `g:${g.id}`);
   for (const [name, ref] of Object.entries(VISITS)) names.set(name, ref);
   names.set("Trial of Legends", "l:trial-of-legends");
+  for (const k of FINAL_KINDS) names.set(FINAL_NAME[k], `f:${k}`);
   for (const name of NOT_A_CARD) names.delete(name);
   return names;
 })();

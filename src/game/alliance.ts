@@ -1,11 +1,12 @@
 import type { Difficulty } from "@/cards/types";
 import { rngFor, shuffle } from "@/lib/rng";
 import type { Length } from "./engine";
+import { FINAL_KINDS, drawWarlords, type FinalKind } from "./finals";
 
 /**
- * Coop's other final battle: the Faction Alliance. At setup the players say
- * which factions they own and which they play, and choose the final battle:
- * the Neutral Horde, the Faction Alliance, or one at random. The factions
+ * One of Coop's final battles (finals.ts): the Faction Alliance. At setup
+ * the players say which factions they own and which they play, and choose
+ * the final battle, or one at random. The factions
  * left over are shuffled; three of them stand against the party at a time.
  * Each fight is free, against an army of that faction's units, as big as
  * the game's length and its hardest fight difficulty make it. The party
@@ -81,12 +82,27 @@ export function drawAlliance(seed: string, available: readonly Faction[]): Facti
 }
 
 /** The final battle the players chose at setup. */
-export type FinalChoice = "horde" | "alliance" | "random";
+export type FinalChoice = FinalKind | "random";
 
-/** The Alliance for a game with this choice: drawn when the players chose
- * the Faction Alliance, or chose at random and the draw fell on it; none
- * (the Neutral Horde) otherwise, or with too few factions available. */
-export function chooseFinal(seed: string, choice: FinalChoice, available: readonly Faction[]): Faction[] | undefined {
-  const alliance = choice === "alliance" || (choice === "random" && rngFor(seed, "final")() < 0.5);
-  return alliance ? drawAlliance(seed, available) : undefined;
+/** A game's final battle, as its settings keep it. */
+export interface FinalSetup {
+  final: FinalKind;
+  /** The Faction Alliance's factions, in the order drawn. */
+  alliance?: Faction[];
+  /** The Warlords' Muster's armies, in the order drawn. */
+  warlords?: string[];
+}
+
+/** The final battle for a game with this choice: the one chosen, or one
+ * drawn at random of those the available factions allow. The Faction
+ * Alliance needs ALLIANCE_SIZE available; without them it is the Neutral
+ * Horde. */
+export function chooseFinal(seed: string, choice: FinalChoice, available: readonly Faction[]): FinalSetup {
+  const alliance = drawAlliance(seed, available);
+  const options = FINAL_KINDS.filter((k) => k !== "alliance" || alliance);
+  const final =
+    choice === "random" ? options[Math.floor(rngFor(seed, "final")() * options.length)] : choice;
+  if (final === "alliance") return alliance ? { final, alliance } : { final: "horde" };
+  if (final === "warlords") return { final, warlords: drawWarlords(seed, available) };
+  return { final };
 }

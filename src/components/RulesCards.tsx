@@ -5,6 +5,8 @@ import AdventureCard from "./AdventureCard";
 import AugmentationCard from "./AugmentationCard";
 import GoldenCard from "./GoldenCard";
 import LegendCard from "./LegendCard";
+import { FinalBattleCard } from "./FinalCards";
+import { FINAL_KINDS, FINAL_NAME, type FinalKind } from "@/game/finals";
 import { MarketBody, VISIT_NAME } from "./game/Market";
 import { card } from "@/cards/catalogue";
 import { AUGMENTATIONS } from "@/cards/augmentations";
@@ -31,6 +33,9 @@ function cardFor(ref: CardRef): Shown | null {
     return rule ? { ref, name: rule.name, face: <AugmentationCard rule={rule} /> } : null;
   }
   if (kind === "l") return { ref, name: "Trial of Legends", face: <LegendCard /> };
+  if (kind === "f" && (FINAL_KINDS as string[]).includes(id)) {
+    return { ref, name: FINAL_NAME[id as FinalKind], face: <FinalBattleCard kind={id as FinalKind} /> };
+  }
   if (kind === "g") {
     return { ref, name: golden(id as GoldenId).name, face: <GoldenCard id={id as GoldenId} /> };
   }

@@ -11,7 +11,8 @@ import { CardHelp, HelpButton, StepsDialog, type HelpTarget } from "./CardHelp";
 import { MarketDialog } from "./Market";
 import { VpCheer, useVpGain } from "./VpCheer";
 import { visitOf, type Visit } from "@/game/market";
-import { isCoop, partyVp, vpGoal } from "@/game/coop";
+import { finalBattle, isCoop, partyVp, vpGoal } from "@/game/coop";
+import { FINAL_NAME } from "@/game/finals";
 import { nextSteps, resolveSteps } from "@/game/help";
 import type { CostHelp } from "@/lib/rules";
 import RichText from "../RichText";
@@ -170,7 +171,7 @@ export default function PlayTable({
             <p>
               {isCoop(game)
                 ? game.coop?.won
-                  ? "The party beat the Neutral Horde."
+                  ? `The party beat the ${FINAL_NAME[finalBattle(game)]}.`
                   : "The last round has ended."
                 : "Fight the tournament below, then count your victory points."}
             </p>
