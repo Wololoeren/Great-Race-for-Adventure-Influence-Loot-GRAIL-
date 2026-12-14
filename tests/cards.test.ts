@@ -221,9 +221,9 @@ describe("the adventure deck", () => {
       for (const t of c.tiers) expect(t.cost, c.name).toEqual(c.tiers[0].cost);
     }
     expect(trades[0].tiers.map((t) => rewardsText(t.reward))).toEqual([
-      "Search (5) :skill: Abilities",
-      "Search (5) Spells",
-      "Search (5) :artifact: Artifacts",
+      "Search (6) :skill: Abilities",
+      "Search (6) Spells, 2 :gold:",
+      "Search (6) :artifact: Artifacts",
     ]);
   });
 

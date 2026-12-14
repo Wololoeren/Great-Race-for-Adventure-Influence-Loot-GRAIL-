@@ -213,7 +213,7 @@ export function resolveSteps(state: GameState, index: number, tier: number | nul
   if (tier === null) {
     const fail = failStep(c.tiers[0].cost.kind);
     if (fail) steps.push(fail);
-    steps.push("No reward and no experience.");
+    steps.push("No reward, no experience and no treasure.");
   } else {
     const { cost, reward } = c.tiers[tier];
     const pay = payStep(cost);
@@ -232,8 +232,8 @@ export function resolveSteps(state: GameState, index: number, tier: number | nul
       }
     }
     steps.push(`Gain ${RESOLVED_EXP} :experience: experience for resolving the card.`);
+    for (const [kind, n] of treasureOn(t)) steps.push(treasureStep(kind, n));
   }
-  for (const [kind, n] of treasureOn(t)) steps.push(treasureStep(kind, n));
   return steps;
 }
 

@@ -236,37 +236,38 @@ const DECK: FamilyRows[] = [
   },
   {
     // One named Ability card for one of three rewards: the rows all cost the
-    // same, so they are choices, worth about the same.
+    // same, so they are choices, worth about the same. Few players hold that
+    // exact Ability, so the rewards are generous.
     family: "ability",
     rows: [
       [
         "Sage's Bargain",
-        fixed([search("ability", 5)], [search("spell", 5)], [search("artifact", 5)]),
+        fixed([search("ability", 6)], [search("spell", 6), gold(2)], [search("artifact", 6)]),
         trade("Wisdom"),
       ],
       [
         "Eagle's Eyrie",
-        fixed([search("spell", 2, 2)], [{ kind: "recall", n: 3 }], [search("ability", 3), gold(3)]),
+        fixed([search("spell", 3, 2)], [{ kind: "recall", n: 4 }], [search("ability", 4), gold(5)]),
         trade("Eagle Eye"),
       ],
       [
         "Foreign Embassy",
         fixed(
-          [{ kind: "neutral", tier: "silver", choices: 3, price: "free" }],
-          [neutralHalf("golden", 3)],
-          [{ kind: "trade" }, gold(8)],
+          [{ kind: "neutral", tier: "silver", choices: 3, price: "free" }, gold(2)],
+          [neutralHalf("golden", 3), gold(5)],
+          [{ kind: "trade" }, gold(12)],
         ),
         trade("Diplomacy"),
       ],
-      ["Breached Wall", fixed([bm(6)], [val(2)], [reinforce("golden"), gold(2)]), trade("Ballistics")],
+      ["Breached Wall", fixed([bm(8)], [val(2), gold(4)], [reinforce("golden"), gold(6)]), trade("Ballistics")],
       [
         "Hidden Trail",
-        fixed([treasureDice(3, 1), gold(2)], [search("artifact", 3), gold(3)], [draw(4)]),
+        fixed([treasureDice(3, 1), gold(6)], [search("artifact", 4), gold(5)], [draw(6)]),
         trade("Pathfinding"),
       ],
       [
         "Waystation",
-        fixed([gold(10), { kind: "again" }], [{ kind: "dice", die: "resource", n: 3, keep: 2 }], [xp(2), bm(1)]),
+        fixed([gold(15), { kind: "again" }], [{ kind: "dice", die: "resource", n: 4, keep: 3 }], [xp(3)]),
         trade("Logistics"),
       ],
     ],

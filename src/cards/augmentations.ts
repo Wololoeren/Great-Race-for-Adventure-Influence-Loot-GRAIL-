@@ -12,12 +12,18 @@ import type { Resource } from "./types";
 /** The kinds of card a rule can double or halve the rewards of: by cost. */
 export type RewardCost = "combat" | "attack" | "defense" | "power" | "pay";
 
+/** A kind of treasure a rule names: one resource, or cards (Searches and draws). */
+export type TreasureOf = "gold" | "building" | "valuable" | "cards";
+
 export type AugmentationEffect =
   /** The Table holds `n` more (or fewer) cards. */
   | { kind: "slots"; n: number }
   /** Treasure of this kind piles up twice as fast: one resource, or cards
    * (Searches and draws). */
-  | { kind: "treasure"; of: "gold" | "building" | "valuable" | "cards" }
+  | { kind: "treasure"; of: TreasureOf }
+  /** At the end of the round, every card on the Table with treasure of this
+   * kind gains it `times` more times, as if its rate came round again. */
+  | { kind: "cache"; of: TreasureOf; times: number }
   /** Every reward of this resource on the cards is doubled. Not treasure,
    * dice, income steps or what is stolen. */
   | { kind: "reward"; res: Resource }
@@ -93,6 +99,10 @@ const ART: Record<string, string> = {
   "pay-double": "rule_pay_up",
   "pay-half": "rule_pay_down",
   "extra-card": "rule_extra",
+  "cache-gold": "rule_cache_gold",
+  "cache-building": "rule_cache_building",
+  "cache-valuable": "rule_cache_valuable",
+  "cache-cards": "rule_cache_cards",
 };
 
 const A = (
@@ -112,6 +122,19 @@ const COST_CARDS: Record<RewardCost, [string, string | undefined]> = {
   power: [":empower: Power strength card", "empower"],
   pay: [":pay: Pay card", "pay"],
 };
+
+/** How many more times a cache rule's treasure comes round. */
+const CACHE = 3;
+
+const cacheRule = (of: TreasureOf, name: string, what: string, glyph: string) =>
+  A(
+    `cache-${of}`,
+    name,
+    { kind: "cache", of, times: CACHE },
+    `At the end of the round, every card on the Table with ${what} treasure gains its treasure ${CACHE} more times.`,
+    `+${CACHE}`,
+    glyph,
+  );
 
 const costRule = (slug: string, name: string, cost: RewardCost, double: boolean) =>
   A(
@@ -163,6 +186,10 @@ export const AUGMENTATIONS: Augmentation[] = [
     "×2",
     "artifact",
   ),
+  cacheRule("gold", "Tax Collector", ":gold: gold", "gold"),
+  cacheRule("building", "Timber Drive", ":building: building material", "building"),
+  cacheRule("valuable", "Gem Harvest", ":valuable: valuable", "valuable"),
+  cacheRule("cards", "Lost Caravan", "card", "artifact"),
   A(
     "double-gold",
     "King's Bounty",
@@ -308,6 +335,7 @@ export function augmentationKind(a: Augmentation): string {
     case "slots":
       return "Table size";
     case "treasure":
+    case "cache":
       return "Treasure";
     case "reward":
       return "Rewards";

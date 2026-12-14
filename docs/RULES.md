@@ -138,8 +138,8 @@ The app shows whose turn it is.
    order the card writes it; then **1 :experience:** for resolving a card;
    then, **last**, take the treasure piled on the card (see
    [Treasure](#treasure)). The card is discarded and its slot stays empty
-   until the next player's turn. A failed card gives the treasure but no
-   reward and no experience.
+   until the next player's turn. A failed card gives nothing: no reward,
+   no experience and no treasure.
 6. **Act.** At any time during your turn you may build in your Town, recruit
    units, play cards from your hand, spend your Morale token and resolve level-ups,
    as in a normal game.
@@ -155,8 +155,8 @@ pay, what to take from the bank, what to draw and search, in the order the
 card gives it, and the treasure last.
 
 You must resolve a card each turn. If you attempt a tier and fail, tap
-**Failed**: you still take the treasure, but gain no reward, and the card is
-discarded.
+**Failed**: you gain no reward and no treasure (it goes back to the bank),
+and the card is discarded.
 
 > **Proposed:** A failed card is discarded, so the Table keeps moving. An
 > alternative being tested: it stays on the Table for the next player.
@@ -203,7 +203,7 @@ gains while it waits on the Table.
   Magic deck at the end of every round.
 
 The treasure piles up until somebody resolves the card. **Whoever resolves
-it takes the whole pile**, whether or not they win. Declining a card leaves
+it takes the whole pile**; a player who fails it takes nothing. Declining a card leaves
 its pile where it is. A card nobody wants keeps getting better until
 somebody takes it.
 
@@ -520,6 +520,7 @@ its discard pile into a new one.
 | Fog of War, Mountain Pass | The Table holds 1 or 2 cards less. |
 | Gold Rush, Quarry Boom, Gem Fever | :gold: Gold, :building: building material or :valuable: valuable treasure piles up twice as fast: +2 every turn. |
 | Treasure Trove | Card treasure piles up twice as fast: Searches grow by 2 every turn, draws by 2 every round. |
+| Tax Collector, Timber Drive, Gem Harvest, Lost Caravan | At the end of the round, every card on the Table with :gold: gold, :building: building material, :valuable: valuable or card treasure gains its treasure 3 more times (6 if a rule doubles it). |
 | King's Bounty, Masons' Guild, Jeweller's Eye | Every :gold: gold, :building: building material or :valuable: valuable reward is doubled. |
 | Fortune's Favour | The easiest tier of every card gives double its reward. |
 | Hero's Blessing | The middle tier of every card gives double its reward. |

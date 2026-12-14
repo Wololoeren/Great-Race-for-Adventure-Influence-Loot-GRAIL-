@@ -4,6 +4,7 @@ import {
   isAugmentation,
   type Augmentation,
   type AugmentationEffect,
+  type TreasureOf,
 } from "@/cards/augmentations";
 import { CARDS, card as cardById } from "@/cards/catalogue";
 import { isChoice, rowName, treasureKind, type TreasureKind } from "@/cards/text";
@@ -362,16 +363,16 @@ export function slotCount(state: GameState): number {
   return Math.min(n, RAMP_START + playedThisRound(state));
 }
 
+/** Whether a card's treasure is of the kind a rule names. */
+function treasureOf(c: Card, of: TreasureOf): boolean {
+  const r = c.treasure.reward;
+  return of === "cards" ? r.kind !== "resource" : r.kind === "resource" && r.res === of;
+}
+
 /** How much treasure a card gains each time its rate comes round: 2 when
  * a rule in play doubles its kind of treasure. */
 function gain(state: GameState, c: Card): number {
-  const r = c.treasure.reward;
-  const hit = effects(state).some(
-    (e) =>
-      e.kind === "treasure" &&
-      (e.of === "cards" ? r.kind !== "resource" : r.kind === "resource" && r.res === e.of),
-  );
-  return hit ? 2 : 1;
+  return effects(state).some((e) => e.kind === "treasure" && treasureOf(c, e.of)) ? 2 : 1;
 }
 
 /** The tiers whose reward the rules in play double on this card. */
@@ -929,8 +930,8 @@ function takeFrom(state: GameState, c: Card, tier: number, targets: number[], ti
 /**
  * The player whose turn it is resolved the card at `index` of the Table:
  * they paid (or fought for) `tier`, or `null` if they failed or paid
- * nothing. They take the card's treasure either way, and its slot stays
- * empty for the next player. A steal card's tier names the players it
+ * nothing. They take the card's treasure only if they resolved it (a
+ * failed card gives nothing), and its slot stays empty for the next player. A steal card's tier names the players it
  * takes from (`targets`, see `stealTargets`). The turn ends, unless the
  * rule in play lets them resolve another card (Forced March): then it ends
  * with `endTurn`.
@@ -949,9 +950,11 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
   const player = state.players[state.turn];
   const kind = treasureKind(c.treasure);
 
-  // The player takes the pile, anything it carries, and the card.
-  for (const [k, n] of treasureOn(taken)) player.treasure[k] = (player.treasure[k] ?? 0) + n;
-  const carried = Object.fromEntries(treasureOn(taken).filter(([k]) => k !== kind));
+  // The player takes the pile, anything it carries, and the card; a failed
+  // card gives no treasure (it goes back to the bank with the card).
+  const got = tier === null ? [] : treasureOn(taken);
+  for (const [k, n] of got) player.treasure[k] = (player.treasure[k] ?? 0) + n;
+  const carried = Object.fromEntries(got.filter(([k]) => k !== kind));
   const doubled = tier !== null && doubledTiers(state, c).includes(tier);
   const mod = tier === null ? null : rewardMod(state, c.tiers[tier].cost);
   const rich =
@@ -966,7 +969,7 @@ export function resolve(prev: GameState, index: number, tier: number | null, tar
     round: state.round,
     cardId: c.id,
     tier,
-    treasure: taken.pile,
+    treasure: tier === null ? 0 : taken.pile,
     kind,
     ...(Object.keys(carried).length > 0 && { carried }),
     doubled,
@@ -1066,6 +1069,20 @@ function endRound(state: GameState) {
     if (c.treasure.per === "round") t.pile += gain(state, c);
     // Cards that stayed the round untouched gain a whole round of per-turn treasure.
     else if (stays && !t.took?.length) t.pile += gain(state, c) * state.players.length;
+  }
+  // Cache rules (Tax Collector...): cards of that treasure gain it again.
+  for (const a of rulesOf(state)) {
+    const e = a.effect;
+    if (e.kind !== "cache") continue;
+    const hit = tableCards(state).filter((t) => treasureOf(cardOf(t.id), e.of));
+    for (const t of hit) t.pile += gain(state, cardOf(t.id)) * e.times;
+    if (hit.length > 0) {
+      state.log.unshift({
+        round: state.round,
+        text: `${a.name}: ${hit.length === 1 ? "1 card gains its" : `${hit.length} cards gain their`} treasure ${e.times} more times.`,
+        cards: hit.map((t) => t.id),
+      });
+    }
   }
   // Cards that stayed the round: the ones resolved this round go now, and
   // the first player of the next round fills their slots.

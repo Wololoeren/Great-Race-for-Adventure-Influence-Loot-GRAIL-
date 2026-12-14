@@ -174,8 +174,9 @@ export function costTarget(c: Cost): number {
       // the card only adds a little.
       return 3 + 2 * c.n;
     case "removeAbility":
-      // One Ability card, but exactly that one: few players have it.
-      return 11;
+      // One Ability card, but exactly that one: few players have it, so
+      // the card pays well when they do.
+      return 15;
     case "sacrifice":
       return premium(UNIT_WORTH[c.tier]);
     case "bank":

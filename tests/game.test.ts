@@ -285,12 +285,40 @@ describe("meta-rule augmentations", () => {
     }
     // With a doubled tier as well: 4 times as much.
     expect(got(resolve({ ...g, rules: ["rule:double-gold", "rule:easy-double"] }, 0, 0))).toBe(4 * gold(c, 0));
-    // Another resource, a failed card and the treasure are left alone.
+    // Another resource and a failed card are left alone; a failed card
+    // gives no treasure.
     expect(gold(asPlayed({ ...g, rules: ["rule:double-valuable"] }, c), 0)).toBe(gold(c, 0));
     const piled = { ...g, table: g.table.map((t, i) => (i === 0 ? { ...t!, pile: 3 } : t)) };
     const failed = resolve(piled, 0, null).players[0];
     expect(failed.picks[0].rich).toBeUndefined();
-    expect(failed.picks[0].treasure).toBe(3);
+    expect(failed.picks[0].treasure).toBe(0);
+    expect(failed.treasure).toEqual({});
+  });
+
+  it("Tax Collector: at the end of the round, gold treasure cards gain their treasure 3 more times", () => {
+    const of = (res: string) =>
+      perTurn.filter((id) => {
+        const r = CARDS.find((c) => c.id === id)!.treasure.reward;
+        return r.kind === "resource" && r.res === res;
+      });
+    const [goldCard] = of("gold");
+    const [stone] = of("building");
+    const fillers = perTurn.filter((id) => id !== goldCard && id !== stone);
+    const play = (rules: string[]) => {
+      let g = rigged([fillers[0], goldCard, stone], fillers.slice(1, 12), { rules });
+      const seats = g.players.length;
+      for (let i = 0; i < seats; i++) g = resolve(g, 0, 0);
+      expect(g.round).toBe(2);
+      const pile = (id: string) => g.table.find((t) => t?.id === id)!.pile;
+      return { gold: pile(goldCard), stone: pile(stone), seats, log: g.log };
+    };
+    const plain = play(["rule:cache-gold"]);
+    expect(plain.gold).toBe(plain.seats + 3);
+    expect(plain.stone).toBe(plain.seats);
+    expect(plain.log.some((l) => l.text === "Tax Collector: 1 card gains its treasure 3 more times.")).toBe(true);
+    // With Gold Rush the treasure comes 2 at a time: 3 more times is 6.
+    const rich = play(["rule:cache-gold", "rule:rich-gold"]);
+    expect(rich.gold).toBe(2 * rich.seats + 6);
   });
 
   it("Winds of Change: the whole Table is replaced when the round ends, not before", () => {
@@ -341,8 +369,9 @@ describe("meta-rule augmentations", () => {
       ["building", 1],
       ["gold", 2],
     ]);
-    // Whoever resolves it takes all three.
-    const next = resolve(g, 1, null);
+    // Whoever resolves it takes all three; failing it gives none.
+    expect(resolve(g, 1, null).players[0].treasure).toEqual({});
+    const next = resolve(g, 1, 0);
     const p = next.players[0];
     expect(p.treasure).toEqual({ spell: 1, gold: 2, building: 1 });
     expect(p.picks[0]).toMatchObject({ treasure: 1, kind: "spell", carried: { gold: 2, building: 1 } });

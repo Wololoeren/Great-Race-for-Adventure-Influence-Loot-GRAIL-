@@ -402,6 +402,10 @@ ART = {
     "rule_power_down": I(SP("chain_of_lightning"), "magic"),
     "rule_choose": I(A("vision.png"), "magic"),
     "rule_extra": I(SP("dimension_door"), "grass"),
+    "rule_cache_gold": L("dwarven_treasury.jpg", 0.2, 0.8),
+    "rule_cache_building": L("sawmill.jpg", 0.25, 0.85),
+    "rule_cache_valuable": L("medusa_stores.jpg", 0.15, 0.85),
+    "rule_cache_cards": L("pandoras_box.jpg", 0.2, 0.8),
     # Coop's Victory point fights.
     "crusade-of-light": I(A("minotaur_crusader_skeleton.png"), "temple"),
     "griffin-hunt": U(A("griffin.jpg"), 0.3, FRAME),

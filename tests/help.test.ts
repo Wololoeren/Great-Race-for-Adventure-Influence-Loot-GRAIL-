@@ -26,11 +26,8 @@ describe("Extra help steps", () => {
       "Gain 1 :experience: experience for resolving the card.",
       "Take the treasure: 2 :building: building materials from the bank.",
     ]);
-    // A failure: no reward, the treasure still taken.
-    expect(resolveSteps(g, 0, null)).toEqual([
-      "No reward and no experience.",
-      "Take the treasure: 2 :building: building materials from the bank.",
-    ]);
+    // A failure: no reward, and no treasure either.
+    expect(resolveSteps(g, 0, null)).toEqual(["No reward, no experience and no treasure."]);
   });
 
   it("gives a Search that repeats one step each time", () => {
